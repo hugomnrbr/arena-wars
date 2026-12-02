@@ -645,55 +645,6 @@ canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none;u
   gap: 10px;
   pointer-events: auto;
 }
-.move-joystick {
-  width: 142px;
-  height: 142px;
-  display: grid;
-  place-items: center;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.joystick-base {
-  position: relative;
-  width: 136px;
-  height: 136px;
-  border-radius: 50%;
-  border: 2px solid rgba(224, 239, 255, .42);
-  background: radial-gradient(circle, rgba(30, 48, 78, .28), rgba(12, 22, 42, .48));
-  box-shadow: inset 0 2px 12px rgba(0,0,0,.24), 0 3px 14px rgba(0,0,0,.18);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  touch-action: none;
-}
-.joystick-knob {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  border: 2px solid rgba(255,255,255,.62);
-  background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.58), rgba(93, 153, 216, .52) 48%, rgba(22, 48, 83, .68));
-  box-shadow: 0 3px 10px rgba(0,0,0,.28), inset 0 1px 5px rgba(255,255,255,.24);
-  pointer-events: none;
-  transition: background .12s;
-}
-.move-joystick.active .joystick-knob {
-  background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.7), rgba(77, 171, 247, .72) 48%, rgba(22, 48, 83, .78));
-}
-.joystick-direction {
-  position: absolute;
-  color: rgba(255,255,255,.48);
-  font-size: 12px;
-  font-weight: 900;
-  pointer-events: none;
-}
-.joystick-up { top: 8px; left: 50%; transform: translateX(-50%); }
-.joystick-down { bottom: 8px; left: 50%; transform: translateX(-50%); }
-.joystick-left { left: 8px; top: 50%; transform: translateY(-50%); }
-.joystick-right { right: 8px; top: 50%; transform: translateY(-50%); }
 .touch-btn {
   width: 50px;
   height: 50px;
@@ -789,10 +740,7 @@ footer{text-align:center;color:#91a7ff;font-size:10px;font-weight:800;letter-spa
   .hotbar-overlay { top: 52px; left: 8px; }
   .hb-slot { width: 33px; height: 33px; }
   .hb-slot .hb-icon { font-size: 15px; }
-  .move-joystick { width: 124px; height: 124px; }
-  .joystick-base { width: 120px; height: 120px; }
-  .joystick-knob { width: 52px; height: 52px; }
-  .touch-btn { width: 56px; height: 56px; font-size: 19px; }
+  .touch-btn { width: 44px; height: 44px; font-size: 17px; }
   .status-floating { display: none; }
   .end-card { padding: 12px 16px; }
   .end-trophy { font-size: 34px; }
