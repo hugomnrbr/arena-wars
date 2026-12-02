@@ -80,7 +80,7 @@ create policy "Host deletes own room" on public.game_rooms for delete to authent
 -- Participantes veem os membros da sala em que estão. Cada usuário entra/sai por si.
 drop policy if exists "Room members view players" on public.room_players;
 create policy "Room members view players" on public.room_players for select to authenticated using (
-  user_id = auth.uid() or exists (select 1 from public.room_players mine where mine.room_id = room_id and mine.user_id = auth.uid())
+  user_id = auth.uid() or exists (select 1 from public.room_players mine where mine.room_id = room_players.room_id and mine.user_id = auth.uid())
 );
 drop policy if exists "Players join as themselves" on public.room_players;
 create policy "Players join as themselves" on public.room_players for insert to authenticated with check (user_id = auth.uid());
@@ -143,7 +143,7 @@ begin
   if auth.uid() is null then raise exception 'É necessário entrar na conta.'; end if;
   if p_mode not in ('1v1','2v2','3v3','4v4') then raise exception 'Modo inválido.'; end if;
   cap := (substring(p_mode from 1 for 1)::integer) * 2;
-  room_code := 'AW-' || upper(substr(encode(gen_random_bytes(5),'hex'),1,8));
+  room_code := 'AW-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
   insert into public.game_rooms(code,name,host_id,mode,match_type,balance_mode,map_type,max_players)
   values (room_code,left(coalesce(nullif(trim(p_name),''),'Sala Arena'),40),auth.uid(),p_mode,p_match_type,p_balance_mode,p_map_type,cap)
   returning * into new_room;
