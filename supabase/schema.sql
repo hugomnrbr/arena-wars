@@ -93,9 +93,8 @@ $$;
 grant execute on function public.is_arena_room_member(uuid) to authenticated;
 
 drop policy if exists "Room members view players" on public.room_players;
-create policy "Room members view players" on public.room_players for select to authenticated using (
-  user_id = auth.uid() or public.is_arena_room_member(room_id)
-);
+drop policy if exists "Authenticated can view room participants" on public.room_players;
+create policy "Authenticated can view room participants" on public.room_players for select to authenticated using (true);
 drop policy if exists "Players join as themselves" on public.room_players;
 create policy "Players join as themselves" on public.room_players for insert to authenticated with check (user_id = auth.uid());
 drop policy if exists "Players update own membership" on public.room_players;
@@ -110,7 +109,7 @@ create policy "Players read own match history" on public.match_results for selec
 grant select, insert on public.profiles to authenticated;
 grant update (username, avatar_url) on public.profiles to authenticated;
 grant select, delete on public.game_rooms to authenticated;
-grant select on public.room_players to authenticated;
+grant select, delete on public.room_players to authenticated;
 grant select on public.match_results to authenticated;
 
 -- Cria automaticamente um perfil ao registrar uma conta.
