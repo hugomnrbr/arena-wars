@@ -452,8 +452,9 @@
       <!-- CONTROLES TOUCH PARA CELULAR / TABLET -->
       <div class="touch-controls" id="touch-controls" aria-label="Controles na tela">
         <div class="touch-left">
-          <button type="button" class="touch-btn" id="btn-touch-left" aria-label="Mover para esquerda">◀</button>
-          <button type="button" class="touch-btn" id="btn-touch-right" aria-label="Mover para direita">▶</button>
+          <div class="move-joystick" id="move-joystick" role="group" aria-label="Joystick para movimentar">
+            <div class="joystick-base"><span class="joystick-direction joystick-up">▲</span><span class="joystick-direction joystick-down">▼</span><span class="joystick-direction joystick-left">◀</span><span class="joystick-direction joystick-right">▶</span><div class="joystick-knob" id="joystick-knob"></div></div>
+          </div>
         </div>
         <div class="touch-right">
           <button type="button" class="touch-btn dash-touch" id="btn-touch-dash" aria-label="Dash">💨</button>
