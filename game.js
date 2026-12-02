@@ -4763,53 +4763,8 @@ function bindHoldTouch(btnId, keyCode) {
   el.addEventListener('pointercancel', release);
   el.addEventListener('pointerleave', release);
 }
-// Joystick virtual: movimentação contínua para esquerda/direita.
-const moveJoystick = $('move-joystick');
-const joystickKnob = $('joystick-knob');
-let joystickPointerId = null;
-
-function updateMoveJoystick(e) {
-  if (!moveJoystick || !joystickKnob || joystickPointerId !== e.pointerId) return;
-  const rect = moveJoystick.getBoundingClientRect();
-  const centerX = rect.left + rect.width / 2;
-  const centerY = rect.top + rect.height / 2;
-  const maxTravel = Math.max(24, rect.width * 0.29);
-  const rawX = e.clientX - centerX;
-  const rawY = e.clientY - centerY;
-  const distance = Math.hypot(rawX, rawY);
-  const scale = distance > maxTravel ? maxTravel / distance : 1;
-  const dx = rawX * scale;
-  const dy = rawY * scale;
-  joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-  const deadZone = rect.width * 0.12;
-  keys.ArrowLeft = dx < -deadZone;
-  keys.ArrowRight = dx > deadZone;
-}
-
-function resetMoveJoystick(e) {
-  if (e && joystickPointerId !== e.pointerId) return;
-  joystickPointerId = null;
-  keys.ArrowLeft = false;
-  keys.ArrowRight = false;
-  if (moveJoystick) moveJoystick.classList.remove('active');
-  if (joystickKnob) joystickKnob.style.transform = 'translate(-50%, -50%)';
-}
-
-if (moveJoystick) {
-  moveJoystick.addEventListener('pointerdown', e => {
-    if (!inArena || gameOver || joystickPointerId !== null) return;
-    e.preventDefault();
-    joystickPointerId = e.pointerId;
-    moveJoystick.classList.add('active');
-    try { moveJoystick.setPointerCapture(e.pointerId); } catch (_) {}
-    updateMoveJoystick(e);
-  });
-  moveJoystick.addEventListener('pointermove', updateMoveJoystick);
-  moveJoystick.addEventListener('pointerup', resetMoveJoystick);
-  moveJoystick.addEventListener('pointercancel', resetMoveJoystick);
-  moveJoystick.addEventListener('lostpointercapture', resetMoveJoystick);
-  window.addEventListener('blur', () => resetMoveJoystick());
-}
+bindHoldTouch('btn-touch-left', 'ArrowLeft');
+bindHoldTouch('btn-touch-right', 'ArrowRight');
 
 if ($('btn-touch-jump')) {
   $('btn-touch-jump').addEventListener('pointerdown', e => {
