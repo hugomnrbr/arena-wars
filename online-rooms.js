@@ -30,10 +30,11 @@
     <div id="arena-online-status" style="font-size:12px;color:#c5dcff;margin:8px 0">Entre na sua conta para criar ou entrar em salas online.</div>
     <div id="arena-online-current" style="display:none;margin:8px 0;padding:10px;background:#102754;border-radius:9px"></div>
     <div id="arena-online-list" style="display:grid;gap:7px;margin-top:8px"></div>
-    <div style="font-size:10px;color:#a5b9da;margin-top:9px">As salas e participantes são sincronizados pela internet. O combate multiplayer em tempo real ainda será integrado na próxima etapa.</div>
+    <div style="font-size:10px;color:#a5b9da;margin-top:9px">As salas são públicas nesta versão. Os participantes são sincronizados pela internet; o combate multiplayer em tempo real será integrado na próxima etapa.</div>
   `;
   form.parentNode.insertBefore(ui, form);
-  form.style.display = "none";
+  const passField = $("create-room-pass");
+  if (passField) { passField.disabled = true; passField.placeholder = "Senha ainda não disponível em salas online"; }
   if (originalPanel) originalPanel.style.display = "none";
 
   const status = message => { $("arena-online-status").textContent = message; };
