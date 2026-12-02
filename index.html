@@ -63,6 +63,7 @@
       <button class="tab-btn" data-tab="classes">🎭 Classes &amp; Nível</button>
       <button class="tab-btn" data-tab="inventory">🎒 Inventário &amp; Poções</button>
       <button class="tab-btn" data-tab="shop">🛒 Loja Brawl</button>
+      <button class="tab-btn" data-tab="controls">⚙️ Controles HUD</button>
       <button class="tab-btn admin-tab-btn" data-tab="admin">🛠️ Admin Assets</button>
     </nav>
 
@@ -385,6 +386,51 @@
 
       <div class="admin-assets-grid" id="admin-assets-grid"></div>
     </div>
+
+    <!-- ABA 8: CONTROLES & HUD ESTILO FREE FIRE -->
+    <div id="tab-controls" class="tab-panel">
+      <div class="brawl-shop-banner">
+        <div>
+          <span class="brawl-tag">PERSONALIZAÇÃO DE TELA</span>
+          <h2>⚙️ CONTROLES DE ANDAR &amp; ATIRAR (ESTILO FREE FIRE)</h2>
+          <p>Escolha entre Joystick ou Botões de Seta, veja onde ficam na tela e ajuste posição, tamanho e transparência!</p>
+        </div>
+        <div class="admin-global-actions">
+          <button type="button" id="btn-open-hud-editor" class="cartoon-btn play-btn">🎯 Ajustar Posição, Tamanho e Opacidade</button>
+          <button type="button" id="btn-reset-hud-layout" class="cartoon-btn small-btn danger-btn">↺ Padrão</button>
+        </div>
+      </div>
+
+      <div class="attr-allocator-grid">
+        <div class="attr-card">
+          <div>
+            <div class="attr-card-top">
+              <span class="attr-icon">🕹️</span>
+              <span class="attr-val-big" id="hud-style-badge">JOYSTICK</span>
+            </div>
+            <h3 style="margin:2px 0">Estilo de Movimentação</h3>
+            <p class="muted-text">Escolha como o controle de andar funciona no celular, tablet ou navegador.</p>
+          </div>
+          <div class="form-row" style="margin:8px 0 0">
+            <select id="hud-move-style-select">
+              <option value="joystick">🕹️ Joystick Analógico</option>
+              <option value="arrows">◀ ▶ Botões de Seta</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="attr-card">
+          <div>
+            <div class="attr-card-top">
+              <span class="attr-icon">🎯</span>
+              <span class="attr-val-big">LIVE</span>
+            </div>
+            <h3 style="margin:2px 0">Editor Visual na Tela</h3>
+            <p class="muted-text">Clique em <b>Ajustar Posição, Tamanho e Opacidade</b> para arrastar os botões de <b>Andar</b> e <b>Atirar</b> diretamente na tela e ver o resultado ao vivo.</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ================= TELA DE ARENA EM TELA CHEIA (1v1, 2v2, 3v3, 4v4) ================= -->
@@ -458,6 +504,36 @@
         <div class="touch-right">
           <button type="button" class="touch-btn dash-touch" id="btn-touch-dash" aria-label="Dash">💨</button>
           <button type="button" class="touch-btn jump-touch" id="btn-touch-jump" aria-label="Pular">⬆️</button>
+        </div>
+      </div>
+
+      <!-- BOTÃO DE ATIRAR DEDICADO -->
+      <button type="button" id="btn-hud-shoot" class="aw-hud-btn aw-shoot-hud" data-hud-target="shoot" aria-label="Atirar">
+        🔫<br><small>ATIRAR</small>
+      </button>
+
+      <!-- BARRA DO EDITOR VISUAL ESTILO FREE FIRE -->
+      <div id="aw-hud-editor-bar" class="aw-hud-editor-bar hidden">
+        <div class="aw-editor-top">
+          <span>Editando: <b id="aw-editor-target-name">Andar</b></span>
+          <div class="aw-editor-pick">
+            <button type="button" class="filter-btn active" data-editor-pick="move">🕹️ Andar</button>
+            <button type="button" class="filter-btn" data-editor-pick="shoot">🔫 Atirar</button>
+          </div>
+        </div>
+        <div class="aw-editor-sliders">
+          <label>
+            Tamanho: <b id="aw-editor-scale-val">100%</b>
+            <input type="range" id="aw-editor-scale" min="65" max="150" value="100">
+          </label>
+          <label>
+            Transparência: <b id="aw-editor-alpha-val">85%</b>
+            <input type="range" id="aw-editor-alpha" min="25" max="100" value="85">
+          </label>
+        </div>
+        <div class="aw-editor-btns">
+          <button type="button" id="aw-editor-reset" class="cartoon-btn small-btn danger-btn">↺ Padrão</button>
+          <button type="button" id="aw-editor-save" class="cartoon-btn small-btn play-btn">✓ Salvar</button>
         </div>
       </div>
 

@@ -67,9 +67,9 @@ body{
 .rotate-box h2{margin:6px 0;font-size:20px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
 .rotate-box p{margin:0 0 16px;font-size:13px;color:#d0ebff;line-height:1.4}
 
-/* Mostra aviso automaticamente apenas em celulares/tablets em pé (retrato) */
+/* Mostra aviso automaticamente APENAS quando entrar na partida em modo retrato */
 @media (max-width: 900px) and (orientation: portrait) {
-  .rotate-overlay {
+  body.in-match-fullscreen .rotate-overlay {
     display: flex;
   }
 }
@@ -1392,3 +1392,137 @@ input[type="password"]{
 }
 .mode-tag-pill.ranked{background:#5c2b00;color:#ffd43b}
 .mode-tag-pill.balanced{background:#0b4f3a;color:#63e6be}
+
+
+/* ================= CONTROLES DE ANDAR (JOYSTICK / SETAS), ATIRAR & EDITOR FREE FIRE ================= */
+.touch-controls {
+  display: none;
+  position: fixed;
+  left: 8%;
+  bottom: 14%;
+  right: auto;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  z-index: 24;
+  touch-action: none;
+  user-select: none;
+  transform-origin: center center;
+}
+body.in-match-fullscreen .touch-controls {
+  display: flex;
+}
+
+.aw-joystick-pad {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(15, 29, 59, 0.55);
+  border: 3px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 4px 0 rgba(13, 21, 38, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  pointer-events: auto;
+}
+.aw-joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffd43b, #f59f00);
+  border: 2.5px solid #0d1526;
+  box-shadow: 0 3px 0 #0d1526;
+  transform: translate(0px, 0px);
+  pointer-events: none;
+}
+
+.aw-shoot-hud {
+  display: none;
+  position: fixed;
+  right: 8%;
+  bottom: 16%;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3.5px solid #0d1526;
+  background: radial-gradient(circle at 35% 30%, #ff8787, #c92a2a);
+  color: #fff;
+  font-weight: 900;
+  font-size: 18px;
+  line-height: 1.05;
+  text-shadow: 2px 2px 0 #0d1526;
+  box-shadow: 0 4px 0 #0d1526;
+  z-index: 24;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+  transform-origin: center center;
+}
+.aw-shoot-hud small {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+body.in-match-fullscreen .aw-shoot-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.aw-shoot-hud.is-firing {
+  transform: scale(0.92);
+  filter: brightness(1.15);
+}
+
+/* Modo Editor estilo Free Fire */
+body.editing-hud-mode .touch-controls,
+body.editing-hud-mode .aw-shoot-hud {
+  display: flex !important;
+  outline: 2.5px dashed #4ce8ff;
+  box-shadow: 0 0 0 4px rgba(76, 232, 255, 0.25);
+  cursor: grab;
+  pointer-events: auto;
+}
+body.editing-hud-mode .aw-hud-selected {
+  outline: 3px solid #ffd43b !important;
+  box-shadow: 0 0 0 6px rgba(255, 212, 59, 0.35) !important;
+}
+
+.aw-hud-editor-bar {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: rgba(13, 25, 54, 0.96);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: min(94vw, 560px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+.aw-editor-top,
+.aw-editor-sliders,
+.aw-editor-btns {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.aw-editor-pick {
+  display: flex;
+  gap: 6px;
+}
+.aw-editor-sliders label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #d0ebff;
+}
