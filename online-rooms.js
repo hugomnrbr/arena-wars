@@ -1,0 +1,254 @@
+(() => {
+  "use strict";
+  const client = window.arenaSupabase;
+  if (!client) {
+    console.error("[Arena Wars] Cliente Supabase indisponível para as salas.");
+    return;
+  }
+
+  const $ = id => document.getElementById(id);
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+  let currentRoom = null;
+  let roomChannel = null;
+  let refreshTimer = null;
+
+  const card = $("room-lobby-card");
+  const form = $("create-room-form");
+  const originalPanel = $("active-room-panel");
+  if (!card || !form) return;
+
+  const ui = document.createElement("section");
+  ui.id = "arena-online-rooms";
+  ui.style.cssText = "margin:12px 0;padding:12px;border:2px solid #18315c;border-radius:12px;background:rgba(5,17,43,.92);color:#fff";
+  ui.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <strong style="color:#ffd43b">🌐 SALAS ONLINE</strong>
+      <button type="button" id="arena-refresh-rooms" class="cartoon-btn small-btn blue-btn">↻ Atualizar</button>
+    </div>
+    <div id="arena-online-status" style="font-size:12px;color:#c5dcff;margin:8px 0">Entre na sua conta para criar ou entrar em salas online.</div>
+    <div id="arena-online-current" style="display:none;margin:8px 0;padding:10px;background:#102754;border-radius:9px"></div>
+    <div id="arena-online-list" style="display:grid;gap:7px;margin-top:8px"></div>
+    <div style="font-size:10px;color:#a5b9da;margin-top:9px">As salas e participantes são sincronizados pela internet. O combate multiplayer em tempo real ainda será integrado na próxima etapa.</div>
+  `;
+  form.parentNode.insertBefore(ui, form);
+  form.style.display = "none";
+  if (originalPanel) originalPanel.style.display = "none";
+
+  const status = message => { $("arena-online-status").textContent = message; };
+  const notify = message => {
+    if (typeof window.showToast === "function") window.showToast(message);
+    else status(message);
+  };
+  const getUser = async () => {
+    const { data, error } = await client.auth.getUser();
+    if (error) throw error;
+    return data.user;
+  };
+  const getClassId = () => {
+    try {
+      const match = document.querySelector("#top-class-badge")?.textContent || "";
+      const value = window.arenaOnlineClassId;
+      return value || "assassin";
+    } catch (_) { return "assassin"; }
+  };
+
+  async function loadRooms() {
+    const list = $("arena-online-list");
+    try {
+      const { data, error } = await client.from("game_rooms")
+        .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
+        .eq("status", "waiting").order("created_at", { ascending: false }).limit(25);
+      if (error) throw error;
+      if (!data?.length) {
+        list.innerHTML = '<div style="font-size:12px;color:#a5b9da;padding:8px">Nenhuma sala pública aguardando jogadores. Crie a primeira!</div>';
+        return;
+      }
+      const ids = [...new Set(data.map(room => room.id))];
+      const { data: members, error: memberError } = await client.from("room_players")
+        .select("room_id,user_id,team,class_id,is_ready").in("room_id", ids);
+      if (memberError) throw memberError;
+      const counts = new Map();
+      (members || []).forEach(member => counts.set(member.room_id, (counts.get(member.room_id) || 0) + 1));
+      list.innerHTML = data.map(room => {
+        const count = counts.get(room.id) || 0;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px;background:#102754;border:1px solid #35558a;border-radius:9px">
+          <div style="min-width:140px;flex:1">
+            <b>${escapeHtml(room.name)}</b> <span style="color:#ffd43b;font-size:11px">${escapeHtml(room.code)}</span>
+            <div style="font-size:11px;color:#c5dcff">${escapeHtml(room.mode)} · ${room.match_type === "ranked" ? "RANKED" : "NORMAL"} · ${count}/${room.max_players} jogadores</div>
+          </div>
+          <button type="button" class="cartoon-btn small-btn green-btn" data-join-room="${escapeHtml(room.code)}" ${count >= room.max_players ? "disabled" : ""}>Entrar</button>
+        </div>`;
+      }).join("");
+      list.querySelectorAll("[data-join-room]").forEach(button => {
+        button.addEventListener("click", () => joinRoom(button.dataset.joinRoom));
+      });
+    } catch (error) {
+      status("Não consegui carregar as salas: " + error.message);
+    }
+  }
+
+  async function renderCurrentRoom() {
+    const target = $("arena-online-current");
+    if (!currentRoom) {
+      target.style.display = "none";
+      return;
+    }
+    const { data: members, error } = await client.from("room_players")
+      .select("user_id,team,class_id,is_ready,joined_at")
+      .eq("room_id", currentRoom.id).order("joined_at");
+    if (error) { status("Erro ao atualizar participantes: " + error.message); return; }
+    const userIds = [...new Set((members || []).map(m => m.user_id))];
+    let profiles = [];
+    if (userIds.length) {
+      const result = await client.from("profiles").select("id,username,account_level").in("id", userIds);
+      if (!result.error) profiles = result.data || [];
+    }
+    const profileMap = new Map(profiles.map(p => [p.id, p]));
+    const host = currentRoom.host_id === (await getUser())?.id;
+    target.style.display = "block";
+    target.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
+        <div><b>${escapeHtml(currentRoom.name)}</b><div style="font-size:11px;color:#c5dcff">Código: <strong style="color:#ffd43b">${escapeHtml(currentRoom.code)}</strong> · ${escapeHtml(currentRoom.mode)}</div></div>
+        <button type="button" id="arena-copy-code" class="cartoon-btn small-btn blue-btn">Copiar código</button>
+      </div>
+      <div style="margin-top:9px;font-size:12px;font-weight:900">PARTICIPANTES (${members?.length || 0}/${currentRoom.max_players})</div>
+      <div style="display:grid;gap:5px;margin-top:6px">
+        ${(members || []).map(m => {
+          const p = profileMap.get(m.user_id);
+          return `<div style="padding:7px;background:#0b1b3a;border-radius:7px;font-size:12px">${m.team === 0 ? "🔵" : "🔴"} ${escapeHtml(p?.username || "Guerreiro")} ${m.user_id === currentRoom.host_id ? "👑 HOST" : ""} ${m.user_id === (window.arenaOnlineUser?.id) ? "· VOCÊ" : ""} <span style="color:#a5b9da">Nv. ${p?.account_level || 1}</span></div>`;
+        }).join("")}
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
+        <button type="button" id="arena-leave-room" class="cartoon-btn small-btn danger-btn">${host ? "Encerrar sala" : "Sair da sala"}</button>
+      </div>
+      <div style="font-size:10px;color:#ffd43b;margin-top:8px">Sala online ativa. A sincronização dos movimentos e ataques será a próxima implementação.</div>
+    `;
+    $("arena-copy-code").onclick = async () => {
+      try { await navigator.clipboard.writeText(currentRoom.code); notify("Código copiado: " + currentRoom.code); }
+      catch (_) { status("Código da sala: " + currentRoom.code); }
+    };
+    $("arena-leave-room").onclick = leaveRoom;
+  }
+
+  function subscribeRoom() {
+    if (roomChannel) client.removeChannel(roomChannel);
+    roomChannel = client.channel("arena-room-" + currentRoom.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_players", filter: "room_id=eq." + currentRoom.id }, () => {
+        renderCurrentRoom();
+        loadRooms();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_rooms", filter: "id=eq." + currentRoom.id }, payload => {
+        if (payload.eventType === "DELETE" || payload.new?.status !== "waiting") {
+          currentRoom = null;
+          status("A sala foi encerrada ou a partida foi iniciada.");
+          renderCurrentRoom();
+        } else if (payload.new) {
+          currentRoom = payload.new;
+          renderCurrentRoom();
+        }
+        loadRooms();
+      })
+      .subscribe();
+  }
+
+  async function createRoom() {
+    try {
+      const user = await getUser();
+      if (!user) return status("Faça login em Conta online antes de criar uma sala.");
+      const params = {
+        p_name: $("create-room-name").value.trim() || "Arena dos Campeões",
+        p_mode: $("create-room-mode").value,
+        p_match_type: $("create-room-type")?.value || "normal",
+        p_balance_mode: $("create-room-balance")?.value || "standard",
+        p_map_type: $("create-room-map").value,
+        p_class_id: getClassId()
+      };
+      status("Criando sala online...");
+      const { data, error } = await client.rpc("create_arena_room", params);
+      if (error) throw error;
+      currentRoom = data;
+      status("Sala criada! Compartilhe o código com seus amigos.");
+      subscribeRoom();
+      await renderCurrentRoom();
+      await loadRooms();
+    } catch (error) {
+      status("Não foi possível criar a sala: " + error.message);
+    }
+  }
+
+  async function joinRoom(code) {
+    try {
+      const user = await getUser();
+      if (!user) return status("Faça login em Conta online antes de entrar em uma sala.");
+      status("Entrando na sala " + code + "...");
+      const { data, error } = await client.rpc("join_arena_room", {
+        p_code: code,
+        p_class_id: getClassId()
+      });
+      if (error) throw error;
+      currentRoom = data;
+      status("Você entrou na sala online!");
+      subscribeRoom();
+      await renderCurrentRoom();
+      await loadRooms();
+    } catch (error) {
+      status("Não foi possível entrar: " + error.message);
+    }
+  }
+
+  async function leaveRoom() {
+    if (!currentRoom) return;
+    try {
+      const user = await getUser();
+      if (currentRoom.host_id === user?.id) {
+        const { error } = await client.from("game_rooms").delete().eq("id", currentRoom.id);
+        if (error) throw error;
+      } else {
+        const { error } = await client.from("room_players").delete()
+          .eq("room_id", currentRoom.id).eq("user_id", user.id);
+        if (error) throw error;
+      }
+      if (roomChannel) client.removeChannel(roomChannel);
+      roomChannel = null;
+      currentRoom = null;
+      status("Você saiu da sala.");
+      await renderCurrentRoom();
+      await loadRooms();
+    } catch (error) {
+      status("Não foi possível sair da sala: " + error.message);
+    }
+  }
+
+  $("btn-create-room").addEventListener("click", event => {
+    event.preventDefault();
+    createRoom();
+  }, true);
+  $("btn-join-code").addEventListener("click", event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    joinRoom($("join-room-code").value.trim().toUpperCase());
+  }, true);
+  $("arena-refresh-rooms").addEventListener("click", loadRooms);
+
+  client.auth.onAuthStateChange((_event, session) => {
+    if (!session?.user) {
+      currentRoom = null;
+      if (roomChannel) client.removeChannel(roomChannel);
+      roomChannel = null;
+      renderCurrentRoom();
+      status("Entre na sua conta para criar ou entrar em salas online.");
+    } else {
+      status("Conta conectada. Carregando salas online...");
+      loadRooms();
+    }
+  });
+  client.auth.getSession().then(({ data }) => {
+    if (data.session?.user) {
+      status("Conta conectada. Carregando salas online...");
+      loadRooms();
+    }
+  });
+  loadRooms();
+})();
