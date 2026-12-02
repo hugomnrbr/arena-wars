@@ -48,11 +48,13 @@
     return data.user;
   };
   const getClassId = () => {
-    try {
-      const match = document.querySelector("#top-class-badge")?.textContent || "";
-      const value = window.arenaOnlineClassId;
-      return value || "assassin";
-    } catch (_) { return "assassin"; }
+    const value = window.arenaOnlineClassId;
+    if (["assassin","fighter","tank","mage"].includes(value)) return value;
+    const label = (document.querySelector("#top-class-badge")?.textContent || "").toLowerCase();
+    if (label.includes("guerreiro")) return "fighter";
+    if (label.includes("tank")) return "tank";
+    if (label.includes("mago")) return "mage";
+    return "assassin";
   };
 
   async function loadRooms() {
@@ -224,6 +226,7 @@
 
   $("btn-create-room").addEventListener("click", event => {
     event.preventDefault();
+    event.stopImmediatePropagation();
     createRoom();
   }, true);
   $("btn-join-code").addEventListener("click", event => {
