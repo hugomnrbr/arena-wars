@@ -84,12 +84,12 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.room_players
     where room_id = p_room_id and user_id = auth.uid()
   );
-$;
+$$;
 grant execute on function public.is_arena_room_member(uuid) to authenticated;
 
 drop policy if exists "Room members view players" on public.room_players;
