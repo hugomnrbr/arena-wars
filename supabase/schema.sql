@@ -78,9 +78,23 @@ drop policy if exists "Host deletes own room" on public.game_rooms;
 create policy "Host deletes own room" on public.game_rooms for delete to authenticated using (host_id = auth.uid());
 
 -- Participantes veem os membros da sala em que estão. Cada usuário entra/sai por si.
+create or replace function public.is_arena_room_member(p_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.room_players
+    where room_id = p_room_id and user_id = auth.uid()
+  );
+$;
+grant execute on function public.is_arena_room_member(uuid) to authenticated;
+
 drop policy if exists "Room members view players" on public.room_players;
 create policy "Room members view players" on public.room_players for select to authenticated using (
-  user_id = auth.uid() or exists (select 1 from public.room_players mine where mine.room_id = room_players.room_id and mine.user_id = auth.uid())
+  user_id = auth.uid() or public.is_arena_room_member(room_id)
 );
 drop policy if exists "Players join as themselves" on public.room_players;
 create policy "Players join as themselves" on public.room_players for insert to authenticated with check (user_id = auth.uid());
@@ -93,9 +107,10 @@ create policy "Players leave own membership" on public.room_players for delete t
 drop policy if exists "Players read own match history" on public.match_results;
 create policy "Players read own match history" on public.match_results for select to authenticated using (user_id = auth.uid());
 
-grant select, insert, update on public.profiles to authenticated;
-grant select, insert, update, delete on public.game_rooms to authenticated;
-grant select, insert, update, delete on public.room_players to authenticated;
+grant select, insert on public.profiles to authenticated;
+grant update (username, avatar_url) on public.profiles to authenticated;
+grant select, delete on public.game_rooms to authenticated;
+grant select on public.room_players to authenticated;
 grant select on public.match_results to authenticated;
 
 -- Cria automaticamente um perfil ao registrar uma conta.
