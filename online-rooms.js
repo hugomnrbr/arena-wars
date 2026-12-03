@@ -14,6 +14,8 @@
   let roomChannel = null;
   let battleRoomId = null;
   let refreshTimer = null;
+  let roomsRealtimeChannel = null;
+  let quickMatchToken = 0;
 
   async function connectBattleRoom() {
     if (!currentRoom || !window.arenaBattleSync) return;
@@ -65,8 +67,84 @@
     }
   }
 
+  async function quickMatch(options = {}) {
+    const token = ++quickMatchToken;
+    const user = await getUser();
+    if (!user) throw new Error("Entre na sua conta para procurar jogadores.");
+    if (currentRoom) throw new Error("Saia da sala atual antes de procurar uma partida rápida.");
+    const mode = options.mode || "1v1";
+    if (mode !== "1v1") throw new Error("A busca por jogadores reais está disponível primeiro no modo 1v1.");
+    const matchType = options.matchType || "normal";
+    const mapType = options.mapType || "classic";
+    let isHost = false;
+
+    const findOpenRoom = async () => {
+      const { data, error } = await client.from("game_rooms")
+        .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
+        .eq("status", "waiting").eq("mode", mode).eq("match_type", matchType)
+        .eq("name", "Matchmaking 1v1")
+        .neq("host_id", user.id).order("created_at", { ascending: true }).limit(10);
+      if (error) throw error;
+      return (data || [])[0] || null;
+    };
+
+    let candidate = await findOpenRoom();
+    if (candidate) await joinRoom(candidate.code);
+    if (!currentRoom) {
+      const params = {
+        p_name: "Matchmaking 1v1",
+        p_mode: mode, p_match_type: matchType,
+        p_balance_mode: options.balanceMode || "standard",
+        p_map_type: mapType, p_class_id: getClassId()
+      };
+      const { data, error } = await client.rpc("create_arena_room", params);
+      if (error) throw error;
+      currentRoom = data;
+      isHost = true;
+      window.arenaOnlineUser = user;
+      await connectBattleRoom();
+      subscribeRoom();
+      await renderCurrentRoom();
+    } else {
+      isHost = currentRoom.host_id === user.id;
+    }
+
+    const startedAt = Date.now();
+    let lastTick = -1;
+    while (Date.now() - startedAt < 10000) {
+      if (token !== quickMatchToken) return true;
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      if (elapsed !== lastTick) {
+        lastTick = elapsed;
+        options.onTick?.(elapsed);
+      }
+      if (window.arenaGame?.isOnline?.()) return true;
+      if (isHost && currentRoom) {
+        const members = await window.arenaOnlineRooms.getCurrentRoomMembers();
+        if (members.length >= 2) {
+          await startOnlineBattle();
+          return true;
+        }
+      }
+      await new Promise(resolve => setTimeout(resolve, 450));
+    }
+
+    if (token !== quickMatchToken) return true;
+    if (isHost && currentRoom) {
+      await leaveRoom();
+      return false;
+    }
+    return !!window.arenaGame?.isOnline?.();
+  }
+
+  function cancelQuickMatch() {
+    quickMatchToken++;
+  }
+
   window.arenaOnlineRooms = {
     getCurrentRoom: () => currentRoom,
+    quickMatch,
+    cancelQuickMatch,
     getCurrentRoomMembers: async () => {
       if (!currentRoom) return [];
       const { data, error } = await client.from("room_players")
@@ -304,6 +382,22 @@
     joinRoom($("join-room-code").value.trim().toUpperCase());
   }, true);
   $("arena-refresh-rooms").addEventListener("click", loadRooms);
+
+  function startRoomDiscovery() {
+    if (roomsRealtimeChannel) client.removeChannel(roomsRealtimeChannel);
+    roomsRealtimeChannel = client.channel("arena-public-room-discovery")
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_rooms" }, () => loadRooms())
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_players" }, () => loadRooms())
+      .subscribe();
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState === "visible") loadRooms();
+    }, 3000);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") loadRooms();
+  });
+  startRoomDiscovery();
 
   client.auth.onAuthStateChange((_event, session) => {
     if (!session?.user) {
