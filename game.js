@@ -3016,6 +3016,7 @@ let onlineMatch = null;
 let onlineRemoteInput = { move: 0, aimAngle: 0.55, power: 58, fire: false };
 let onlinePendingActions = { jump: false, dash: false, shootOnce: false, skillSlot: null };
 let onlineLastInputAt = 0;
+let onlineLastRemoteInputAt = 0;
 let onlineLastStateAt = 0;
 let onlineRevision = 0;
 function getLocalCombatant() {
@@ -4743,9 +4744,10 @@ function loop(now) {
         }
       } else {
         if (awVirtualShooting && !awEditorActive && getLocalCombatant() && getLocalCombatant().hp > 0) fire(getLocalCombatant());
-        if (onlineMatch?.isHost && onlineRemoteInput.fire) {
+        if (onlineMatch?.isHost) {
           const remote = combatants.find(c => c.id === onlineMatch.remoteCombatantId);
-          if (remote) fire(remote);
+          if (remote && Date.now() - onlineLastRemoteInputAt < 300 && onlineRemoteInput.fire) fire(remote);
+          if (Date.now() - onlineLastRemoteInputAt >= 300) onlineRemoteInput.move = 0;
         }
         combatants.forEach(c => updateCombatant(c, dt));
         updateProjectiles(dt);
@@ -4768,6 +4770,10 @@ function loop(now) {
       }
     } else {
       updateEffects(dt);
+      if (onlineMatch?.isHost && now - onlineLastStateAt >= 80) {
+        onlineLastStateAt = now;
+        window.arenaBattleSync?.broadcastState(serializeOnlineState(), ++onlineRevision).catch(() => {});
+      }
     }
 
     drawArena();
@@ -5253,6 +5259,7 @@ function applyOnlineState(packet) {
 function receiveOnlineInput(packet) {
   if (!onlineMatch?.isHost || packet?.user_id !== onlineMatch.remoteUserId || packet?.room_id !== onlineMatch.roomId) return;
   const data = packet.payload || {};
+  onlineLastRemoteInputAt = Date.now();
   onlineRemoteInput = {
     move: Math.max(-1, Math.min(1, Number(data.move) || 0)),
     aimAngle: Number.isFinite(data.aimAngle) ? data.aimAngle : onlineRemoteInput.aimAngle,
@@ -5288,6 +5295,7 @@ function startOnlineMatch(config, localUserId) {
   onlineRemoteInput = { move: 0, aimAngle: Math.PI - 0.55, power: 72, fire: false };
   onlinePendingActions = { jump: false, dash: false, shootOnce: false, skillSlot: null };
   onlineLastInputAt = 0;
+  onlineLastRemoteInputAt = Date.now();
   onlineLastStateAt = 0;
   onlineRevision = 0;
   startMatch({
