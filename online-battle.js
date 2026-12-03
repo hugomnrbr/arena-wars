@@ -41,7 +41,16 @@
     if (eventError) throw eventError;
     lastEventId = latestEvents?.[0]?.id || 0;
 
-    channel = client.channel("arena-battle-db-" + room.id)
+    channel = client.channel("arena-battle-" + room.id, { config: { broadcast: { self: false }, presence: { key: window.arenaOnlineUser?.id || "guest" } } })
+      .on("broadcast", { event: "state" }, message => {
+        if (message.payload) emit("state", message.payload);
+      })
+      .on("broadcast", { event: "input" }, message => {
+        if (message.payload) emit("input", message.payload);
+      })
+      .on("broadcast", { event: "action" }, message => {
+        if (message.payload) emit("event", message.payload);
+      })
       .on("postgres_changes", {
         event: "*", schema: "public", table: "arena_battle_state",
         filter: "room_id=eq." + room.id
@@ -60,6 +69,26 @@
       .subscribe(status => emit("status", status));
 
     return { room, isHost: room.host_id === window.arenaOnlineUser?.id };
+  }
+
+  async function broadcastState(state, revision) {
+    if (!room || !channel) throw new Error("Sincronização não conectada a uma sala.");
+    const user = window.arenaOnlineUser;
+    if (!user || room.host_id !== user.id) throw new Error("Somente o anfitrião pode transmitir o estado oficial.");
+    const packet = { room_id: room.id, host_id: user.id, revision: Number.isSafeInteger(revision) ? revision : Date.now(), state, sent_at: Date.now() };
+    const result = await channel.send({ type: "broadcast", event: "state", payload: packet });
+    if (result !== "ok") throw new Error("Não foi possível transmitir o estado da batalha.");
+    return packet;
+  }
+
+  async function sendInput(payload = {}) {
+    if (!room || !channel) throw new Error("Sincronização não conectada a uma sala.");
+    const user = window.arenaOnlineUser;
+    if (!user) throw new Error("Entre na sua conta para enviar comandos.");
+    const packet = { room_id: room.id, user_id: user.id, payload, sent_at: Date.now() };
+    const result = await channel.send({ type: "broadcast", event: "input", payload: packet });
+    if (result !== "ok") throw new Error("Não foi possível enviar os controles.");
+    return packet;
   }
 
   async function publishState(state, revision) {
@@ -106,6 +135,8 @@
     connect,
     disconnect,
     publishState,
+    broadcastState,
+    sendInput,
     sendEvent,
     getRoom: () => room,
     getConnected: () => !!channel
