@@ -65,8 +65,15 @@
         if (!event || event.id <= lastEventId) return;
         lastEventId = event.id;
         emit("event", event);
-      })
-      .subscribe(status => emit("status", status));
+      });
+
+    await new Promise((resolve, reject) => {
+      channel.subscribe(status => {
+        emit("status", status);
+        if (status === "SUBSCRIBED") resolve();
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") reject(new Error("Canal online não conectou: " + status));
+      });
+    });
 
     return { room, isHost: room.host_id === window.arenaOnlineUser?.id };
   }
