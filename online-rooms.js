@@ -12,7 +12,58 @@
   }[ch]));
   let currentRoom = null;
   let roomChannel = null;
+  let battleRoomId = null;
   let refreshTimer = null;
+
+  async function connectBattleRoom() {
+    if (!currentRoom || !window.arenaBattleSync) return;
+    if (battleRoomId === currentRoom.id && window.arenaBattleSync.getConnected()) return;
+    const user = await getUser();
+    if (!user) return;
+    window.arenaOnlineUser = user;
+    await window.arenaBattleSync.connect(currentRoom, {
+      state: packet => window.arenaGame?.applyOnlineState(packet),
+      input: packet => window.arenaGame?.receiveOnlineInput(packet),
+      event: packet => window.arenaGame?.receiveOnlineAction(packet)
+    });
+    battleRoomId = currentRoom.id;
+  }
+
+  async function startOnlineBattle() {
+    try {
+      if (!currentRoom) throw new Error("Entre em uma sala primeiro.");
+      if (currentRoom.mode !== "1v1") throw new Error("Nesta etapa, o combate online está liberado somente para salas 1v1.");
+      const user = await getUser();
+      if (!user || user.id !== currentRoom.host_id) throw new Error("Somente o anfitrião pode iniciar a partida.");
+      const members = await window.arenaOnlineRooms.getCurrentRoomMembers();
+      if (members.length !== 2) throw new Error("A sala precisa ter exatamente 2 jogadores.");
+      const ids = members.map(m => m.user_id);
+      const { data: profiles, error } = await client.from("profiles").select("id,username").in("id", ids);
+      if (error) throw error;
+      const profileMap = new Map((profiles || []).map(p => [p.id, p]));
+      const hostMember = members.find(m => m.user_id === user.id);
+      const guestMember = members.find(m => m.user_id !== user.id);
+      if (!hostMember || !guestMember) throw new Error("Não foi possível identificar os dois jogadores.");
+      const players = [
+        { userId: hostMember.user_id, team: 0, classId: hostMember.class_id || "assassin", name: profileMap.get(hostMember.user_id)?.username || "Anfitrião" },
+        { userId: guestMember.user_id, team: 1, classId: guestMember.class_id || "assassin", name: profileMap.get(guestMember.user_id)?.username || "Desafiante" }
+      ];
+      const config = {
+        roomId: currentRoom.id, hostId: currentRoom.host_id,
+        roomName: currentRoom.name || "ARENA ONLINE 1v1",
+        mode: "1v1", matchType: currentRoom.match_type || "normal",
+        balanceMode: currentRoom.balance_mode || "standard",
+        mapType: currentRoom.map_type || "classic", players
+      };
+      await connectBattleRoom();
+      window.arenaGame.startOnlineMatch(config, user.id);
+      await window.arenaBattleSync.broadcastAction({ type: "start", config });
+      status("Partida 1v1 iniciada! Sincronizando os comandos dos jogadores.");
+      renderCurrentRoom();
+    } catch (error) {
+      status("Não foi possível iniciar a batalha: " + error.message);
+    }
+  }
 
   window.arenaOnlineRooms = {
     getCurrentRoom: () => currentRoom,
@@ -136,15 +187,17 @@
         }).join("")}
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
+        ${host ? '<button type="button" id="arena-start-battle" class="cartoon-btn small-btn green-btn" ' + ((members?.length === 2 && currentRoom.mode === "1v1") ? '' : 'disabled') + '>⚔️ Iniciar batalha 1v1</button>' : ''}
         <button type="button" id="arena-leave-room" class="cartoon-btn small-btn danger-btn">${host ? "Encerrar sala" : "Sair da sala"}</button>
       </div>
-      <div style="font-size:10px;color:#ffd43b;margin-top:8px">Sala online ativa. A sincronização dos movimentos e ataques será a próxima implementação.</div>
+      <div style="font-size:10px;color:#ffd43b;margin-top:8px">${currentRoom.mode === "1v1" ? "A batalha online 1v1 está disponível quando houver dois jogadores." : "O modo de combate online será liberado em uma próxima etapa. Por enquanto, selecione 1v1."}</div>
     `;
     $("arena-copy-code").onclick = async () => {
       try { await navigator.clipboard.writeText(currentRoom.code); notify("Código copiado: " + currentRoom.code); }
       catch (_) { status("Código da sala: " + currentRoom.code); }
     };
     $("arena-leave-room").onclick = leaveRoom;
+    if ($("arena-start-battle")) $("arena-start-battle").onclick = startOnlineBattle;
   }
 
   function subscribeRoom() {
@@ -185,6 +238,7 @@
       if (error) throw error;
       currentRoom = data;
       status("Sala criada! Compartilhe o código com seus amigos.");
+      await connectBattleRoom();
       subscribeRoom();
       await renderCurrentRoom();
       await loadRooms();
@@ -205,6 +259,7 @@
       if (error) throw error;
       currentRoom = data;
       status("Você entrou na sala online!");
+      await connectBattleRoom();
       subscribeRoom();
       await renderCurrentRoom();
       await loadRooms();
@@ -227,6 +282,8 @@
       }
       if (roomChannel) client.removeChannel(roomChannel);
       roomChannel = null;
+      if (window.arenaBattleSync?.getConnected()) await window.arenaBattleSync.disconnect();
+      battleRoomId = null;
       currentRoom = null;
       status("Você saiu da sala.");
       await renderCurrentRoom();
@@ -253,6 +310,8 @@
       currentRoom = null;
       if (roomChannel) client.removeChannel(roomChannel);
       roomChannel = null;
+      if (window.arenaBattleSync?.getConnected()) window.arenaBattleSync.disconnect();
+      battleRoomId = null;
       renderCurrentRoom();
       status("Entre na sua conta para criar ou entrar em salas online.");
     } else {
