@@ -4784,13 +4784,13 @@ function loop(now) {
         updateEffects(dt);
         updateCamera(dt);
         if (onlinePendingActions.jump || onlinePendingActions.dash || onlinePendingActions.shootOnce || onlinePendingActions.skillSlot !== null ||
-            Math.abs(awVirtualMoveX) > 0.01 || awVirtualShooting || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight || dragging) {
+            Math.abs(awVirtualMoveX) > 0.01 || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight || dragging) {
           if (now - onlineLastInputAt >= 50) {
             onlineLastInputAt = now;
             const packet = {
               move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX,
               aimAngle: dragAim.angle, power: dragAim.power,
-              fire: !!awVirtualShooting || !!onlinePendingActions.shootOnce,
+              fire: !!onlinePendingActions.shootOnce,
               jump: !!onlinePendingActions.jump, dash: !!onlinePendingActions.dash,
               skillSlot: onlinePendingActions.skillSlot
             };
@@ -4802,7 +4802,6 @@ function loop(now) {
           window.arenaBattleSync?.sendInput({ move: 0, aimAngle: dragAim.angle, power: dragAim.power, fire: false }).catch(() => {});
         }
       } else {
-        if (awVirtualShooting && !awEditorActive && getLocalCombatant() && getLocalCombatant().hp > 0) fire(getLocalCombatant());
         if (onlineMatch?.isHost) {
           const remote = combatants.find(c => c.id === onlineMatch.remoteCombatantId);
           if (remote && Date.now() - onlineLastRemoteInputAt < 300 && onlineRemoteInput.fire) fire(remote);
@@ -5003,7 +5002,6 @@ const AW_HUD_KEY = 'arena_wars_hud_v2';
 const AW_DEFAULT_HUD_CFG = {
   moveStyle: 'joystick', // 'joystick' | 'arrows'
   move:   { xPct: 6,  yPct: 72, scale: 1.0, alpha: 0.88 },
-  shoot:  { xPct: 84, yPct: 68, scale: 1.0, alpha: 0.92 },
   jump:   { xPct: 74, yPct: 76, scale: 1.0, alpha: 0.88 },
   dash:   { xPct: 77, yPct: 54, scale: 1.0, alpha: 0.88 },
   hotbar: { xPct: 2,  yPct: 12, scale: 1.0, alpha: 0.88 }
@@ -5011,7 +5009,6 @@ const AW_DEFAULT_HUD_CFG = {
 
 const AW_HUD_NAMES = {
   move: 'Andar',
-  shoot: 'Atirar',
   jump: 'Pular',
   dash: 'Dash',
   hotbar: 'Habilidades & Poções'
@@ -5022,7 +5019,6 @@ let awEditorActive = false;
 let awEditorTarget = 'move';
 let awEditorWasInArena = false;
 let awVirtualMoveX = 0;
-let awVirtualShooting = false;
 
 function loadAwHudCfg() {
   try {
@@ -5032,7 +5028,6 @@ function loadAwHudCfg() {
     return {
       moveStyle: p.moveStyle === 'arrows' ? 'arrows' : 'joystick',
       move:   { ...AW_DEFAULT_HUD_CFG.move,   ...(p.move || {}) },
-      shoot:  { ...AW_DEFAULT_HUD_CFG.shoot,  ...(p.shoot || {}) },
       jump:   { ...AW_DEFAULT_HUD_CFG.jump,   ...(p.jump || {}) },
       dash:   { ...AW_DEFAULT_HUD_CFG.dash,   ...(p.dash || {}) },
       hotbar: { ...AW_DEFAULT_HUD_CFG.hotbar, ...(p.hotbar || {}) }
@@ -5061,7 +5056,6 @@ function applyAwHudVisuals() {
   const moveEl = $('aw-hud-move');
   const joy = $('aw-joystick-pad');
   const arrows = $('aw-arrows-pad');
-  const shootBtn = $('btn-hud-shoot');
   const jumpBtn = $('btn-touch-jump');
   const dashBtn = $('btn-touch-dash');
   const hotbarEl = $('arena-hotbar');
@@ -5071,7 +5065,6 @@ function applyAwHudVisuals() {
   if (arrows) arrows.style.display = isArrows ? 'flex' : 'none';
 
   applySingleHudItem(moveEl,   awHudCfg.move,   awEditorActive && awEditorTarget === 'move');
-  applySingleHudItem(shootBtn, awHudCfg.shoot,  awEditorActive && awEditorTarget === 'shoot');
   applySingleHudItem(jumpBtn,  awHudCfg.jump,   awEditorActive && awEditorTarget === 'jump');
   applySingleHudItem(dashBtn,  awHudCfg.dash,   awEditorActive && awEditorTarget === 'dash');
   applySingleHudItem(hotbarEl, awHudCfg.hotbar, awEditorActive && awEditorTarget === 'hotbar');
@@ -5130,36 +5123,6 @@ function bindAwJoystickEvents() {
   pad.addEventListener('pointercancel', resetKnob);
 }
 
-function bindAwShootButton() {
-  const btn = $('btn-hud-shoot'), pad = $('aw-aim-joystick-pad'), knob = $('aw-aim-joystick-knob');
-  if (!btn || !pad || !knob) return;
-  let pid = null; const maxR = 23;
-  const updateAim = (x, y) => {
-    const r = pad.getBoundingClientRect(); let dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
-    const distance = Math.hypot(dx, dy);
-    if (distance > maxR) { dx = dx / distance * maxR; dy = dy / distance * maxR; }
-    knob.style.transform = "translate(" + dx + "px, " + dy + "px)";
-    if (Math.hypot(dx, dy) > 4) {
-      dragAim.angle = Math.atan2(-dy, dx);
-      dragAim.power = Math.max(35, Math.min(100, 45 + Math.hypot(dx, dy) * 1.8));
-      awVirtualShooting = true; btn.classList.add('is-firing');
-    } else { awVirtualShooting = false; btn.classList.remove('is-firing'); }
-  };
-  const stop = e => {
-    if (pid !== null && e && e.pointerId !== pid) return;
-    pid = null; knob.style.transform = 'translate(0,0)'; awVirtualShooting = false; btn.classList.remove('is-firing');
-  };
-  pad.addEventListener('pointerdown', e => {
-    if (awEditorActive) return;
-    e.preventDefault(); e.stopPropagation(); pid = e.pointerId; pad.setPointerCapture(e.pointerId); updateAim(e.clientX, e.clientY);
-  });
-  pad.addEventListener('pointermove', e => {
-    if (awEditorActive || e.pointerId !== pid) return;
-    e.preventDefault(); updateAim(e.clientX, e.clientY);
-  });
-  pad.addEventListener('pointerup', stop); pad.addEventListener('pointercancel', stop);
-}
-
 function bindAwHudDrag(el, key) {
   if (!el) return;
   let draggingHud = false;
@@ -5211,7 +5174,6 @@ function openAwHudEditor() {
   awEditorActive = true;
   awEditorWasInArena = inArena;
   awVirtualMoveX = 0;
-  awVirtualShooting = false;
   renderEditorPreviewHotbarIfEmpty();
   document.body.classList.add('in-match-fullscreen');
   document.body.classList.add('editing-hud-mode');
@@ -5283,9 +5245,7 @@ if ($('aw-editor-reset')) {
 if ($('aw-editor-save')) $('aw-editor-save').onclick = () => { sfx.play('victory'); closeAwHudEditor(true); showToast('✓ HUD estilo Free Fire salvo!'); };
 
 bindAwJoystickEvents();
-bindAwShootButton();
 bindAwHudDrag($('aw-hud-move'), 'move');
-bindAwHudDrag($('btn-hud-shoot'), 'shoot');
 bindAwHudDrag($('btn-touch-jump'), 'jump');
 bindAwHudDrag($('btn-touch-dash'), 'dash');
 bindAwHudDrag($('arena-hotbar'), 'hotbar');
