@@ -93,7 +93,7 @@
     <div id="arena-online-status" style="font-size:12px;color:#c5dcff;margin:8px 0">Entre na sua conta para criar ou entrar em salas online.</div>
     <div id="arena-online-current" style="display:none;margin:8px 0;padding:10px;background:#102754;border-radius:9px"></div>
     <div id="arena-online-list" style="display:grid;gap:7px;margin-top:8px"></div>
-    <div style="font-size:10px;color:#a5b9da;margin-top:9px">As salas são públicas nesta versão. Os participantes são sincronizados pela internet; o combate multiplayer em tempo real será integrado na próxima etapa.</div>
+    <div style="font-size:10px;color:#a5b9da;margin-top:9px">As salas são públicas nesta versão. Os participantes entram em salas online; o combate 1v1 já pode ser iniciado pelo anfitrião.</div>
   `;
   form.parentNode.insertBefore(ui, form);
   const passField = $("create-room-pass");
