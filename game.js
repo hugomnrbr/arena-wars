@@ -2924,43 +2924,90 @@ function triggerMatchmaking() {
   $('queue-mode-label').textContent = selectedQueueMode;
   $('queue-status').classList.remove('hidden');
   $('btn-find-match').disabled = true;
+  $('queue-timer').textContent = '0s';
+
+  const mapPick = $('queue-map-select').value;
+  const mapKeys = Object.keys(MAPS_INFO);
+  const chosenMap = mapPick === 'random' ? mapKeys[Math.floor(Math.random() * mapKeys.length)] : mapPick;
+  const matchType = ($('queue-match-type') && $('queue-match-type').value) || 'normal';
+  const balanceMode = ($('queue-balance-mode') && $('queue-balance-mode').value) || 'standard';
+  const tagStr = `${matchType === 'ranked' ? 'RANKED' : 'NORMAL'}${balanceMode === 'balanced' ? ' · EQUILIBRADO' : ''}`;
+  let finished = false;
 
   queueInterval = setInterval(() => {
     queueSeconds++;
     $('queue-timer').textContent = `${queueSeconds}s`;
-    if (queueSeconds >= 2) {
-      clearInterval(queueInterval);
-      queueInterval = null;
-      $('queue-status').classList.add('hidden');
-      $('btn-find-match').disabled = false;
+  }, 1000);
 
-      const mapPick = $('queue-map-select').value;
-      const mapKeys = Object.keys(MAPS_INFO);
-      const chosenMap = mapPick === 'random' ? mapKeys[Math.floor(Math.random() * mapKeys.length)] : mapPick;
-      const enemyName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+  const startBotMatch = () => {
+    if (finished) return;
+    finished = true;
+    clearInterval(queueInterval);
+    queueInterval = null;
+    $('queue-status').classList.add('hidden');
+    $('btn-find-match').disabled = false;
+    const enemyName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+    startMatch({
+      roomName: `PARTIDA ${selectedQueueMode.toUpperCase()} [${tagStr}]`,
+      mode: selectedQueueMode,
+      matchType,
+      balanceMode,
+      mapType: chosenMap,
+      difficulty: matchType === 'ranked' ? 'hard' : 'normal',
+      mainEnemyName: enemyName
+    });
+  };
 
-      const matchType = ($('queue-match-type') && $('queue-match-type').value) || 'normal';
-      const balanceMode = ($('queue-balance-mode') && $('queue-balance-mode').value) || 'standard';
-      const tagStr = `${matchType === 'ranked' ? 'RANKED' : 'NORMAL'}${balanceMode === 'balanced' ? ' · EQUILIBRADO' : ''}`;
-      startMatch({
-        roomName: `PARTIDA ${selectedQueueMode.toUpperCase()} [${tagStr}]`,
-        mode: selectedQueueMode,
-        matchType,
-        balanceMode,
-        mapType: chosenMap,
-        difficulty: matchType === 'ranked' ? 'hard' : 'normal',
-        mainEnemyName: enemyName
-      });
-    }
-  }, 550);
+  const startRealMatch = () => {
+    if (finished) return;
+    finished = true;
+    clearInterval(queueInterval);
+    queueInterval = null;
+    $('queue-status').classList.add('hidden');
+    $('btn-find-match').disabled = false;
+  };
+
+  if (selectedQueueMode === '1v1' && window.arenaOnlineRooms?.quickMatch) {
+    $('queue-mode-label').textContent = '1v1 · PROCURANDO JOGADOR REAL';
+    window.arenaOnlineRooms.quickMatch({
+      mode: '1v1', matchType, balanceMode, mapType: chosenMap,
+      onTick: seconds => { if (!finished) $('queue-timer').textContent = `${seconds}s / 10s`; }
+    }).then(found => {
+      if (finished) return;
+      if (found) startRealMatch();
+      else startBotMatch();
+    }).catch(error => {
+      console.warn('[Arena Wars] Matchmaking online:', error);
+      if (!finished) {
+        $('queue-mode-label').textContent = 'NÃO FOI POSSÍVEL CONECTAR · BOT EM 10s';
+        const remaining = Math.max(0, 10 - queueSeconds);
+        setTimeout(() => { if (!finished) startBotMatch(); }, remaining * 1000);
+      }
+    });
+  } else {
+    $('queue-mode-label').textContent = 'PROCURANDO JOGADOR REAL · 10s';
+    setTimeout(() => { if (!finished) startBotMatch(); }, 10000);
+  }
+
+  window.__arenaCancelQueue = () => {
+    if (finished) return;
+    finished = true;
+    clearInterval(queueInterval);
+    queueInterval = null;
+    window.arenaOnlineRooms?.cancelQuickMatch?.();
+    $('queue-status').classList.add('hidden');
+    $('btn-find-match').disabled = false;
+  };
 }
-
 $('btn-find-match').onclick = triggerMatchmaking;
 $('btn-cancel-queue').onclick = () => {
-  clearInterval(queueInterval);
-  queueInterval = null;
-  $('queue-status').classList.add('hidden');
-  $('btn-find-match').disabled = false;
+  if (window.__arenaCancelQueue) window.__arenaCancelQueue();
+  else {
+    clearInterval(queueInterval);
+    queueInterval = null;
+    $('queue-status').classList.add('hidden');
+    $('btn-find-match').disabled = false;
+  }
 };
 
 $('btn-create-room').onclick = () => {
