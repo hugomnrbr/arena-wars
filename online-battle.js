@@ -84,7 +84,7 @@
     if (!user || room.host_id !== user.id) throw new Error("Somente o anfitrião pode transmitir o estado oficial.");
     const packet = { room_id: room.id, host_id: user.id, revision: Number.isSafeInteger(revision) ? revision : Date.now(), state, sent_at: Date.now() };
     const result = await channel.send({ type: "broadcast", event: "state", payload: packet });
-    if (result !== "ok") throw new Error("Não foi possível transmitir o estado da batalha.");
+    if (result !== "ok") throw new Error("Não foi possível transmitir o estado da batalha: " + result);
     return packet;
   }
 
@@ -94,7 +94,7 @@
     if (!user) throw new Error("Entre na sua conta para enviar comandos.");
     const packet = { room_id: room.id, user_id: user.id, payload, sent_at: Date.now() };
     const result = await channel.send({ type: "broadcast", event: "input", payload: packet });
-    if (result !== "ok") throw new Error("Não foi possível enviar os controles.");
+    if (result !== "ok") throw new Error("Não foi possível enviar os controles: " + result);
     return packet;
   }
 
