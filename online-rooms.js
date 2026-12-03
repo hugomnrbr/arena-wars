@@ -75,7 +75,7 @@
         throw new Error("Os dois jogadores estão na sala, mas não conectaram ao canal de batalha. Peça ao desafiante para aguardar a conexão e tente novamente.");
       }
       window.arenaGame.startOnlineMatch(config, user.id);
-      await window.arenaBattleSync.broadcastAction({ type: "start", config });
+      await window.arenaBattleSync.broadcastAction({ type: "start", room_id: currentRoom.id, config });
       status("Partida 1v1 iniciada! Sincronizando os comandos dos jogadores.");
       renderCurrentRoom();
       return true;
@@ -123,7 +123,7 @@
       window.arenaOnlineUser = user;
       subscribeRoom();
       await renderCurrentRoom();
-      connectBattleRoom().catch(error => status("Sala de busca aberta; conexão aguardando: " + error.message));
+      await connectBattleRoom();
     } else {
       isHost = currentRoom.host_id === user.id;
     }
@@ -283,11 +283,13 @@
   }
 
   async function renderCurrentRoom() {
-    const target = $("arena-online-current");
+    const target = $("active-room-panel");
+    const form = $("create-room-form");
     if (!currentRoom) {
-      target.style.display = "none";
-      return;
+      target.classList.add("hidden"); target.style.display = "none";
+      if (form) form.classList.remove("hidden"); return;
     }
+    target.classList.remove("hidden"); if (form) form.classList.add("hidden");
     const { data: members, error } = await client.from("room_players")
       .select("user_id,team,class_id,is_ready,joined_at")
       .eq("room_id", currentRoom.id).order("joined_at");
@@ -370,7 +372,7 @@
       await renderCurrentRoom();
       await loadRooms();
       status("Sala criada! Você está na sala como anfitrião. Compartilhe o código.");
-      connectBattleRoom().catch(error => status("Sala criada e aberta. Conexão de batalha aguardando: " + error.message));
+      await connectBattleRoom();
     } catch (error) {
       status("Não foi possível criar a sala: " + error.message);
     }
@@ -393,7 +395,7 @@
       await renderCurrentRoom();
       await loadRooms();
       status("Você entrou na sala online! Aguardando o anfitrião.");
-      connectBattleRoom().catch(error => status("Você entrou na sala. Canal de batalha aguardando: " + error.message));
+      await connectBattleRoom();
     } catch (error) {
       status("Não foi possível entrar: " + error.message);
     }
