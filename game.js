@@ -3320,7 +3320,8 @@ function renderArenaHotbar() {
     };
     el.onclick = () => {
       hideSkillPopover();
-      castSkillSlot(getLocalCombatant(), slotIdx);
+      if (onlineMatch && !onlineMatch.isHost) onlinePendingActions.skillSlot = slotIdx;
+      else castSkillSlot(getLocalCombatant(), slotIdx);
     };
   });
   $('arena-hotbar').querySelectorAll('[data-use-potion]').forEach(el => {
@@ -3330,6 +3331,7 @@ function renderArenaHotbar() {
 
 function usePotionSlot(slotIdx) {
   if (gameOver || !inArena) return;
+  if (onlineMatch) { showToast('Poções online serão sincronizadas na próxima atualização.'); return; }
   const me = getLocalCombatant();
   if (!me || me.hp <= 0) return;
 
