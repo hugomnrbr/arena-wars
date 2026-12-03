@@ -2933,6 +2933,7 @@ function triggerMatchmaking() {
   const balanceMode = ($('queue-balance-mode') && $('queue-balance-mode').value) || 'standard';
   const tagStr = `${matchType === 'ranked' ? 'RANKED' : 'NORMAL'}${balanceMode === 'balanced' ? ' · EQUILIBRADO' : ''}`;
   let finished = false;
+  let botFallbackTimer = null;
 
   queueInterval = setInterval(() => {
     queueSeconds++;
@@ -2944,6 +2945,8 @@ function triggerMatchmaking() {
     finished = true;
     clearInterval(queueInterval);
     queueInterval = null;
+    if (botFallbackTimer) clearTimeout(botFallbackTimer);
+    botFallbackTimer = null;
     $('queue-status').classList.add('hidden');
     $('btn-find-match').disabled = false;
     const enemyName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
@@ -2963,9 +2966,17 @@ function triggerMatchmaking() {
     finished = true;
     clearInterval(queueInterval);
     queueInterval = null;
+    if (botFallbackTimer) clearTimeout(botFallbackTimer);
+    botFallbackTimer = null;
     $('queue-status').classList.add('hidden');
     $('btn-find-match').disabled = false;
   };
+
+  // O BOT SÓ PODE ENTRAR DEPOIS DE 10 SEGUNDOS COMPLETOS.
+  // A resposta antecipada de qualquer tentativa online não inicia o bot.
+  botFallbackTimer = setTimeout(() => {
+    if (!finished) startBotMatch();
+  }, 10000);
 
   if (selectedQueueMode === '1v1' && window.arenaOnlineRooms?.quickMatch) {
     $('queue-mode-label').textContent = '1v1 · PROCURANDO JOGADOR REAL';
@@ -2974,19 +2985,14 @@ function triggerMatchmaking() {
       onTick: seconds => { if (!finished) $('queue-timer').textContent = `${seconds}s / 10s`; }
     }).then(found => {
       if (finished) return;
-      if (found) startRealMatch();
-      else startBotMatch();
+      // Só encerra a fila se o motor confirmar que a partida online realmente começou.
+      if (found && window.arenaGame?.isOnline?.()) startRealMatch();
     }).catch(error => {
       console.warn('[Arena Wars] Matchmaking online:', error);
-      if (!finished) {
-        $('queue-mode-label').textContent = 'NÃO FOI POSSÍVEL CONECTAR · BOT EM 10s';
-        const remaining = Math.max(0, 10 - queueSeconds);
-        setTimeout(() => { if (!finished) startBotMatch(); }, remaining * 1000);
-      }
+      if (!finished) $('queue-mode-label').textContent = 'PROCURANDO JOGADOR REAL · BOT APÓS 10s';
     });
   } else {
     $('queue-mode-label').textContent = 'PROCURANDO JOGADOR REAL · 10s';
-    setTimeout(() => { if (!finished) startBotMatch(); }, 10000);
   }
 
   window.__arenaCancelQueue = () => {
@@ -2994,6 +3000,8 @@ function triggerMatchmaking() {
     finished = true;
     clearInterval(queueInterval);
     queueInterval = null;
+    if (botFallbackTimer) clearTimeout(botFallbackTimer);
+    botFallbackTimer = null;
     window.arenaOnlineRooms?.cancelQuickMatch?.();
     $('queue-status').classList.add('hidden');
     $('btn-find-match').disabled = false;
