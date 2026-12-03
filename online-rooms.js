@@ -211,22 +211,14 @@
   async function loadRooms() {
     const list = $("arena-online-list");
     try {
-      const { data, error } = await client.from("game_rooms")
-        .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
-        .eq("status", "waiting").order("created_at", { ascending: false }).limit(25);
+      const { data, error } = await client.rpc("list_arena_rooms");
       if (error) throw error;
       if (!data?.length) {
         list.innerHTML = '<div style="font-size:12px;color:#a5b9da;padding:8px">Nenhuma sala pública aguardando jogadores. Crie a primeira!</div>';
         return;
       }
-      const ids = [...new Set(data.map(room => room.id))];
-      const { data: members, error: memberError } = await client.from("room_players")
-        .select("room_id,user_id,team,class_id,is_ready").in("room_id", ids);
-      if (memberError) throw memberError;
-      const counts = new Map();
-      (members || []).forEach(member => counts.set(member.room_id, (counts.get(member.room_id) || 0) + 1));
       list.innerHTML = data.map(room => {
-        const count = counts.get(room.id) || 0;
+        const count = Number(room.player_count) || 0;
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px;background:#102754;border:1px solid #35558a;border-radius:9px">
           <div style="min-width:140px;flex:1">
             <b>${escapeHtml(room.name)}</b> <span style="color:#ffd43b;font-size:11px">${escapeHtml(room.code)}</span>
@@ -239,6 +231,8 @@
         button.addEventListener("click", () => joinRoom(button.dataset.joinRoom));
       });
     } catch (error) {
+      console.error("[Arena Wars] Falha ao listar salas públicas:", error);
+      list.innerHTML = '<div style="font-size:12px;color:#ffb4a2;padding:8px">Erro ao buscar salas. Confira se a atualização SQL de descoberta foi executada.</div>';
       status("Não consegui carregar as salas: " + error.message);
     }
   }
@@ -275,7 +269,7 @@
         }).join("")}
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
-        ${host ? '<button type="button" id="arena-start-battle" class="cartoon-btn small-btn green-btn" ' + ((members?.length === 2 && currentRoom.mode === "1v1") ? '' : 'disabled') + '>⚔️ Iniciar batalha 1v1</button>' : ''}
+        ${host ? '<button type="button" id="arena-start-battle" class="cartoon-btn small-btn green-btn" ' + ((members?.length === 2 && currentRoom.mode === "1v1") ? '' : 'disabled') + '>⚔️ Iniciar batalha online 1v1</button>' : ''}
         <button type="button" id="arena-leave-room" class="cartoon-btn small-btn danger-btn">${host ? "Encerrar sala" : "Sair da sala"}</button>
       </div>
       <div style="font-size:10px;color:#ffd43b;margin-top:8px">${currentRoom.mode === "1v1" ? "A batalha online 1v1 está disponível quando houver dois jogadores." : "O modo de combate online será liberado em uma próxima etapa. Por enquanto, selecione 1v1."}</div>
