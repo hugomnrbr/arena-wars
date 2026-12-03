@@ -165,10 +165,16 @@
     }
   };
 
-  const card = $("room-lobby-card");
+  // O HTML atual usa #custom-room-list dentro do modal "Salas".
+  // O seletor antigo #room-lobby-card não existe e encerrava este script antes
+  // de registrar os eventos online, deixando apenas a lista local de bots.
+  const card = $("custom-room-list");
   const form = $("create-room-form");
   const originalPanel = $("active-room-panel");
-  if (!card || !form) return;
+  if (!card || !form) {
+    console.error("[Arena Wars] Não encontrei #custom-room-list ou #create-room-form. A interface online não foi montada.");
+    return;
+  }
 
   const ui = document.createElement("section");
   ui.id = "arena-online-rooms";
@@ -183,7 +189,8 @@
     <div id="arena-online-list" style="display:grid;gap:7px;margin-top:8px"></div>
     <div style="font-size:10px;color:#a5b9da;margin-top:9px">As salas são públicas nesta versão. Os participantes entram em salas online; o combate 1v1 já pode ser iniciado pelo anfitrião.</div>
   `;
-  form.parentNode.insertBefore(ui, form);
+  // Monta a lista online dentro do modal aberto pelo botão "Salas".
+  card.replaceChildren(ui);
   const passField = $("create-room-pass");
   if (passField) { passField.disabled = true; passField.placeholder = "Senha ainda não disponível em salas online"; }
   if (originalPanel) originalPanel.style.display = "none";
@@ -211,11 +218,32 @@
   async function loadRooms() {
     const list = $("arena-online-list");
     try {
-      const { data, error } = await client.rpc("list_arena_rooms");
-      if (error) throw error;
+      let data = null;
+      let queryError = null;
+      const rpcResult = await client.rpc("list_arena_rooms");
+      if (!rpcResult.error) {
+        data = rpcResult.data || [];
+      } else {
+        console.warn("[Arena Wars] RPC de salas indisponível; tentando leitura pública direta:", rpcResult.error);
+        const direct = await client.from("game_rooms")
+          .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
+          .eq("status", "waiting").order("created_at", { ascending: false }).limit(25);
+        queryError = direct.error;
+        data = direct.data || null;
+      }
+      if (queryError) throw queryError;
       if (!data?.length) {
-        list.innerHTML = '<div style="font-size:12px;color:#a5b9da;padding:8px">Nenhuma sala pública aguardando jogadores. Crie a primeira!</div>';
+        list.innerHTML = '<div style="font-size:12px;color:#a5b9da;padding:8px">Nenhuma sala online aguardando jogadores. Crie uma sala em outro dispositivo e toque em Atualizar.</div>';
         return;
+      }
+      // RPC retorna player_count; a consulta direta calcula a contagem separadamente.
+      if (data.length && data[0].player_count === undefined) {
+        const ids = data.map(room => room.id);
+        const membersResult = await client.from("room_players").select("room_id").in("room_id", ids);
+        if (membersResult.error) throw membersResult.error;
+        const countMap = new Map();
+        (membersResult.data || []).forEach(member => countMap.set(member.room_id, (countMap.get(member.room_id) || 0) + 1));
+        data = data.map(room => ({ ...room, player_count: countMap.get(room.id) || 0 }));
       }
       list.innerHTML = data.map(room => {
         const count = Number(room.player_count) || 0;
@@ -386,6 +414,9 @@
     joinRoom($("join-room-code").value.trim().toUpperCase());
   }, true);
   $("arena-refresh-rooms").addEventListener("click", loadRooms);
+  document.querySelectorAll('[data-open-modal="modal-join-room"]').forEach(button => {
+    button.addEventListener("click", () => setTimeout(loadRooms, 0));
+  });
 
   function startRoomDiscovery() {
     if (roomsRealtimeChannel) client.removeChannel(roomsRealtimeChannel);
