@@ -1,0 +1,113 @@
+(() => {
+  "use strict";
+
+  const client = window.arenaSupabase;
+  if (!client) {
+    console.error("[Arena Wars] Supabase indisponível para sincronização de batalha.");
+    return;
+  }
+
+  let channel = null;
+  let room = null;
+  let handlers = {};
+  let lastEventId = 0;
+
+  const emit = (name, value) => {
+    try { if (typeof handlers[name] === "function") handlers[name](value); }
+    catch (error) { console.error("[Arena Wars] Erro no callback de batalha:", error); }
+  };
+
+  async function connect(roomData, callbacks = {}) {
+    if (!roomData?.id) throw new Error("Sala online inválida.");
+    await disconnect();
+    room = roomData;
+    handlers = callbacks;
+    lastEventId = 0;
+
+    const { data: stateRow, error: stateError } = await client
+      .from("arena_battle_state")
+      .select("room_id,host_id,revision,state,updated_at")
+      .eq("room_id", room.id)
+      .maybeSingle();
+    if (stateError) throw stateError;
+    if (stateRow) emit("state", stateRow);
+
+    const { data: latestEvents, error: eventError } = await client
+      .from("arena_battle_events")
+      .select("id")
+      .eq("room_id", room.id)
+      .order("id", { ascending: false })
+      .limit(1);
+    if (eventError) throw eventError;
+    lastEventId = latestEvents?.[0]?.id || 0;
+
+    channel = client.channel("arena-battle-db-" + room.id)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "arena_battle_state",
+        filter: "room_id=eq." + room.id
+      }, payload => {
+        if (payload.new) emit("state", payload.new);
+      })
+      .on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "arena_battle_events",
+        filter: "room_id=eq." + room.id
+      }, payload => {
+        const event = payload.new;
+        if (!event || event.id <= lastEventId) return;
+        lastEventId = event.id;
+        emit("event", event);
+      })
+      .subscribe(status => emit("status", status));
+
+    return { room, isHost: room.host_id === window.arenaOnlineUser?.id };
+  }
+
+  async function publishState(state, revision) {
+    if (!room) throw new Error("Sincronização não conectada a uma sala.");
+    const user = window.arenaOnlineUser;
+    if (!user || room.host_id !== user.id) throw new Error("Somente o anfitrião pode publicar o estado oficial.");
+    const row = {
+      room_id: room.id,
+      host_id: user.id,
+      revision: Number.isSafeInteger(revision) ? revision : Date.now(),
+      state,
+      updated_at: new Date().toISOString()
+    };
+    const { data, error } = await client.from("arena_battle_state")
+      .upsert(row, { onConflict: "room_id" })
+      .select("room_id,host_id,revision,state,updated_at")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function sendEvent(eventType, payload = {}) {
+    if (!room) throw new Error("Sincronização não conectada a uma sala.");
+    const user = window.arenaOnlineUser;
+    if (!user) throw new Error("Entre na sua conta para enviar comandos.");
+    if (!["input", "action", "ready"].includes(eventType)) throw new Error("Tipo de evento inválido.");
+    const { data, error } = await client.from("arena_battle_events")
+      .insert({ room_id: room.id, user_id: user.id, event_type: eventType, payload })
+      .select("id,room_id,user_id,event_type,payload,created_at")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function disconnect() {
+    if (channel) await client.removeChannel(channel);
+    channel = null;
+    room = null;
+    handlers = {};
+    lastEventId = 0;
+  }
+
+  window.arenaBattleSync = {
+    connect,
+    disconnect,
+    publishState,
+    sendEvent,
+    getRoom: () => room,
+    getConnected: () => !!channel
+  };
+})();
