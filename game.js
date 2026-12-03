@@ -5131,26 +5131,33 @@ function bindAwJoystickEvents() {
 }
 
 function bindAwShootButton() {
-  const btn = $('btn-hud-shoot');
-  if (!btn) return;
-  btn.addEventListener('pointerdown', e => {
-    if (awEditorActive) return;
-    e.preventDefault();
-    e.stopPropagation();
-    btn.setPointerCapture(e.pointerId);
-    btn.classList.add('is-firing');
-    awVirtualShooting = true;
-    if (inArena && !gameOver && getLocalCombatant()) {
-      if (onlineMatch && !onlineMatch.isHost) onlinePendingActions.shootOnce = true;
-      else fire(getLocalCombatant());
-    }
-  });
-  const stop = () => {
-    btn.classList.remove('is-firing');
-    awVirtualShooting = false;
+  const btn = $('btn-hud-shoot'), pad = $('aw-aim-joystick-pad'), knob = $('aw-aim-joystick-knob');
+  if (!btn || !pad || !knob) return;
+  let pid = null; const maxR = 23;
+  const updateAim = (x, y) => {
+    const r = pad.getBoundingClientRect(); let dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+    const distance = Math.hypot(dx, dy);
+    if (distance > maxR) { dx = dx / distance * maxR; dy = dy / distance * maxR; }
+    knob.style.transform = "translate(" + dx + "px, " + dy + "px)";
+    if (Math.hypot(dx, dy) > 4) {
+      dragAim.angle = Math.atan2(-dy, dx);
+      dragAim.power = Math.max(35, Math.min(100, 45 + Math.hypot(dx, dy) * 1.8));
+      awVirtualShooting = true; btn.classList.add('is-firing');
+    } else { awVirtualShooting = false; btn.classList.remove('is-firing'); }
   };
-  btn.addEventListener('pointerup', stop);
-  btn.addEventListener('pointercancel', stop);
+  const stop = e => {
+    if (pid !== null && e && e.pointerId !== pid) return;
+    pid = null; knob.style.transform = 'translate(0,0)'; awVirtualShooting = false; btn.classList.remove('is-firing');
+  };
+  pad.addEventListener('pointerdown', e => {
+    if (awEditorActive) return;
+    e.preventDefault(); e.stopPropagation(); pid = e.pointerId; pad.setPointerCapture(e.pointerId); updateAim(e.clientX, e.clientY);
+  });
+  pad.addEventListener('pointermove', e => {
+    if (awEditorActive || e.pointerId !== pid) return;
+    e.preventDefault(); updateAim(e.clientX, e.clientY);
+  });
+  pad.addEventListener('pointerup', stop); pad.addEventListener('pointercancel', stop);
 }
 
 function bindAwHudDrag(el, key) {
@@ -5308,9 +5315,7 @@ function applyOnlineState(packet) {
   if (Number.isFinite(state.windTimer)) windTimer = state.windTimer;
   if (Number.isFinite(state.currentTerrainPixels)) currentTerrainPixels = state.currentTerrainPixels;
   if (Number.isFinite(state.initialTerrainPixels)) initialTerrainPixels = state.initialTerrainPixels;
-  if (Number.isFinite(state.camX)) camX = state.camX;
-  if (Number.isFinite(state.camY)) camY = state.camY;
-  if (Number.isFinite(state.viewZoom)) viewZoom = state.viewZoom;
+  // Cada cliente acompanha seu próprio personagem; importar a câmera do host fazia a tela do celular tremer ao alternar com updateCamera() local.
   if (state.gameOver && !gameOver) {
     gameOver = true;
     const me = getLocalCombatant();
