@@ -2024,6 +2024,7 @@ body.editing-hud-mode .aw-hud-selected {
 
 /* Botão de tela cheia acessível durante a partida no celular */
 #btn-arena-fullscreen {
+  display: none;
   white-space: nowrap;
   min-height: 30px;
   padding: 5px 9px;
