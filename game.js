@@ -5279,12 +5279,15 @@ function receiveOnlineInput(packet) {
   if (Number.isInteger(data.skillSlot) && data.skillSlot >= 0 && data.skillSlot <= 4) castSkillSlot(remote, data.skillSlot);
 }
 function receiveOnlineAction(action) {
-  if (!onlineMatch || onlineMatch.isHost || !action || action.room_id !== onlineMatch.roomId) return;
-  if (action.type === 'terrain_crater') {
-    carveCrater(action.x, action.y, action.radius);
-  } else if (action.type === 'start' && action.config) {
+  if (!action) return;
+  if (action.type === 'start' && !onlineMatch && action.config) {
+    const joinedRoom = window.arenaOnlineRooms?.getCurrentRoom?.();
+    if (joinedRoom?.id !== action.room_id) return;
     startOnlineMatch(action.config, window.arenaOnlineUser?.id);
+    return;
   }
+  if (!onlineMatch || onlineMatch.isHost || action.room_id !== onlineMatch.roomId) return;
+  if (action.type === 'terrain_crater') carveCrater(action.x, action.y, action.radius);
 }
 function startOnlineMatch(config, localUserId) {
   const players = Array.isArray(config.players) ? config.players : [];
