@@ -2020,3 +2020,27 @@ body.editing-hud-mode .aw-hud-selected {
     flex: none;
   }
 }
+
+
+/* Botão de tela cheia acessível durante a partida no celular */
+#btn-arena-fullscreen {
+  white-space: nowrap;
+  min-height: 30px;
+  padding: 5px 9px;
+  font-size: 10px;
+  touch-action: manipulation;
+}
+@media (max-width: 900px) {
+  body.in-match-fullscreen #btn-arena-fullscreen {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 30;
+  }
+  body.in-match-fullscreen .mini-bars-strip {
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
