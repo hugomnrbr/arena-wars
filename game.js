@@ -4862,9 +4862,9 @@ function loop(now) {
         updateProjectiles(dt);
         updateEffects(dt);
         updateCamera(dt);
-        if (onlineMatch?.isHost && now - onlineLastStateAt >= 80) {
+        if (onlineMatch?.isHost && now - onlineLastStateAt >= 100) {
           onlineLastStateAt = now;
-          window.arenaBattleSync?.broadcastState(serializeOnlineState(), ++onlineRevision).catch(() => {});
+          queueOnlineStateBroadcast();
         }
       }
 
