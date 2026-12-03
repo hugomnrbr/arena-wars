@@ -14,6 +14,18 @@
   let roomChannel = null;
   let refreshTimer = null;
 
+  window.arenaOnlineRooms = {
+    getCurrentRoom: () => currentRoom,
+    getCurrentRoomMembers: async () => {
+      if (!currentRoom) return [];
+      const { data, error } = await client.from("room_players")
+        .select("user_id,team,class_id,is_ready,joined_at")
+        .eq("room_id", currentRoom.id).order("joined_at");
+      if (error) throw error;
+      return data || [];
+    }
+  };
+
   const card = $("room-lobby-card");
   const form = $("create-room-form");
   const originalPanel = $("active-room-panel");
