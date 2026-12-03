@@ -3126,6 +3126,8 @@ let onlinePendingActions = { jump: false, dash: false, shootOnce: false, skillSl
 let onlineLastInputAt = 0;
 let onlineLastRemoteInputAt = 0;
 let onlineLastStateAt = 0;
+let onlineStateSendInFlight = false;
+let onlineStateSendQueued = null;
 let onlineRevision = 0;
 function getLocalCombatant() {
   return combatants.find(c => c.id === localCombatantId) || combatants.find(c => c.isHuman) || combatants[0] || null;
@@ -4834,7 +4836,7 @@ function loop(now) {
         updateCamera(dt);
         if (onlinePendingActions.jump || onlinePendingActions.dash || onlinePendingActions.shootOnce || onlinePendingActions.skillSlot !== null ||
             Math.abs(awVirtualMoveX) > 0.01 || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight || dragging) {
-          if (now - onlineLastInputAt >= 50) {
+          if (now - onlineLastInputAt >= 80) {
             onlineLastInputAt = now;
             const packet = {
               move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX,
@@ -4879,9 +4881,9 @@ function loop(now) {
       }
     } else {
       updateEffects(dt);
-      if (onlineMatch?.isHost && now - onlineLastStateAt >= 80) {
+      if (onlineMatch?.isHost && now - onlineLastStateAt >= 100) {
         onlineLastStateAt = now;
-        window.arenaBattleSync?.broadcastState(serializeOnlineState(), ++onlineRevision).catch(() => {});
+        queueOnlineStateBroadcast();
       }
     }
 
@@ -5302,12 +5304,50 @@ applyAwHudVisuals();
 
 // API pública mínima para iniciar e sincronizar uma batalha online 1v1.
 function serializeOnlineState() {
+  // Não transmite dados estáticos (atributos, equipamentos e árvore de habilidades)
+  // a cada atualização: isso reduz o tamanho dos pacotes e evita travadas no PC.
+  const dynamicKeys = [
+    'id', 'x', 'y', 'vx', 'vy', 'hp', 'ghostHp', 'maxHp', 'facing',
+    'aimAngle', 'aimPower', 'onGround', 'wasOnGround', 'coyoteTime',
+    'jumpsLeft', 'slopeAngle', 'lastShotTime', 'dashTime', 'dashCooldown',
+    'dashMaxCd', 'invuln', 'walkAnim', 'idleAnim', 'squashX', 'squashY',
+    'recoil', 'hurtFlash', 'tilt', 'combo', 'guaranteedCrit', 'damageMult',
+    'bonusRadius', 'shieldTimer', 'atkPotionTimer', 'spdPotionTimer',
+    'trapHitCooldown', 'isRemoteHuman'
+  ];
   return {
-    combatants: combatants.map(c => JSON.parse(JSON.stringify(c))),
-    projectiles: JSON.parse(JSON.stringify(projectiles)),
-    wind, windTimer, gameOver, currentTerrainPixels, initialTerrainPixels,
-    camX, camY, viewZoom
+    combatants: combatants.map(c => {
+      const snapshot = {};
+      for (const key of dynamicKeys) if (c[key] !== undefined) snapshot[key] = c[key];
+      if (Array.isArray(c.activeBar)) snapshot.activeBar = c.activeBar.map(sk => ({ id: sk.id, cdRemaining: sk.cdRemaining }));
+      return snapshot;
+    }),
+    projectiles: projectiles.map(p => ({ ...p })),
+    wind, windTimer, gameOver, currentTerrainPixels, initialTerrainPixels
   };
+}
+function queueOnlineStateBroadcast() {
+  if (!onlineMatch?.isHost || !window.arenaBattleSync) return;
+  // Mantém no máximo um envio ativo. Se a rede atrasar, substitui o pacote pendente
+  // pelo estado mais recente em vez de acumular envios e congelar a interface.
+  onlineStateSendQueued = { state: serializeOnlineState(), revision: ++onlineRevision };
+  if (onlineStateSendInFlight) return;
+  onlineStateSendInFlight = true;
+  const sendNext = async () => {
+    try {
+      while (onlineStateSendQueued) {
+        const next = onlineStateSendQueued;
+        onlineStateSendQueued = null;
+        await window.arenaBattleSync.broadcastState(next.state, next.revision);
+      }
+    } catch (error) {
+      console.warn('[Arena Wars] Falha ao sincronizar estado:', error);
+    } finally {
+      onlineStateSendInFlight = false;
+      if (onlineStateSendQueued) queueOnlineStateBroadcast();
+    }
+  };
+  sendNext();
 }
 function applyOnlineState(packet) {
   if (!onlineMatch || onlineMatch.isHost || !packet?.state ||
@@ -5316,7 +5356,14 @@ function applyOnlineState(packet) {
   if (Array.isArray(state.combatants)) {
     state.combatants.forEach(snapshot => {
       const target = combatants.find(c => c.id === snapshot.id);
-      if (target) Object.assign(target, snapshot);
+      if (!target) return;
+      Object.assign(target, snapshot);
+      if (Array.isArray(snapshot.activeBar) && Array.isArray(target.activeBar)) {
+        snapshot.activeBar.forEach(skill => {
+          const current = target.activeBar.find(item => item.id === skill.id);
+          if (current && Number.isFinite(skill.cdRemaining)) current.cdRemaining = skill.cdRemaining;
+        });
+      }
     });
   }
   if (Array.isArray(state.projectiles)) projectiles = state.projectiles;
