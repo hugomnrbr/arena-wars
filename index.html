@@ -532,9 +532,9 @@
       <button type="button" class="touch-btn dash-touch aw-hud-dash aw-hud-item" id="btn-touch-dash" data-hud-key="dash" aria-label="Dash">💨<small>DASH</small></button>
 
       <!-- BOTÃO DE ATIRAR INDEPENDENTE -->
-      <button type="button" id="btn-hud-shoot" class="aw-hud-btn aw-shoot-hud aw-hud-item" data-hud-key="shoot" aria-label="Atirar">
-        🔫<br><small>ATIRAR</small>
-      </button>
+      <div id="btn-hud-shoot" class="aw-hud-btn aw-shoot-hud aw-hud-item" data-hud-key="shoot" role="group" aria-label="Joystick de mira e tiro">
+        <div id="aw-aim-joystick-pad" class="aw-aim-joystick-pad"><div id="aw-aim-joystick-knob" class="aw-aim-joystick-knob"></div></div><small>MIRA / ATIRA</small>
+      </div>
 
       <!-- BARRA DO EDITOR VISUAL HUD ESTILO FREE FIRE (COMPLETO) -->
       <div id="aw-hud-editor-bar" class="aw-hud-editor-bar hidden">
@@ -597,11 +597,11 @@
   <div id="skill-floating-popover" class="skill-popover hidden" role="tooltip"></div>
   <footer id="main-footer">ARENA WARS · VERSÃO 1.0 · EMBLEMAS DE HABILIDADE · ESCALA DE CLASSES · INVENTÁRIO COM HERÓI AO VIVO</footer>
 </div>
-<script src="game.js?v=20261202-4"></script>
+<script src="game.js?v=20261202-5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="online.js"></script>
-<script src="online-rooms.js?v=20261202-4"></script>
-<script src="online-battle.js?v=20261202-4"></script>
+<script src="online-rooms.js?v=20261202-5"></script>
+<script src="online-battle.js?v=20261202-5"></script>
 </body>
 </html>
