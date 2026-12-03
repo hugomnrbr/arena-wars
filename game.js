@@ -2943,6 +2943,7 @@ function triggerMatchmaking() {
   const startBotMatch = () => {
     if (finished) return;
     finished = true;
+    window.arenaOnlineRooms?.cancelQuickMatch?.();
     clearInterval(queueInterval);
     queueInterval = null;
     if (botFallbackTimer) clearTimeout(botFallbackTimer);
@@ -2972,24 +2973,24 @@ function triggerMatchmaking() {
     $('btn-find-match').disabled = false;
   };
 
-  // O BOT SÓ PODE ENTRAR DEPOIS DE 10 SEGUNDOS COMPLETOS.
+  // Dá tempo para a fila online 1v1 terminar antes de iniciar o bot.
   // A resposta antecipada de qualquer tentativa online não inicia o bot.
   botFallbackTimer = setTimeout(() => {
     if (!finished) startBotMatch();
-  }, 10000);
+  }, 40000);
 
   if (selectedQueueMode === '1v1' && window.arenaOnlineRooms?.quickMatch) {
     $('queue-mode-label').textContent = '1v1 · PROCURANDO JOGADOR REAL';
     window.arenaOnlineRooms.quickMatch({
       mode: '1v1', matchType, balanceMode, mapType: chosenMap,
-      onTick: seconds => { if (!finished) $('queue-timer').textContent = `${seconds}s / 10s`; }
+      onTick: seconds => { if (!finished) $('queue-timer').textContent = `${seconds}s / 30s`; }
     }).then(found => {
       if (finished) return;
       // Só encerra a fila se o motor confirmar que a partida online realmente começou.
       if (found && window.arenaGame?.isOnline?.()) startRealMatch();
     }).catch(error => {
       console.warn('[Arena Wars] Matchmaking online:', error);
-      if (!finished) $('queue-mode-label').textContent = 'PROCURANDO JOGADOR REAL · BOT APÓS 10s';
+      if (!finished) $('queue-mode-label').textContent = 'PROCURANDO JOGADOR REAL · BOT APÓS 40s';
     });
   } else {
     $('queue-mode-label').textContent = 'PROCURANDO JOGADOR REAL · 10s';
