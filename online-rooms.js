@@ -13,6 +13,7 @@
   let currentRoom = null;
   let roomChannel = null;
   let battleRoomId = null;
+  let battleConnectPromise = null;
   let refreshTimer = null;
   let roomsRealtimeChannel = null;
   let quickMatchToken = 0;
@@ -20,15 +21,21 @@
   async function connectBattleRoom() {
     if (!currentRoom || !window.arenaBattleSync) return;
     if (battleRoomId === currentRoom.id && window.arenaBattleSync.getConnected()) return;
-    const user = await getUser();
-    if (!user) return;
-    window.arenaOnlineUser = user;
-    await window.arenaBattleSync.connect(currentRoom, {
-      state: packet => window.arenaGame?.applyOnlineState(packet),
-      input: packet => window.arenaGame?.receiveOnlineInput(packet),
-      event: packet => window.arenaGame?.receiveOnlineAction(packet)
-    });
-    battleRoomId = currentRoom.id;
+    if (battleConnectPromise) return battleConnectPromise;
+    battleConnectPromise = (async () => {
+      const roomAtConnect = currentRoom;
+      const user = await getUser();
+      if (!user) throw new Error("Faça login para conectar à batalha.");
+      window.arenaOnlineUser = user;
+      await window.arenaBattleSync.connect(roomAtConnect, {
+        state: packet => window.arenaGame?.applyOnlineState(packet),
+        input: packet => window.arenaGame?.receiveOnlineInput(packet),
+        event: packet => window.arenaGame?.receiveOnlineAction(packet)
+      });
+      battleRoomId = roomAtConnect.id;
+    })();
+    try { await battleConnectPromise; }
+    finally { battleConnectPromise = null; }
   }
 
   async function startOnlineBattle() {
