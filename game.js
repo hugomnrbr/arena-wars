@@ -4763,14 +4763,16 @@ function loop(now) {
         }
       }
 
-      windTimer -= dt;
-      if (windTimer <= 0) changeWind();
+      if (!onlineMatch || onlineMatch.isHost) {
+        windTimer -= dt;
+        if (windTimer <= 0) changeWind();
 
-      const blueAlive = combatants.filter(c => c.team === 0 && c.hp > 0).length;
-      const redAlive = combatants.filter(c => c.team === 1 && c.hp > 0).length;
-      if (blueAlive === 0 || redAlive === 0) {
-        gameOver = true;
-        showEndScreen(blueAlive > 0);
+        const blueAlive = combatants.filter(c => c.team === 0 && c.hp > 0).length;
+        const redAlive = combatants.filter(c => c.team === 1 && c.hp > 0).length;
+        if (blueAlive === 0 || redAlive === 0) {
+          gameOver = true;
+          showEndScreen(blueAlive > 0);
+        }
       }
     } else {
       updateEffects(dt);
