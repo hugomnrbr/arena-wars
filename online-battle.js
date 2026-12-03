@@ -91,6 +91,14 @@
     return packet;
   }
 
+  async function broadcastAction(action = {}) {
+    if (!room || !channel) throw new Error("Sincronização não conectada a uma sala.");
+    const packet = { room_id: room.id, user_id: window.arenaOnlineUser?.id || null, ...action, sent_at: Date.now() };
+    const result = await channel.send({ type: "broadcast", event: "action", payload: packet });
+    if (result !== "ok") throw new Error("Não foi possível transmitir a ação online.");
+    return packet;
+  }
+
   async function publishState(state, revision) {
     if (!room) throw new Error("Sincronização não conectada a uma sala.");
     const user = window.arenaOnlineUser;
@@ -136,6 +144,7 @@
     disconnect,
     publishState,
     broadcastState,
+    broadcastAction,
     sendInput,
     sendEvent,
     getRoom: () => room,
