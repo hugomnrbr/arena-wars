@@ -1969,3 +1969,92 @@ body.editing-hud-mode .aw-hud-selected {
     overflow-wrap: anywhere;
   }
 }
+
+
+/* ================= HOTFIX MOBILE: LOBBY SEMPRE INTEIRO E COM ROLAGEM =================
+   Evita que o layout de altura fixa corte a metade inferior em celulares,
+   inclusive aparelhos em paisagem ou com largura acima de 600px.
+*/
+@media (max-width: 960px) {
+  html,
+  body {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  body:not(.in-match-fullscreen) {
+    height: auto !important;
+    min-height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  body:not(.in-match-fullscreen) #game-shell {
+    height: auto !important;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body:not(.in-match-fullscreen) #lobby-view {
+    flex: none !important;
+    width: 100%;
+    min-height: 0;
+    height: auto !important;
+    overflow: visible !important;
+    display: block;
+  }
+
+  body:not(.in-match-fullscreen) .lobby-tabs {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body:not(.in-match-fullscreen) .tab-panel,
+  body:not(.in-match-fullscreen) .tab-panel.active {
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    flex: none !important;
+    overflow: visible !important;
+  }
+
+  body:not(.in-match-fullscreen) #tab-play.active {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body:not(.in-match-fullscreen) #tab-play .play-grid {
+    display: grid;
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: start;
+    gap: 12px;
+  }
+
+  body:not(.in-match-fullscreen) .hero-stage-card,
+  body:not(.in-match-fullscreen) .matchmaking-panel,
+  body:not(.in-match-fullscreen) .matchmaking-panel .mode-card.hero-mode {
+    width: 100%;
+    height: auto !important;
+    min-width: 0;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  body:not(.in-match-fullscreen) .cartoon-stage {
+    height: clamp(170px, 48vw, 250px);
+    min-height: 170px;
+    flex: none;
+  }
+}
