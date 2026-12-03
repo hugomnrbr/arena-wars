@@ -96,18 +96,39 @@
     const mapType = options.mapType || "classic";
     let isHost = false;
 
+    // A busca automática consulta as salas diretamente no banco, sem depender
+    // da lista visual do lobby. Só considera filas 1v1 compatíveis e vagas.
     const findOpenRoom = async () => {
       const { data, error } = await client.from("game_rooms")
         .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
-        .eq("status", "waiting").eq("mode", mode).eq("match_type", matchType)
+        .eq("status", "waiting")
+        .eq("mode", mode)
+        .eq("match_type", matchType)
         .eq("name", "Matchmaking 1v1")
-        .neq("host_id", user.id).order("created_at", { ascending: true }).limit(10);
+        .neq("host_id", user.id)
+        .order("created_at", { ascending: true })
+        .limit(20);
       if (error) throw error;
-      return (data || [])[0] || null;
+      for (const room of data || []) {
+        const { count, error: countError } = await client.from("room_players")
+          .select("user_id", { count: "exact", head: true })
+          .eq("room_id", room.id);
+        if (countError) throw countError;
+        if ((count || 0) < Number(room.max_players || 2)) return room;
+      }
+      return null;
     };
 
-    let candidate = await findOpenRoom();
-    if (candidate) await joinRoom(candidate.code);
+    const candidate = await findOpenRoom();
+    if (candidate) {
+      try {
+        const joined = await joinRoom(candidate.code, { throwOnError: true });
+        if (!joined) throw new Error("Não foi possível entrar na fila encontrada.");
+      } catch (error) {
+        console.warn("[Arena Wars] A sala encontrada já foi ocupada; criando/aguardando outra fila:", error);
+      }
+    }
+
     if (!currentRoom) {
       const params = {
         p_name: "Matchmaking 1v1",
@@ -129,38 +150,41 @@
     }
 
     const startedAt = Date.now();
+    const searchDuration = 30000;
     let lastTick = -1;
-    while (Date.now() - startedAt < 10000) {
-      if (token !== quickMatchToken) return true;
+    while (Date.now() - startedAt < searchDuration) {
+      if (token !== quickMatchToken) return false;
       const elapsed = Math.floor((Date.now() - startedAt) / 1000);
       if (elapsed !== lastTick) {
         lastTick = elapsed;
         options.onTick?.(elapsed);
       }
       if (window.arenaGame?.isOnline?.()) return true;
+
+      // Se dois jogadores criaram a fila ao mesmo tempo, o ID maior migra
+      // para a sala do ID menor. Assim os dois não ficam presos em salas vazias.
       if (isHost && currentRoom) {
         const otherQueue = await findOpenRoom();
         if (otherQueue && user.id.localeCompare(otherQueue.host_id) > 0) {
           await leaveRoom();
-          await joinRoom(otherQueue.code);
+          const joined = await joinRoom(otherQueue.code, { throwOnError: true });
+          if (!joined) throw new Error("Não foi possível concluir o pareamento 1v1.");
           isHost = false;
         }
       }
+
       if (isHost && currentRoom) {
         const members = await window.arenaOnlineRooms.getCurrentRoomMembers();
-        if (members.length >= 2) {
+        if (members.length === 2) {
           const started = await startOnlineBattle();
           if (started) return true;
         }
       }
-      await new Promise(resolve => setTimeout(resolve, 450));
+      await new Promise(resolve => setTimeout(resolve, 600));
     }
 
-    if (token !== quickMatchToken) return true;
-    if (isHost && currentRoom) {
-      await leaveRoom();
-      return false;
-    }
+    if (token !== quickMatchToken) return false;
+    if (isHost && currentRoom) await leaveRoom();
     return !!window.arenaGame?.isOnline?.();
   }
 
@@ -378,10 +402,10 @@
     }
   }
 
-  async function joinRoom(code) {
+  async function joinRoom(code, options = {}) {
     try {
       const user = await getUser();
-      if (!user) return status("Faça login em Conta online antes de entrar em uma sala.");
+      if (!user) throw new Error("Faça login em Conta online antes de entrar em uma sala.");
       status("Entrando na sala " + code + "...");
       const { data, error } = await client.rpc("join_arena_room", {
         p_code: code,
@@ -396,8 +420,11 @@
       await loadRooms();
       status("Você entrou na sala online! Aguardando o anfitrião.");
       await connectBattleRoom();
+      return true;
     } catch (error) {
       status("Não foi possível entrar: " + error.message);
+      if (options.throwOnError) throw error;
+      return false;
     }
   }
 
