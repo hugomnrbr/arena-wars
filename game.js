@@ -3229,7 +3229,7 @@ function startMatch(cfg) {
       spawnX: WORLD_W - 180 - j * 95,
       stats: enemyStats,
       equipped: enemyEquip,
-      buildObj: { actives: [`${enemyClass}_s1`, `${enemyClass}_s3`], passive: null }
+      buildObj: { actives: ALL_CLASS_SKILLS[enemyClass].filter(skill => skill.type === 'active').slice(0, 5).map(skill => skill.id), passive: null }
     }));
   }
 
@@ -3263,7 +3263,7 @@ function startMatch(cfg) {
 function renderArenaHotbar() {
   const me = getLocalCombatant();
   const pool = ALL_CLASS_SKILLS[me.classId];
-  const build = playerState.builds[me.classId];
+  const build = onlineMatch ? { actives: me.activeBar.map(skill => skill.id) } : playerState.builds[me.classId];
 
   let html = build.actives.map((sid, i) => {
     const sk = pool.find(s => s.id === sid);
@@ -4533,7 +4533,7 @@ function updateHud() {
   $('dash-fill').style.width = (1 - me.dashCooldown / me.dashMaxCd) * 100 + '%';
   $('dash-label').textContent = me.dashCooldown <= 0 ? 'PRONTO' : (me.dashCooldown / 1000).toFixed(1) + 's';
 
-  const buildActives = playerState.builds[me.classId].actives;
+  const buildActives = onlineMatch ? me.activeBar.map(skill => skill.id) : playerState.builds[me.classId].actives;
   buildActives.forEach((sid, idx) => {
     const mask = $(`hb-mask-${idx}`);
     if (!mask) return;
