@@ -122,6 +122,14 @@
       }
       if (window.arenaGame?.isOnline?.()) return true;
       if (isHost && currentRoom) {
+        const otherQueue = await findOpenRoom();
+        if (otherQueue && user.id.localeCompare(otherQueue.host_id) > 0) {
+          await leaveRoom();
+          await joinRoom(otherQueue.code);
+          isHost = false;
+        }
+      }
+      if (isHost && currentRoom) {
         const members = await window.arenaOnlineRooms.getCurrentRoomMembers();
         if (members.length >= 2) {
           const started = await startOnlineBattle();
