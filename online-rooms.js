@@ -62,8 +62,10 @@
       await window.arenaBattleSync.broadcastAction({ type: "start", config });
       status("Partida 1v1 iniciada! Sincronizando os comandos dos jogadores.");
       renderCurrentRoom();
+      return true;
     } catch (error) {
       status("Não foi possível iniciar a batalha: " + error.message);
+      return false;
     }
   }
 
@@ -122,8 +124,8 @@
       if (isHost && currentRoom) {
         const members = await window.arenaOnlineRooms.getCurrentRoomMembers();
         if (members.length >= 2) {
-          await startOnlineBattle();
-          return true;
+          const started = await startOnlineBattle();
+          if (started) return true;
         }
       }
       await new Promise(resolve => setTimeout(resolve, 450));
