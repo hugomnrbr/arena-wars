@@ -3010,6 +3010,16 @@ let dragging = false;
 let dragAim = { angle: 0.6, power: 58 };
 
 let combatants = [];
+// O personagem local não deve depender da posição do combatente na lista.
+// Em partidas online o jogador que entrou na sala poderá controlar outro slot.
+let localCombatantId = 'human_p1';
+function getLocalCombatant() {
+  return combatants.find(c => c.id === localCombatantId) || combatants.find(c => c.isHuman) || getLocalCombatant() || null;
+}
+function setLocalCombatantId(id) {
+  if (id && combatants.some(c => c.id === id)) localCombatantId = id;
+  return getLocalCombatant();
+}
 let projectiles = [];
 let particles = [];
 let shockwaves = [];
@@ -3108,6 +3118,7 @@ function createCombatant({ id, name, team, isHuman, classId, spawnX, stats, equi
 
 function startMatch(cfg) {
   matchConfig = cfg;
+  localCombatantId = cfg.localCombatantId || 'human_p1';
   inArena = true;
   totalDamageDealt = 0;
   activeMapTheme = MAPS_INFO[cfg.mapType] || MAPS_INFO.classic;
@@ -3243,7 +3254,7 @@ function startMatch(cfg) {
 }
 
 function renderArenaHotbar() {
-  const me = combatants[0];
+  const me = getLocalCombatant();
   const pool = ALL_CLASS_SKILLS[me.classId];
   const build = playerState.builds[me.classId];
 
@@ -3292,7 +3303,7 @@ function renderArenaHotbar() {
 
   $('arena-hotbar').querySelectorAll('[data-cast-slot]').forEach(el => {
     const slotIdx = +el.dataset.castSlot;
-    const sk = combatants[0].activeBar[slotIdx];
+    const sk = getLocalCombatant().activeBar[slotIdx];
     el.onmouseenter = () => {
       if (sk && window.matchMedia('(hover: hover)').matches) {
         showSkillPopover(el, sk, { context: 'arena', slotIdx, unlocked: true });
@@ -3303,7 +3314,7 @@ function renderArenaHotbar() {
     };
     el.onclick = () => {
       hideSkillPopover();
-      castSkillSlot(combatants[0], slotIdx);
+      castSkillSlot(getLocalCombatant(), slotIdx);
     };
   });
   $('arena-hotbar').querySelectorAll('[data-use-potion]').forEach(el => {
@@ -3313,7 +3324,7 @@ function renderArenaHotbar() {
 
 function usePotionSlot(slotIdx) {
   if (gameOver || !inArena) return;
-  const me = combatants[0];
+  const me = getLocalCombatant();
   if (!me || me.hp <= 0) return;
 
   const pid = playerState.equippedPotions[slotIdx];
@@ -4245,18 +4256,18 @@ function drawArenaCombatant(p) {
 }
 
 function getAim() {
-  const p = combatants[0];
+  const p = getLocalCombatant();
   return Math.atan2((p.y - 4) - mouse.y, mouse.x - p.x);
 }
 
 function getDragPower() {
-  const p = combatants[0];
+  const p = getLocalCombatant();
   const dist = Math.hypot(mouse.x - p.x, mouse.y - (p.y - 4));
   return Math.max(22, Math.min(100, 22 + (dist - 30) * 0.34));
 }
 
 function drawAim() {
-  const p = combatants[0];
+  const p = getLocalCombatant();
   if (!p || p.hp <= 0) return;
   const a = dragging ? getAim() : dragAim.angle;
   const pow = dragging ? getDragPower() : dragAim.power;
@@ -4490,7 +4501,7 @@ function updateHud() {
   $('p2-hp').textContent = `${Math.ceil(redHp)} / ${redMax} HP`;
   $('p2-team-alive').textContent = `VERMELHO: ${redAlive}/${redTeam.length}`;
 
-  const me = combatants[0];
+  const me = getLocalCombatant();
   const badge = $('p1-combo');
   if (me.combo > 1) { badge.textContent = `${me.combo}× COMBO`; badge.classList.add('active'); }
   else badge.classList.remove('active');
@@ -4605,7 +4616,7 @@ $('btn-end-next-match').onclick = () => { returnToLobby(); triggerMatchmaking();
 $('btn-end-lobby').onclick = () => { sfx.play('click'); returnToLobby(); };
 
 function updateCamera(dt) {
-  const me = combatants[0];
+  const me = getLocalCombatant();
   if (!me) return;
   const viewW = W / viewZoom;
   const viewH = H / viewZoom;
@@ -4691,8 +4702,8 @@ function loop(now) {
     }
 
     if (!gameOver) {
-      if (awVirtualShooting && !awEditorActive && combatants[0] && combatants[0].hp > 0) {
-        fire(combatants[0]);
+      if (awVirtualShooting && !awEditorActive && getLocalCombatant() && getLocalCombatant().hp > 0) {
+        fire(getLocalCombatant());
       }
       combatants.forEach(c => updateCombatant(c, dt));
       updateProjectiles(dt);
@@ -4746,7 +4757,7 @@ function finishAimPointer(e) {
   dragAim.power = getDragPower();
   dragging = false;
   activeAimPointerId = null;
-  fire(combatants[0]);
+  fire(getLocalCombatant());
 }
 canvas.addEventListener('pointerup', finishAimPointer);
 canvas.addEventListener('pointercancel', finishAimPointer);
@@ -4796,7 +4807,7 @@ if ($('btn-touch-dash')) {
 }
 
 function jump() {
-  const p = combatants[0];
+  const p = getLocalCombatant();
   if (!p || p.hp <= 0) return;
   if (p.onGround || p.coyoteTime > 0) {
     p.vy = -515; p.onGround = false; p.coyoteTime = 0; p.jumpsLeft = 1;
@@ -4810,7 +4821,7 @@ function jump() {
 }
 
 function dash() {
-  const p = combatants[0];
+  const p = getLocalCombatant();
   if (!p || p.hp <= 0 || p.dashCooldown > 0) return;
   const dir = keys.KeyA || keys.ArrowLeft ? -1 : keys.KeyD || keys.ArrowRight ? 1 : p.facing;
   p.dashTime = DASH_DURATION;
@@ -4826,11 +4837,11 @@ window.addEventListener('keydown', e => {
   if (!inArena || gameOver) return;
   if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); if (!e.repeat) jump(); }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!e.repeat) dash(); }
-  if (e.code === 'Digit1') castSkillSlot(combatants[0], 0);
-  if (e.code === 'Digit2') castSkillSlot(combatants[0], 1);
-  if (e.code === 'Digit3') castSkillSlot(combatants[0], 2);
-  if (e.code === 'Digit4') castSkillSlot(combatants[0], 3);
-  if (e.code === 'Digit5') castSkillSlot(combatants[0], 4);
+  if (e.code === 'Digit1') castSkillSlot(getLocalCombatant(), 0);
+  if (e.code === 'Digit2') castSkillSlot(getLocalCombatant(), 1);
+  if (e.code === 'Digit3') castSkillSlot(getLocalCombatant(), 2);
+  if (e.code === 'Digit4') castSkillSlot(getLocalCombatant(), 3);
+  if (e.code === 'Digit5') castSkillSlot(getLocalCombatant(), 4);
   if (e.code === 'KeyQ') usePotionSlot(0);
   if (e.code === 'KeyE') usePotionSlot(1);
 });
@@ -5008,8 +5019,8 @@ function bindAwShootButton() {
     btn.setPointerCapture(e.pointerId);
     btn.classList.add('is-firing');
     awVirtualShooting = true;
-    if (inArena && !gameOver && combatants[0]) {
-      fire(combatants[0]);
+    if (inArena && !gameOver && getLocalCombatant()) {
+      fire(getLocalCombatant());
     }
   });
   const stop = () => {
