@@ -5227,7 +5227,8 @@ function serializeOnlineState() {
   };
 }
 function applyOnlineState(packet) {
-  if (!onlineMatch || onlineMatch.isHost || !packet?.state) return;
+  if (!onlineMatch || onlineMatch.isHost || !packet?.state ||
+      packet.host_id !== onlineMatch.hostId || packet.room_id !== onlineMatch.roomId) return;
   const state = packet.state;
   if (Array.isArray(state.combatants)) {
     state.combatants.forEach(snapshot => {
@@ -5250,7 +5251,7 @@ function applyOnlineState(packet) {
   }
 }
 function receiveOnlineInput(packet) {
-  if (!onlineMatch?.isHost || packet?.user_id !== onlineMatch.remoteUserId) return;
+  if (!onlineMatch?.isHost || packet?.user_id !== onlineMatch.remoteUserId || packet?.room_id !== onlineMatch.roomId) return;
   const data = packet.payload || {};
   onlineRemoteInput = {
     move: Math.max(-1, Math.min(1, Number(data.move) || 0)),
@@ -5265,7 +5266,7 @@ function receiveOnlineInput(packet) {
   if (Number.isInteger(data.skillSlot) && data.skillSlot >= 0 && data.skillSlot <= 4) castSkillSlot(remote, data.skillSlot);
 }
 function receiveOnlineAction(action) {
-  if (!onlineMatch || onlineMatch.isHost || !action) return;
+  if (!onlineMatch || onlineMatch.isHost || !action || action.room_id !== onlineMatch.roomId) return;
   if (action.type === 'terrain_crater') {
     carveCrater(action.x, action.y, action.radius);
   } else if (action.type === 'start' && action.config) {
@@ -5301,8 +5302,10 @@ function startOnlineMatch(config, localUserId) {
   });
   const me = getLocalCombatant();
   if (me) me.name = (isHost ? host.name : guest.name) + ' · VOCÊ';
-  $('p1-name').textContent = isHost ? host.name : guest.name;
-  $('p2-name').textContent = isHost ? guest.name : host.name;
+  $('p1-name').textContent = host.name;
+  $('p2-name').textContent = guest.name;
+  $('p1-avatar').innerHTML = renderItemIcon(CLASSES[host.classId]?.icon || '🗡️', '🗡️');
+  $('p2-avatar').innerHTML = renderItemIcon(CLASSES[guest.classId]?.icon || '⚔️', '⚔️');
   showToast(isHost ? 'Você é o anfitrião: sua partida controla a arena.' : 'Conectado! Seus comandos serão enviados ao anfitrião.');
 }
 window.arenaGame = {
