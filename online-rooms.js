@@ -184,7 +184,8 @@
     }
 
     if (token !== quickMatchToken) return false;
-    if (isHost && currentRoom) await leaveRoom();
+    // Tanto anfitrião quanto desafiante precisam sair da fila quando expira.
+    if (currentRoom?.name === "Matchmaking 1v1") await leaveRoom();
     return !!window.arenaGame?.isOnline?.();
   }
 
