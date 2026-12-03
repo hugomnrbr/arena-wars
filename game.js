@@ -3011,10 +3011,15 @@ let dragAim = { angle: 0.6, power: 58 };
 
 let combatants = [];
 // O personagem local não deve depender da posição do combatente na lista.
-// Em partidas online o jogador que entrou na sala poderá controlar outro slot.
 let localCombatantId = 'human_p1';
+let onlineMatch = null;
+let onlineRemoteInput = { move: 0, aimAngle: 0.55, power: 58, fire: false };
+let onlinePendingActions = { jump: false, dash: false, shootOnce: false, skillSlot: null };
+let onlineLastInputAt = 0;
+let onlineLastStateAt = 0;
+let onlineRevision = 0;
 function getLocalCombatant() {
-  return combatants.find(c => c.id === localCombatantId) || combatants.find(c => c.isHuman) || getLocalCombatant() || null;
+  return combatants.find(c => c.id === localCombatantId) || combatants.find(c => c.isHuman) || combatants[0] || null;
 }
 function setLocalCombatantId(id) {
   if (id && combatants.some(c => c.id === id)) localCombatantId = id;
@@ -3217,7 +3222,8 @@ function startMatch(cfg) {
       id: `enemy_${j}`,
       name: (rEnemy && rEnemy.name) || (j === 0 ? (cfg.mainEnemyName || 'Rival_1') : BOT_NAMES[(j + 3) % BOT_NAMES.length]),
       team: 1,
-      isHuman: false,
+      isHuman: !!(cfg.isOnline && j === 0),
+      isRemoteHuman: !!(cfg.isOnline && j === 0),
       classId: enemyClass,
       spawnX: WORLD_W - 180 - j * 95,
       stats: enemyStats,
@@ -3763,22 +3769,30 @@ function updateCombatant(p, dt) {
   if (p.ghostHp > p.hp) p.ghostHp = Math.max(p.hp, p.ghostHp - dt * 42);
 
   if (p.isHuman) {
-    const keyDir = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-    const dir = keyDir !== 0 ? keyDir : (Math.abs(awVirtualMoveX) > 0.12 ? awVirtualMoveX : 0);
+    const isLocal = p.id === localCombatantId;
+    const remote = onlineMatch?.isHost && p.isRemoteHuman ? onlineRemoteInput : null;
+    const keyDir = isLocal ? ((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)) : 0;
+    const dir = isLocal
+      ? (keyDir !== 0 ? keyDir : (Math.abs(awVirtualMoveX) > 0.12 ? awVirtualMoveX : 0))
+      : (remote ? remote.move : 0);
     if (p.dashTime > 0) {
       p.dashTime = Math.max(0, p.dashTime - dt * 1000);
-      if (Math.random() < 0.75) {
-        afterimages.push({ x: p.x, y: p.y, facing: p.facing, color: p.color, alpha: 0.45, squashX: 1.25, squashY: 0.8 });
-      }
+      if (Math.random() < 0.75) afterimages.push({ x: p.x, y: p.y, facing: p.facing, color: p.color, alpha: 0.45, squashX: 1.25, squashY: 0.8 });
     } else if (dir !== 0) {
       p.vx += (dir * p.stats.actualPxSpeed - p.vx) * Math.min(1, dt * 15);
-      if (!dragging) p.facing = dir;
+      if (isLocal ? !dragging : true) p.facing = dir;
       p.walkAnim += dt * 12;
     } else {
       p.vx *= Math.pow(0.001, dt);
     }
-    p.aimAngle = dragAim.angle;
-    if (dragging) p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
+    if (isLocal) {
+      p.aimAngle = dragAim.angle;
+      if (dragging) p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
+    } else if (remote) {
+      p.aimAngle = Number.isFinite(remote.aimAngle) ? remote.aimAngle : p.aimAngle;
+      p.aimPower = Number.isFinite(remote.power) ? remote.power : 72;
+      p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
+    }
   } else {
     updateBotAI(p, dt);
   }
@@ -3844,7 +3858,7 @@ function castSkillSlot(caster, slotIdx) {
   if (gameOver || !caster || caster.hp <= 0) return;
 
   let sk = null;
-  if (caster.isHuman) {
+  if (caster.id === localCombatantId) {
     const sid = playerState.builds[caster.classId].actives[slotIdx];
     sk = caster.activeBar.find(x => x.id === sid);
   } else {
@@ -3924,8 +3938,9 @@ function fire(shooter, opts = {}) {
     return;
   }
 
-  const a = (shooter.isHuman ? dragAim.angle : shooter.aimAngle) + (opts.angleOffset || 0);
-  const pow = shooter.isHuman ? dragAim.power : 64 + Math.random() * 24;
+  const isLocalShooter = shooter.id === localCombatantId;
+  const a = (isLocalShooter ? dragAim.angle : shooter.aimAngle) + (opts.angleOffset || 0);
+  const pow = isLocalShooter ? dragAim.power : (shooter.aimPower || 72);
 
   const atkPotionMult = shooter.atkPotionTimer > 0 ? 1.35 : 1.0;
   let baseDamage = shooter.stats.atk * atkPotionMult * shooter.damageMult * (opts.dmgScale || 1.0);
@@ -3960,7 +3975,7 @@ function fire(shooter, opts = {}) {
     vx: Math.cos(a) * speed, vy: -Math.sin(a) * speed,
     ownerId: shooter.id,
     ownerTeam: shooter.team,
-    isHumanOwner: shooter.isHuman,
+    isHumanOwner: shooter.id === localCombatantId,
     life: 5.2,
     damage: baseDamage,
     isCrit,
@@ -3978,6 +3993,7 @@ function fire(shooter, opts = {}) {
 
 function explode(x, y, b, directHitId = null) {
   carveCrater(x, y, b.radius);
+  if (onlineMatch?.isHost) window.arenaBattleSync?.broadcastAction({ type: 'terrain_crater', x, y, radius: b.radius }).catch(() => {});
   sfx.play('explosion', b.isCrit ? 1.25 : 0.95);
   if (b.isCrit) sfx.play('crit');
 
@@ -4702,13 +4718,42 @@ function loop(now) {
     }
 
     if (!gameOver) {
-      if (awVirtualShooting && !awEditorActive && getLocalCombatant() && getLocalCombatant().hp > 0) {
-        fire(getLocalCombatant());
+      if (onlineMatch && !onlineMatch.isHost) {
+        updateEffects(dt);
+        updateCamera(dt);
+        if (onlinePendingActions.jump || onlinePendingActions.dash || onlinePendingActions.shootOnce || onlinePendingActions.skillSlot !== null ||
+            Math.abs(awVirtualMoveX) > 0.01 || awVirtualShooting || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight || dragging) {
+          if (now - onlineLastInputAt >= 50) {
+            onlineLastInputAt = now;
+            const packet = {
+              move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX,
+              aimAngle: dragAim.angle, power: dragAim.power,
+              fire: !!awVirtualShooting || !!onlinePendingActions.shootOnce,
+              jump: !!onlinePendingActions.jump, dash: !!onlinePendingActions.dash,
+              skillSlot: onlinePendingActions.skillSlot
+            };
+            onlinePendingActions = { jump: false, dash: false, shootOnce: false, skillSlot: null };
+            window.arenaBattleSync?.sendInput(packet).catch(() => {});
+          }
+        } else if (now - onlineLastInputAt >= 100) {
+          onlineLastInputAt = now;
+          window.arenaBattleSync?.sendInput({ move: 0, aimAngle: dragAim.angle, power: dragAim.power, fire: false }).catch(() => {});
+        }
+      } else {
+        if (awVirtualShooting && !awEditorActive && getLocalCombatant() && getLocalCombatant().hp > 0) fire(getLocalCombatant());
+        if (onlineMatch?.isHost && onlineRemoteInput.fire) {
+          const remote = combatants.find(c => c.id === onlineMatch.remoteCombatantId);
+          if (remote) fire(remote);
+        }
+        combatants.forEach(c => updateCombatant(c, dt));
+        updateProjectiles(dt);
+        updateEffects(dt);
+        updateCamera(dt);
+        if (onlineMatch?.isHost && now - onlineLastStateAt >= 80) {
+          onlineLastStateAt = now;
+          window.arenaBattleSync?.broadcastState(serializeOnlineState(), ++onlineRevision).catch(() => {});
+        }
       }
-      combatants.forEach(c => updateCombatant(c, dt));
-      updateProjectiles(dt);
-      updateEffects(dt);
-      updateCamera(dt);
 
       windTimer -= dt;
       if (windTimer <= 0) changeWind();
@@ -4757,7 +4802,8 @@ function finishAimPointer(e) {
   dragAim.power = getDragPower();
   dragging = false;
   activeAimPointerId = null;
-  fire(getLocalCombatant());
+  if (onlineMatch && !onlineMatch.isHost) onlinePendingActions.shootOnce = true;
+  else fire(getLocalCombatant());
 }
 canvas.addEventListener('pointerup', finishAimPointer);
 canvas.addEventListener('pointercancel', finishAimPointer);
@@ -4806,8 +4852,7 @@ if ($('btn-touch-dash')) {
   });
 }
 
-function jump() {
-  const p = getLocalCombatant();
+function performJump(p) {
   if (!p || p.hp <= 0) return;
   if (p.onGround || p.coyoteTime > 0) {
     p.vy = -515; p.onGround = false; p.coyoteTime = 0; p.jumpsLeft = 1;
@@ -4819,11 +4864,9 @@ function jump() {
     sfx.play('jump');
   }
 }
-
-function dash() {
-  const p = getLocalCombatant();
+function performDash(p, direction = 0) {
   if (!p || p.hp <= 0 || p.dashCooldown > 0) return;
-  const dir = keys.KeyA || keys.ArrowLeft ? -1 : keys.KeyD || keys.ArrowRight ? 1 : p.facing;
+  const dir = direction || (p.id === localCombatantId && (keys.KeyA || keys.ArrowLeft) ? -1 : p.id === localCombatantId && (keys.KeyD || keys.ArrowRight) ? 1 : p.facing);
   p.dashTime = DASH_DURATION;
   p.dashCooldown = p.dashMaxCd;
   p.invuln = 260;
@@ -4831,17 +4874,26 @@ function dash() {
   p.vy = Math.min(p.vy, -45);
   sfx.play('dash');
 }
+function jump() {
+  if (onlineMatch && !onlineMatch.isHost) { onlinePendingActions.jump = true; return; }
+  performJump(getLocalCombatant());
+}
+function dash() {
+  if (onlineMatch && !onlineMatch.isHost) { onlinePendingActions.dash = true; return; }
+  const p = getLocalCombatant();
+  performDash(p);
+}
 
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (!inArena || gameOver) return;
   if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); if (!e.repeat) jump(); }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!e.repeat) dash(); }
-  if (e.code === 'Digit1') castSkillSlot(getLocalCombatant(), 0);
-  if (e.code === 'Digit2') castSkillSlot(getLocalCombatant(), 1);
-  if (e.code === 'Digit3') castSkillSlot(getLocalCombatant(), 2);
-  if (e.code === 'Digit4') castSkillSlot(getLocalCombatant(), 3);
-  if (e.code === 'Digit5') castSkillSlot(getLocalCombatant(), 4);
+  if (e.code === 'Digit1') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 0 : castSkillSlot(getLocalCombatant(), 0);
+  if (e.code === 'Digit2') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 1 : castSkillSlot(getLocalCombatant(), 1);
+  if (e.code === 'Digit3') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 2 : castSkillSlot(getLocalCombatant(), 2);
+  if (e.code === 'Digit4') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 3 : castSkillSlot(getLocalCombatant(), 3);
+  if (e.code === 'Digit5') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 4 : castSkillSlot(getLocalCombatant(), 4);
   if (e.code === 'KeyQ') usePotionSlot(0);
   if (e.code === 'KeyE') usePotionSlot(1);
 });
@@ -5020,7 +5072,8 @@ function bindAwShootButton() {
     btn.classList.add('is-firing');
     awVirtualShooting = true;
     if (inArena && !gameOver && getLocalCombatant()) {
-      fire(getLocalCombatant());
+      if (onlineMatch && !onlineMatch.isHost) onlinePendingActions.shootOnce = true;
+      else fire(getLocalCombatant());
     }
   });
   const stop = () => {
@@ -5161,6 +5214,102 @@ bindAwHudDrag($('btn-touch-jump'), 'jump');
 bindAwHudDrag($('btn-touch-dash'), 'dash');
 bindAwHudDrag($('arena-hotbar'), 'hotbar');
 applyAwHudVisuals();
+
+// API pública mínima para iniciar e sincronizar uma batalha online 1v1.
+function serializeOnlineState() {
+  return {
+    combatants: combatants.map(c => JSON.parse(JSON.stringify(c))),
+    projectiles: JSON.parse(JSON.stringify(projectiles)),
+    wind, windTimer, gameOver, currentTerrainPixels, initialTerrainPixels,
+    camX, camY, viewZoom
+  };
+}
+function applyOnlineState(packet) {
+  if (!onlineMatch || onlineMatch.isHost || !packet?.state) return;
+  const state = packet.state;
+  if (Array.isArray(state.combatants)) {
+    state.combatants.forEach(snapshot => {
+      const target = combatants.find(c => c.id === snapshot.id);
+      if (target) Object.assign(target, snapshot);
+    });
+  }
+  if (Array.isArray(state.projectiles)) projectiles = state.projectiles;
+  if (Number.isFinite(state.wind)) wind = state.wind;
+  if (Number.isFinite(state.windTimer)) windTimer = state.windTimer;
+  if (Number.isFinite(state.currentTerrainPixels)) currentTerrainPixels = state.currentTerrainPixels;
+  if (Number.isFinite(state.initialTerrainPixels)) initialTerrainPixels = state.initialTerrainPixels;
+  if (Number.isFinite(state.camX)) camX = state.camX;
+  if (Number.isFinite(state.camY)) camY = state.camY;
+  if (Number.isFinite(state.viewZoom)) viewZoom = state.viewZoom;
+  if (state.gameOver && !gameOver) {
+    gameOver = true;
+    const me = getLocalCombatant();
+    showEndScreen(!!me && me.hp > 0);
+  }
+}
+function receiveOnlineInput(packet) {
+  if (!onlineMatch?.isHost || packet?.user_id !== onlineMatch.remoteUserId) return;
+  const data = packet.payload || {};
+  onlineRemoteInput = {
+    move: Math.max(-1, Math.min(1, Number(data.move) || 0)),
+    aimAngle: Number.isFinite(data.aimAngle) ? data.aimAngle : onlineRemoteInput.aimAngle,
+    power: Math.max(20, Math.min(100, Number(data.power) || 72)),
+    fire: !!data.fire
+  };
+  const remote = combatants.find(c => c.id === onlineMatch.remoteCombatantId);
+  if (!remote) return;
+  if (data.jump) performJump(remote);
+  if (data.dash) performDash(remote, onlineRemoteInput.move);
+  if (Number.isInteger(data.skillSlot) && data.skillSlot >= 0 && data.skillSlot <= 4) castSkillSlot(remote, data.skillSlot);
+}
+function receiveOnlineAction(action) {
+  if (!onlineMatch || onlineMatch.isHost || !action) return;
+  if (action.type === 'terrain_crater') {
+    carveCrater(action.x, action.y, action.radius);
+  } else if (action.type === 'start' && action.config) {
+    startOnlineMatch(action.config, window.arenaOnlineUser?.id);
+  }
+}
+function startOnlineMatch(config, localUserId) {
+  const players = Array.isArray(config.players) ? config.players : [];
+  const host = players.find(p => p.userId === config.hostId) || players[0];
+  const guest = players.find(p => p.userId !== config.hostId) || players[1];
+  if (!host || !guest || players.length !== 2) throw new Error('A sala precisa ter exatamente dois jogadores para iniciar o 1v1.');
+  const isHost = localUserId === config.hostId;
+  onlineMatch = {
+    roomId: config.roomId, hostId: config.hostId, localUserId,
+    remoteUserId: isHost ? guest.userId : host.userId,
+    remoteCombatantId: isHost ? 'enemy_0' : 'human_p1',
+    isHost
+  };
+  onlineRemoteInput = { move: 0, aimAngle: Math.PI - 0.55, power: 72, fire: false };
+  onlinePendingActions = { jump: false, dash: false, shootOnce: false, skillSlot: null };
+  onlineLastInputAt = 0;
+  onlineLastStateAt = 0;
+  onlineRevision = 0;
+  startMatch({
+    roomName: config.roomName || 'ARENA ONLINE 1v1',
+    mode: '1v1', matchType: config.matchType || 'normal',
+    balanceMode: config.balanceMode || 'standard',
+    mapType: config.mapType || 'classic',
+    difficulty: 'normal', isOnline: true,
+    localCombatantId: isHost ? 'human_p1' : 'enemy_0',
+    mainEnemyName: guest.name,
+    roster: [{ team: 1, name: guest.name, classId: guest.classId || 'assassin' }]
+  });
+  const me = getLocalCombatant();
+  if (me) me.name = (isHost ? host.name : guest.name) + ' · VOCÊ';
+  $('p1-name').textContent = isHost ? host.name : guest.name;
+  $('p2-name').textContent = isHost ? guest.name : host.name;
+  showToast(isHost ? 'Você é o anfitrião: sua partida controla a arena.' : 'Conectado! Seus comandos serão enviados ao anfitrião.');
+}
+window.arenaGame = {
+  startOnlineMatch,
+  applyOnlineState,
+  receiveOnlineInput,
+  receiveOnlineAction,
+  isOnline: () => !!onlineMatch
+};
 
 refreshLobbyUI();
 requestAnimationFrame(loop);
