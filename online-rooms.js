@@ -188,8 +188,12 @@
     return !!window.arenaGame?.isOnline?.();
   }
 
-  function cancelQuickMatch() {
+  async function cancelQuickMatch() {
     quickMatchToken++;
+    // Não deixa uma fila órfã no banco quando o jogador cancela ou entra no bot.
+    if (currentRoom?.name === "Matchmaking 1v1" && !window.arenaGame?.isOnline?.()) {
+      await leaveRoom();
+    }
   }
 
   window.arenaOnlineRooms = {
