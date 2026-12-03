@@ -58,6 +58,15 @@
         mapType: currentRoom.map_type || "classic", players
       };
       await connectBattleRoom();
+      const presenceDeadline = Date.now() + 8000;
+      let connectedIds = window.arenaBattleSync.getConnectedUsers();
+      while (Date.now() < presenceDeadline && !ids.every(id => connectedIds.includes(id))) {
+        await new Promise(resolve => setTimeout(resolve, 250));
+        connectedIds = window.arenaBattleSync.getConnectedUsers();
+      }
+      if (!ids.every(id => connectedIds.includes(id))) {
+        throw new Error("Os dois jogadores estão na sala, mas não conectaram ao canal de batalha. Peça ao desafiante para aguardar a conexão e tente novamente.");
+      }
       window.arenaGame.startOnlineMatch(config, user.id);
       await window.arenaBattleSync.broadcastAction({ type: "start", config });
       status("Partida 1v1 iniciada! Sincronizando os comandos dos jogadores.");
@@ -101,12 +110,13 @@
       };
       const { data, error } = await client.rpc("create_arena_room", params);
       if (error) throw error;
-      currentRoom = data;
+      currentRoom = Array.isArray(data) ? data[0] : data;
+      if (!currentRoom?.id) throw new Error("O matchmaking não recebeu os dados da sala.");
       isHost = true;
       window.arenaOnlineUser = user;
-      await connectBattleRoom();
       subscribeRoom();
       await renderCurrentRoom();
+      connectBattleRoom().catch(error => status("Sala de busca aberta; conexão aguardando: " + error.message));
     } else {
       isHost = currentRoom.host_id === user.id;
     }
@@ -346,12 +356,14 @@
       status("Criando sala online...");
       const { data, error } = await client.rpc("create_arena_room", params);
       if (error) throw error;
-      currentRoom = data;
-      status("Sala criada! Compartilhe o código com seus amigos.");
-      await connectBattleRoom();
+      currentRoom = Array.isArray(data) ? data[0] : data;
+      if (!currentRoom?.id) throw new Error("O Supabase não retornou os dados da sala criada.");
+      window.arenaOnlineUser = user;
       subscribeRoom();
       await renderCurrentRoom();
       await loadRooms();
+      status("Sala criada! Você está na sala como anfitrião. Compartilhe o código.");
+      connectBattleRoom().catch(error => status("Sala criada e aberta. Conexão de batalha aguardando: " + error.message));
     } catch (error) {
       status("Não foi possível criar a sala: " + error.message);
     }
@@ -367,12 +379,14 @@
         p_class_id: getClassId()
       });
       if (error) throw error;
-      currentRoom = data;
-      status("Você entrou na sala online!");
-      await connectBattleRoom();
+      currentRoom = Array.isArray(data) ? data[0] : data;
+      if (!currentRoom?.id) throw new Error("A entrada foi processada, mas os dados da sala não foram retornados.");
+      window.arenaOnlineUser = user;
       subscribeRoom();
       await renderCurrentRoom();
       await loadRooms();
+      status("Você entrou na sala online! Aguardando o anfitrião.");
+      connectBattleRoom().catch(error => status("Você entrou na sala. Canal de batalha aguardando: " + error.message));
     } catch (error) {
       status("Não foi possível entrar: " + error.message);
     }
