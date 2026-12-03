@@ -147,19 +147,32 @@ const sfx = new SoundFX();
 
 // ================= TELA CHEIA & ORIENTAÇÃO HORIZONTAL NO CELULAR =================
 async function requestLandscapeFullscreen() {
+  let enteredFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
   try {
-    const el = document.documentElement;
-    if (!document.fullscreenElement && el.requestFullscreen) {
+    const arena = $('arena-view');
+    const el = arena && inArena ? arena : document.documentElement;
+    if (!enteredFullscreen && el.requestFullscreen) {
       await el.requestFullscreen();
-    } else if (!document.webkitFullscreenElement && el.webkitRequestFullscreen) {
-      el.webkitRequestFullscreen();
+      enteredFullscreen = true;
+    } else if (!enteredFullscreen && el.webkitRequestFullscreen) {
+      await el.webkitRequestFullscreen();
+      enteredFullscreen = true;
+    } else if (!enteredFullscreen && document.documentElement.webkitRequestFullscreen) {
+      await document.documentElement.webkitRequestFullscreen();
+      enteredFullscreen = true;
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn('[Arena Wars] O navegador não permitiu tela cheia:', e);
+  }
   try {
     if (screen.orientation && screen.orientation.lock) {
       await screen.orientation.lock('landscape');
     }
-  } catch (e) {}
+  } catch (e) {
+    // Alguns navegadores só permitem girar o aparelho manualmente.
+    console.info('[Arena Wars] Rotação automática indisponível; gire o celular.');
+  }
+  return enteredFullscreen;
 }
 
 function exitFullscreenIfNeeded() {
@@ -177,10 +190,45 @@ $('btn-fullscreen').onclick = () => {
   if (document.fullscreenElement || document.webkitFullscreenElement) exitFullscreenIfNeeded();
   else requestLandscapeFullscreen();
 };
-$('btn-force-landscape').onclick = () => {
+async function handleMobileFullscreenRequest() {
   sfx.play('click');
-  requestLandscapeFullscreen();
+  const entered = await requestLandscapeFullscreen();
+  if (!entered && typeof showToast === 'function') {
+    showToast('Se a tela não girar sozinha, vire o celular na horizontal.');
+  }
+}
+$('btn-force-landscape').onclick = handleMobileFullscreenRequest;
+$('btn-arena-fullscreen').onclick = async () => {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    exitFullscreenIfNeeded();
+    return;
+  }
+  await handleMobileFullscreenRequest();
 };
+function refreshArenaFullscreenButton() {
+  const button = $('btn-arena-fullscreen');
+  if (!button) return;
+  const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  button.textContent = active ? '⛶ Tela Cheia ON' : '⛶ Tela Cheia';
+}
+document.addEventListener('fullscreenchange', refreshArenaFullscreenButton);
+document.addEventListener('webkitfullscreenchange', refreshArenaFullscreenButton);
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => {
+    if (!inArena) return;
+    // Recalcula a câmera depois que o navegador atualiza o viewport do celular.
+    updateCamera(0);
+    drawArena();
+    refreshArenaFullscreenButton();
+  }, 250);
+});
+window.addEventListener('resize', () => {
+  if (!inArena) return;
+  requestAnimationFrame(() => {
+    updateCamera(0);
+    drawArena();
+  });
+});
 
 // ================= CLASSES & CRESCIMENTO PERCENTUAL POR CLASSE =================
 const CLASSES = {
