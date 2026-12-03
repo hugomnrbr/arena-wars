@@ -2983,6 +2983,10 @@ $('btn-join-code').onclick = () => {
 
 function returnToLobby() {
   if (typeof closeAwHudEditor === 'function') closeAwHudEditor(false);
+  if (onlineMatch) {
+    onlineMatch = null;
+    window.arenaBattleSync?.disconnect().catch(() => {});
+  }
   inArena = false;
   document.body.classList.remove('in-match-fullscreen');
   $('end-modal').classList.add('hidden');
