@@ -3168,7 +3168,7 @@ let windTimer = 0;
 const DASH_COOLDOWN = 3000;
 const DASH_DURATION = 165;
 
-function createCombatant({ id, name, team, isHuman, classId, spawnX, stats, equipped, buildObj }) {
+function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, classId, spawnX, stats, equipped, buildObj }) {
   const cls = CLASSES[classId];
   const pool = ALL_CLASS_SKILLS[classId];
   const activeBar = (buildObj.actives || []).filter(Boolean).map(sid => {
@@ -3181,6 +3181,7 @@ function createCombatant({ id, name, team, isHuman, classId, spawnX, stats, equi
     name,
     team,
     isHuman,
+    isRemoteHuman: !!isRemoteHuman,
     classId,
     className: cls.name,
     stats,
