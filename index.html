@@ -67,10 +67,10 @@
       <button class="tab-btn admin-tab-btn" data-tab="admin">🛠️ Admin Assets</button>
     </nav>
 
-    <!-- ABA 1: JOGAR / MODOS 1v1 A 4v4 / SALAS -->
+    <!-- ABA 1: JOGAR (1 TELA ÚNICA SEM ROLAGEM + JANELAS PARA SALAS & AMIGOS) -->
     <div id="tab-play" class="tab-panel active">
       <div class="play-grid">
-        <!-- Palco Cartoon do Personagem com Visual Equipável -->
+        <!-- Palco Cartoon Compacto do Personagem -->
         <div class="hero-stage-card">
           <div class="stage-banner">
             <span id="lobby-class-tag">RECARGA TIRO: 1.05s</span>
@@ -82,34 +82,40 @@
             <canvas id="preview-canvas" width="280" height="215"></canvas>
           </div>
 
-          <h2 id="lobby-class-name">🗡️ Assassino</h2>
-          <div class="class-xp-wrap">
-            <div class="xp-head">
-              <small id="lobby-cxp-label">Maestria da Classe: Nv. 1 / 20</small>
-              <small id="lobby-cxp-nums">0 / 80 XP</small>
+          <div class="hero-stage-footer">
+            <div class="hero-title-row">
+              <h2 id="lobby-class-name">🗡️ Assassino</h2>
+              <button type="button" class="cartoon-btn small-btn blue-btn" data-open-modal="modal-hero-stats">📊 Status</button>
             </div>
-            <div class="xp-track"><i id="lobby-cxp-bar" style="background:linear-gradient(90deg,#ffd43b,#ff922b)"></i></div>
+            <div class="class-xp-wrap">
+              <div class="xp-head">
+                <small id="lobby-cxp-label">Maestria: Nv. 1 / 20</small>
+                <small id="lobby-cxp-nums">0 / 80 XP</small>
+              </div>
+              <div class="xp-track"><i id="lobby-cxp-bar" style="background:linear-gradient(90deg,#ffd43b,#ff922b)"></i></div>
+            </div>
+            <!-- Resumo rápido da Build equipada -->
+            <div class="mini-build-strip" id="lobby-build-preview"></div>
           </div>
-
-          <!-- Resumo rápido da Build equipada -->
-          <div class="mini-build-strip" id="lobby-build-preview"></div>
-
-          <!-- Os 5 Atributos Numéricos Exatos -->
-          <div class="stats-grid" id="lobby-stats-grid"></div>
         </div>
 
-        <!-- Coluna Direita: Matchmaking com Seleção 1x1, 2x2, 3x3, 4x4, Ranked & Equilibrado -->
+        <!-- Coluna Direita: Matchmaking em 1 Tela + Botões de Janelas -->
         <div class="matchmaking-panel">
           <div class="mode-card hero-mode">
-            <div class="mode-bubble">🔍</div>
             <div class="mode-body">
-              <h3>Procurar Sala de Batalha (Tela Cheia)</h3>
-              <p>Escolha o formato (1x1 a 4x4), Partida Normal ou Ranked e modo de Atributos ou Equilibrado!</p>
+              <div class="mode-header-compact">
+                <h3>⚔️ Batalha Rápida</h3>
+                <div class="lobby-window-triggers">
+                  <button type="button" class="cartoon-btn small-btn blue-btn" data-open-modal="modal-create-room">🏟️ Criar Sala</button>
+                  <button type="button" class="cartoon-btn small-btn blue-btn" data-open-modal="modal-join-room">🔑 Salas</button>
+                  <button type="button" class="cartoon-btn small-btn alt" data-open-modal="modal-friends">🤝 Amigos (<span id="friends-count">0</span>)</button>
+                </div>
+              </div>
 
               <div class="mode-selector-grid" id="queue-mode-selector">
                 <button class="mode-pill-btn active" data-mode="1v1">
                   <strong>1x1</strong>
-                  <small>Duelo Solo</small>
+                  <small>Duelo</small>
                 </button>
                 <button class="mode-pill-btn" data-mode="2v2">
                   <strong>2x2</strong>
@@ -117,119 +123,132 @@
                 </button>
                 <button class="mode-pill-btn" data-mode="3v3">
                   <strong>3x3</strong>
-                  <small>Esquadrão</small>
+                  <small>Trio</small>
                 </button>
                 <button class="mode-pill-btn" data-mode="4v4">
-                  <strong>4v4</strong>
-                  <small>Guerra Total</small>
+                  <strong>4x4</strong>
+                  <small>Guerra</small>
                 </button>
               </div>
 
-              <div class="form-row">
+              <div class="form-row compact-selects">
                 <select id="queue-match-type" title="Tipo de Partida">
-                  <option value="normal">🎮 Partida Normal</option>
-                  <option value="ranked">🏆 Partida Ranked</option>
+                  <option value="normal">🎮 Normal</option>
+                  <option value="ranked">🏆 Ranked</option>
                 </select>
                 <select id="queue-balance-mode" title="Regras de Atributos">
-                  <option value="standard">⚔️ Normal (Atributos &amp; Armas)</option>
-                  <option value="balanced">⚖️ Modo Equilibrado (Só Habilidades)</option>
+                  <option value="standard">⚔️ Atributos</option>
+                  <option value="balanced">⚖️ Equilibrado</option>
+                </select>
+                <select id="queue-map-select" title="Mapa">
+                  <option value="random">🎲 Aleatório</option>
+                  <option value="classic">🌳 Vale</option>
+                  <option value="canyon">🏜️ Cânion</option>
+                  <option value="islands">🏝️ Ilhas</option>
+                  <option value="volcano">🌋 Vulcão</option>
+                  <option value="glacier">❄️ Geleira</option>
+                  <option value="ruins">🏛️ Ruínas</option>
                 </select>
               </div>
 
               <div class="rank-banner-box" id="lobby-rank-card"></div>
 
-              <div class="map-pick-row">
-                <select id="queue-map-select">
-                  <option value="random">🎲 Mapa: Aleatório (6 Arenas Gigantes)</option>
-                  <option value="classic">🌳 Vale Verdejante (Pontes &amp; Pilares)</option>
-                  <option value="canyon">🏜️ Desfiladeiro Rubro (Cânion &amp; Espinhos)</option>
-                  <option value="islands">🏝️ Ilhas Celestes (Arquipélago &amp; Plataformas)</option>
-                  <option value="volcano">🌋 Cratera Vulcânica (Lava &amp; Fortalezas)</option>
-                  <option value="glacier">❄️ Geleira Polar (Plataformas de Gelo)</option>
-                  <option value="ruins">🏛️ Ruínas Antigas (Templos &amp; Armadilhas)</option>
-                </select>
-              </div>
-
               <div id="queue-status" class="queue-box hidden">
                 <span class="spinner"></span> Buscando sala <b id="queue-mode-label">1x1</b>... <b id="queue-timer">0s</b>
                 <button id="btn-cancel-queue" class="cartoon-btn danger-btn small-btn">Cancelar</button>
               </div>
-              <button id="btn-find-match" class="cartoon-btn play-btn">⚔️ PROCURAR (1x1 · NORMAL · ATRIBUTOS)</button>
+              <button id="btn-find-match" class="cartoon-btn play-btn big-jogar-btn">⚔️ JOGAR (1x1 · NORMAL · ATRIBUTOS)</button>
             </div>
           </div>
+        </div>
+      </div>
 
-          <div class="two-col-modes">
-            <div class="mode-card" id="room-lobby-card">
-              <div class="mode-bubble">🏟️</div>
-              <div class="mode-body">
-                <h3>Criar Sala &amp; Convite <span class="mode-tag-pill" id="room-lobby-badge">SALA</span></h3>
-
-                <div id="create-room-form" class="form-col">
-                  <input type="text" id="create-room-name" value="Arena dos Campeões" placeholder="Nome da sala">
-                  <div class="form-row" style="margin:0">
-                    <input type="password" id="create-room-pass" placeholder="Senha opcional (vazio = livre)">
-                    <select id="create-room-mode">
-                      <option value="1v1">Formato: 1x1</option>
-                      <option value="2v2">Formato: 2x2</option>
-                      <option value="3v3">Formato: 3x3</option>
-                      <option value="4v4">Formato: 4x4</option>
-                    </select>
-                  </div>
-                  <div class="form-row" style="margin:0">
-                    <select id="create-room-type">
-                      <option value="normal">🎮 Partida Normal</option>
-                      <option value="ranked">🏆 Partida Ranked</option>
-                    </select>
-                    <select id="create-room-balance">
-                      <option value="standard">⚔️ Normal (Atributos &amp; Armas)</option>
-                      <option value="balanced">⚖️ Modo Equilibrado</option>
-                    </select>
-                  </div>
-                  <div class="form-row" style="margin:0">
-                    <select id="create-room-map">
-                      <option value="classic">🌳 Vale Verdejante</option>
-                      <option value="canyon">🏜️ Desfiladeiro Rubro</option>
-                      <option value="islands">🏝️ Ilhas Celestes</option>
-                      <option value="volcano">🌋 Cratera Vulcânica</option>
-                      <option value="glacier">❄️ Geleira Polar</option>
-                      <option value="ruins">🏛️ Ruínas Antigas</option>
-                    </select>
-                    <select id="create-room-diff">
-                      <option value="normal">Bots: Normal</option>
-                      <option value="hard">Bots: Mestre (+22%)</option>
-                    </select>
-                  </div>
-                  <button id="btn-create-room" class="cartoon-btn blue-btn">🏠 Criar Sala (Aguardar Jogadores)</button>
-                </div>
-
-                <div id="active-room-panel" class="active-room-box hidden"></div>
-              </div>
-            </div>
-
-            <div class="mode-card">
-              <div class="mode-bubble">🔑</div>
-              <div class="mode-body">
-                <h3>Procurar Sala por Código</h3>
-                <div class="form-col" style="margin-bottom:7px">
-                  <div class="form-row" style="margin:0">
-                    <input type="text" id="join-room-code" placeholder="Código (Ex: #ARENA-101)">
-                    <input type="password" id="join-room-pass" placeholder="Senha (se tiver)">
-                  </div>
-                  <button id="btn-join-code" class="cartoon-btn blue-btn small-btn">🚪 Entrar na Sala</button>
-                </div>
-                <div class="room-list" id="custom-room-list"></div>
-              </div>
-            </div>
+      <!-- ================= JANELAS MODAIS DO LOBBY (ABREM AO CLICAR NAS FUNÇÕES) ================= -->
+      <!-- JANELA 1: STATUS DETALHADOS DO HERÓI -->
+      <div id="modal-hero-stats" class="lobby-modal-backdrop hidden">
+        <div class="lobby-modal-window">
+          <div class="lobby-modal-head">
+            <h3>📊 Atributos Atuais do Personagem</h3>
+            <button type="button" class="cartoon-btn small-btn danger-btn" data-close-modal="modal-hero-stats">✕ Fechar</button>
           </div>
+          <div class="stats-grid" id="lobby-stats-grid"></div>
+        </div>
+      </div>
 
-          <!-- Lista de Amigos -->
-          <div class="mode-card friends-card">
-            <div class="mode-bubble">🤝</div>
-            <div class="mode-body">
-              <h3>Jogadores Adicionados (<span id="friends-count">0</span>)</h3>
-              <div id="friends-list" class="friends-strip"></div>
-            </div>
+      <!-- JANELA 2: CRIAR SALA & CONVITE -->
+      <div id="modal-create-room" class="lobby-modal-backdrop hidden">
+        <div class="lobby-modal-window">
+          <div class="lobby-modal-head">
+            <h3>🏟️ Criar Sala &amp; Convite <span class="mode-tag-pill" id="room-lobby-badge">SALA</span></h3>
+            <button type="button" class="cartoon-btn small-btn danger-btn" data-close-modal="modal-create-room">✕ Fechar</button>
           </div>
+          <div id="create-room-form" class="form-col">
+            <input type="text" id="create-room-name" value="Arena dos Campeões" placeholder="Nome da sala">
+            <div class="form-row" style="margin:0">
+              <input type="password" id="create-room-pass" placeholder="Senha opcional (vazio = livre)">
+              <select id="create-room-mode">
+                <option value="1v1">Formato: 1x1</option>
+                <option value="2v2">Formato: 2x2</option>
+                <option value="3v3">Formato: 3x3</option>
+                <option value="4v4">Formato: 4x4</option>
+              </select>
+            </div>
+            <div class="form-row" style="margin:0">
+              <select id="create-room-type">
+                <option value="normal">🎮 Partida Normal</option>
+                <option value="ranked">🏆 Partida Ranked</option>
+              </select>
+              <select id="create-room-balance">
+                <option value="standard">⚔️ Normal (Atributos &amp; Armas)</option>
+                <option value="balanced">⚖️ Modo Equilibrado</option>
+              </select>
+            </div>
+            <div class="form-row" style="margin:0">
+              <select id="create-room-map">
+                <option value="classic">🌳 Vale Verdejante</option>
+                <option value="canyon">🏜️ Desfiladeiro Rubro</option>
+                <option value="islands">🏝️ Ilhas Celestes</option>
+                <option value="volcano">🌋 Cratera Vulcânica</option>
+                <option value="glacier">❄️ Geleira Polar</option>
+                <option value="ruins">🏛️ Ruínas Antigas</option>
+              </select>
+              <select id="create-room-diff">
+                <option value="normal">Bots: Normal</option>
+                <option value="hard">Bots: Mestre (+22%)</option>
+              </select>
+            </div>
+            <button id="btn-create-room" class="cartoon-btn blue-btn">🏠 Criar Sala (Aguardar Jogadores)</button>
+          </div>
+          <div id="active-room-panel" class="active-room-box hidden"></div>
+        </div>
+      </div>
+
+      <!-- JANELA 3: PROCURAR SALA POR CÓDIGO / LISTA -->
+      <div id="modal-join-room" class="lobby-modal-backdrop hidden">
+        <div class="lobby-modal-window">
+          <div class="lobby-modal-head">
+            <h3>🔑 Salas Abertas &amp; Código</h3>
+            <button type="button" class="cartoon-btn small-btn danger-btn" data-close-modal="modal-join-room">✕ Fechar</button>
+          </div>
+          <div class="form-col" style="margin-bottom:8px">
+            <div class="form-row" style="margin:0">
+              <input type="text" id="join-room-code" placeholder="Código (Ex: #ARENA-101)">
+              <input type="password" id="join-room-pass" placeholder="Senha (se tiver)">
+            </div>
+            <button id="btn-join-code" class="cartoon-btn blue-btn small-btn">🚪 Entrar na Sala</button>
+          </div>
+          <div class="room-list" id="custom-room-list"></div>
+        </div>
+      </div>
+
+      <!-- JANELA 4: LISTA DE AMIGOS -->
+      <div id="modal-friends" class="lobby-modal-backdrop hidden">
+        <div class="lobby-modal-window">
+          <div class="lobby-modal-head">
+            <h3>🤝 Jogadores Adicionados</h3>
+            <button type="button" class="cartoon-btn small-btn danger-btn" data-close-modal="modal-friends">✕ Fechar</button>
+          </div>
+          <div id="friends-list" class="friends-strip"></div>
         </div>
       </div>
     </div>
@@ -492,48 +511,57 @@
     <div class="canvas-wrap fullscreen-canvas-wrap">
       <canvas id="game" width="1280" height="640" aria-label="Arena de combate"></canvas>
 
-      <!-- BARRA FLUTUANTE DE HABILIDADES + POÇÕES -->
-      <div class="hotbar-overlay" id="arena-hotbar"></div>
+      <!-- BARRA FLUTUANTE DE HABILIDADES + POÇÕES (EDITÁVEL) -->
+      <div class="hotbar-overlay aw-hud-item" id="arena-hotbar" data-hud-key="hotbar"></div>
 
-      <!-- CONTROLES TOUCH PARA CELULAR / TABLET -->
-      <div class="touch-controls" id="touch-controls" aria-label="Controles na tela">
-        <div class="touch-left">
+      <!-- CONTROLE DE ANDAR (JOYSTICK OU SETAS - INDEPENDENTE) -->
+      <div class="aw-hud-move aw-hud-item" id="aw-hud-move" data-hud-key="move" aria-label="Controle de Andar">
+        <div id="aw-joystick-pad" class="aw-joystick-pad">
+          <div id="aw-joystick-knob" class="aw-joystick-knob"></div>
+        </div>
+        <div class="touch-left" id="aw-arrows-pad">
           <button type="button" class="touch-btn" id="btn-touch-left" aria-label="Mover para esquerda">◀</button>
           <button type="button" class="touch-btn" id="btn-touch-right" aria-label="Mover para direita">▶</button>
         </div>
-        <div class="touch-right">
-          <button type="button" class="touch-btn dash-touch" id="btn-touch-dash" aria-label="Dash">💨</button>
-          <button type="button" class="touch-btn jump-touch" id="btn-touch-jump" aria-label="Pular">⬆️</button>
-        </div>
       </div>
 
-      <!-- BOTÃO DE ATIRAR DEDICADO -->
-      <button type="button" id="btn-hud-shoot" class="aw-hud-btn aw-shoot-hud" data-hud-target="shoot" aria-label="Atirar">
+      <!-- BOTÃO PULAR INDEPENDENTE -->
+      <button type="button" class="touch-btn jump-touch aw-hud-jump aw-hud-item" id="btn-touch-jump" data-hud-key="jump" aria-label="Pular">⬆️<small>PULAR</small></button>
+
+      <!-- BOTÃO DASH INDEPENDENTE -->
+      <button type="button" class="touch-btn dash-touch aw-hud-dash aw-hud-item" id="btn-touch-dash" data-hud-key="dash" aria-label="Dash">💨<small>DASH</small></button>
+
+      <!-- BOTÃO DE ATIRAR INDEPENDENTE -->
+      <button type="button" id="btn-hud-shoot" class="aw-hud-btn aw-shoot-hud aw-hud-item" data-hud-key="shoot" aria-label="Atirar">
         🔫<br><small>ATIRAR</small>
       </button>
 
-      <!-- BARRA DO EDITOR VISUAL ESTILO FREE FIRE -->
+      <!-- BARRA DO EDITOR VISUAL HUD ESTILO FREE FIRE (COMPLETO) -->
       <div id="aw-hud-editor-bar" class="aw-hud-editor-bar hidden">
         <div class="aw-editor-top">
-          <span>Editando: <b id="aw-editor-target-name">Andar</b></span>
+          <span>🎯 HUD Personalizado — Toque e arraste qualquer botão na tela!</span>
           <div class="aw-editor-pick">
             <button type="button" class="filter-btn active" data-editor-pick="move">🕹️ Andar</button>
             <button type="button" class="filter-btn" data-editor-pick="shoot">🔫 Atirar</button>
+            <button type="button" class="filter-btn" data-editor-pick="jump">⬆️ Pular</button>
+            <button type="button" class="filter-btn" data-editor-pick="dash">💨 Dash</button>
+            <button type="button" class="filter-btn" data-editor-pick="hotbar">⚡ Skills</button>
           </div>
         </div>
         <div class="aw-editor-sliders">
+          <span>Editando: <b id="aw-editor-target-name">Andar</b></span>
           <label>
             Tamanho: <b id="aw-editor-scale-val">100%</b>
-            <input type="range" id="aw-editor-scale" min="65" max="150" value="100">
+            <input type="range" id="aw-editor-scale" min="55" max="165" value="100">
           </label>
           <label>
-            Transparência: <b id="aw-editor-alpha-val">85%</b>
-            <input type="range" id="aw-editor-alpha" min="25" max="100" value="85">
+            Opacidade: <b id="aw-editor-alpha-val">88%</b>
+            <input type="range" id="aw-editor-alpha" min="20" max="100" value="88">
           </label>
         </div>
         <div class="aw-editor-btns">
-          <button type="button" id="aw-editor-reset" class="cartoon-btn small-btn danger-btn">↺ Padrão</button>
-          <button type="button" id="aw-editor-save" class="cartoon-btn small-btn play-btn">✓ Salvar</button>
+          <button type="button" id="aw-editor-reset" class="cartoon-btn small-btn danger-btn">↺ Restaurar Padrão</button>
+          <button type="button" id="aw-editor-save" class="cartoon-btn small-btn play-btn">✓ Salvar &amp; Fechar</button>
         </div>
       </div>
 

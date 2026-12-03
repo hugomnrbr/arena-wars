@@ -2850,7 +2850,7 @@ if ($('input-admin-import')) {
 function updateFindMatchButtonLabel() {
   const mType = ($('queue-match-type') && $('queue-match-type').value === 'ranked') ? 'RANKED' : 'NORMAL';
   const bMode = ($('queue-balance-mode') && $('queue-balance-mode').value === 'balanced') ? 'EQUILIBRADO' : 'ATRIBUTOS';
-  $('btn-find-match').textContent = `⚔️ PROCURAR (${selectedQueueMode} · ${mType} · ${bMode})`;
+  $('btn-find-match').textContent = `⚔️ JOGAR (${selectedQueueMode} · ${mType} · ${bMode})`;
 }
 
 document.querySelectorAll('.mode-pill-btn').forEach(btn => {
@@ -4842,17 +4842,53 @@ window.addEventListener('blur', () => {
 });
 
 
-// ================= CONTROLES JOYSTICK / SETAS, ATIRAR & EDITOR ESTILO FREE FIRE =================
-const AW_HUD_KEY = 'arena_wars_hud_v1';
+// ================= JANELAS MODAIS DO LOBBY (1 TELA ÚNICA SEM ROLAGEM) =================
+document.querySelectorAll('[data-open-modal]').forEach(btn => {
+  btn.onclick = () => {
+    sfx.play('click');
+    const modal = $(btn.dataset.openModal);
+    if (modal) modal.classList.remove('hidden');
+  };
+});
+document.querySelectorAll('[data-close-modal]').forEach(btn => {
+  btn.onclick = () => {
+    sfx.play('click');
+    const modal = $(btn.dataset.closeModal);
+    if (modal) modal.classList.add('hidden');
+  };
+});
+document.querySelectorAll('.lobby-modal-backdrop').forEach(backdrop => {
+  backdrop.addEventListener('click', e => {
+    if (e.target === backdrop) {
+      sfx.play('click');
+      backdrop.classList.add('hidden');
+    }
+  });
+});
+
+// ================= CONTROLES JOYSTICK / SETAS, ATIRAR & EDITOR ESTILO FREE FIRE (5 BOTÕES LIVRES) =================
+const AW_HUD_KEY = 'arena_wars_hud_v2';
 const AW_DEFAULT_HUD_CFG = {
   moveStyle: 'joystick', // 'joystick' | 'arrows'
-  move: { leftPct: 8, bottomPct: 14, scale: 1.0, alpha: 0.88 },
-  shoot: { rightPct: 8, bottomPct: 16, scale: 1.0, alpha: 0.90 }
+  move:   { xPct: 6,  yPct: 72, scale: 1.0, alpha: 0.88 },
+  shoot:  { xPct: 84, yPct: 68, scale: 1.0, alpha: 0.92 },
+  jump:   { xPct: 74, yPct: 76, scale: 1.0, alpha: 0.88 },
+  dash:   { xPct: 77, yPct: 54, scale: 1.0, alpha: 0.88 },
+  hotbar: { xPct: 2,  yPct: 12, scale: 1.0, alpha: 0.88 }
+};
+
+const AW_HUD_NAMES = {
+  move: 'Andar',
+  shoot: 'Atirar',
+  jump: 'Pular',
+  dash: 'Dash',
+  hotbar: 'Habilidades & Poções'
 };
 
 let awHudCfg = loadAwHudCfg();
 let awEditorActive = false;
-let awEditorTarget = 'move'; // 'move' | 'shoot'
+let awEditorTarget = 'move';
+let awEditorWasInArena = false;
 let awVirtualMoveX = 0;
 let awVirtualShooting = false;
 
@@ -4863,8 +4899,11 @@ function loadAwHudCfg() {
     const p = JSON.parse(raw);
     return {
       moveStyle: p.moveStyle === 'arrows' ? 'arrows' : 'joystick',
-      move: { ...AW_DEFAULT_HUD_CFG.move, ...(p.move || {}) },
-      shoot: { ...AW_DEFAULT_HUD_CFG.shoot, ...(p.shoot || {}) }
+      move:   { ...AW_DEFAULT_HUD_CFG.move,   ...(p.move || {}) },
+      shoot:  { ...AW_DEFAULT_HUD_CFG.shoot,  ...(p.shoot || {}) },
+      jump:   { ...AW_DEFAULT_HUD_CFG.jump,   ...(p.jump || {}) },
+      dash:   { ...AW_DEFAULT_HUD_CFG.dash,   ...(p.dash || {}) },
+      hotbar: { ...AW_DEFAULT_HUD_CFG.hotbar, ...(p.hotbar || {}) }
     };
   } catch (e) {
     return JSON.parse(JSON.stringify(AW_DEFAULT_HUD_CFG));
@@ -4875,52 +4914,45 @@ function saveAwHudCfg() {
   try { localStorage.setItem(AW_HUD_KEY, JSON.stringify(awHudCfg)); } catch (e) {}
 }
 
-function ensureMoveControlsDom() {
-  const wrap = $('touch-controls');
-  if (!wrap) return;
-  if (!$('aw-joystick-pad')) {
-    const joy = document.createElement('div');
-    joy.id = 'aw-joystick-pad';
-    joy.className = 'aw-joystick-pad';
-    joy.innerHTML = '<div id="aw-joystick-knob" class="aw-joystick-knob"></div>';
-    wrap.prepend(joy);
-  }
+function applySingleHudItem(el, cfg, isSelected) {
+  if (!el || !cfg) return;
+  el.style.left = `${cfg.xPct}%`;
+  el.style.top = `${cfg.yPct}%`;
+  el.style.right = 'auto';
+  el.style.bottom = 'auto';
+  el.style.opacity = String(cfg.alpha);
+  el.style.transform = `scale(${cfg.scale})`;
+  el.classList.toggle('aw-hud-selected', isSelected);
 }
 
 function applyAwHudVisuals() {
-  ensureMoveControlsDom();
-  const wrap = $('touch-controls');
+  const moveEl = $('aw-hud-move');
   const joy = $('aw-joystick-pad');
+  const arrows = $('aw-arrows-pad');
   const shootBtn = $('btn-hud-shoot');
-  const leftGroup = wrap ? wrap.querySelector('.touch-left') : null;
-  const rightGroup = wrap ? wrap.querySelector('.touch-right') : null;
+  const jumpBtn = $('btn-touch-jump');
+  const dashBtn = $('btn-touch-dash');
+  const hotbarEl = $('arena-hotbar');
 
   const isArrows = awHudCfg.moveStyle === 'arrows';
   if (joy) joy.style.display = isArrows ? 'none' : 'flex';
-  if (leftGroup) leftGroup.style.display = isArrows ? 'flex' : 'none';
-  if (rightGroup) rightGroup.style.display = 'flex';
+  if (arrows) arrows.style.display = isArrows ? 'flex' : 'none';
 
-  if (wrap) {
-    wrap.style.left = `${awHudCfg.move.leftPct}%`;
-    wrap.style.bottom = `${awHudCfg.move.bottomPct}%`;
-    wrap.style.opacity = String(awHudCfg.move.alpha);
-    wrap.style.transform = `scale(${awHudCfg.move.scale})`;
-    wrap.classList.toggle('aw-hud-selected', awEditorActive && awEditorTarget === 'move');
-  }
-
-  if (shootBtn) {
-    shootBtn.style.right = `${awHudCfg.shoot.rightPct}%`;
-    shootBtn.style.bottom = `${awHudCfg.shoot.bottomPct}%`;
-    shootBtn.style.opacity = String(awHudCfg.shoot.alpha);
-    shootBtn.style.transform = `scale(${awHudCfg.shoot.scale})`;
-    shootBtn.classList.toggle('aw-hud-selected', awEditorActive && awEditorTarget === 'shoot');
-  }
+  applySingleHudItem(moveEl,   awHudCfg.move,   awEditorActive && awEditorTarget === 'move');
+  applySingleHudItem(shootBtn, awHudCfg.shoot,  awEditorActive && awEditorTarget === 'shoot');
+  applySingleHudItem(jumpBtn,  awHudCfg.jump,   awEditorActive && awEditorTarget === 'jump');
+  applySingleHudItem(dashBtn,  awHudCfg.dash,   awEditorActive && awEditorTarget === 'dash');
+  applySingleHudItem(hotbarEl, awHudCfg.hotbar, awEditorActive && awEditorTarget === 'hotbar');
 
   if ($('hud-move-style-select')) $('hud-move-style-select').value = awHudCfg.moveStyle;
   if ($('hud-style-badge')) $('hud-style-badge').textContent = isArrows ? 'SETAS' : 'JOYSTICK';
 
-  const cur = awHudCfg[awEditorTarget];
-  if ($('aw-editor-target-name')) $('aw-editor-target-name').textContent = awEditorTarget === 'move' ? 'Andar' : 'Atirar';
+  document.querySelectorAll('[data-editor-pick]').forEach(b => {
+    b.classList.toggle('active', b.dataset.editorPick === awEditorTarget);
+  });
+
+  const cur = awHudCfg[awEditorTarget] || awHudCfg.move;
+  if ($('aw-editor-target-name')) $('aw-editor-target-name').textContent = AW_HUD_NAMES[awEditorTarget] || 'Andar';
   if ($('aw-editor-scale')) $('aw-editor-scale').value = String(Math.round(cur.scale * 100));
   if ($('aw-editor-alpha')) $('aw-editor-alpha').value = String(Math.round(cur.alpha * 100));
   if ($('aw-editor-scale-val')) $('aw-editor-scale-val').textContent = `${Math.round(cur.scale * 100)}%`;
@@ -4928,7 +4960,6 @@ function applyAwHudVisuals() {
 }
 
 function bindAwJoystickEvents() {
-  ensureMoveControlsDom();
   const pad = $('aw-joystick-pad');
   const knob = $('aw-joystick-knob');
   if (!pad || !knob) return;
@@ -4993,6 +5024,8 @@ function bindAwHudDrag(el, key) {
   if (!el) return;
   let draggingHud = false;
   let dragPid = null;
+  let grabOffsetX = 0;
+  let grabOffsetY = 0;
 
   el.addEventListener('pointerdown', e => {
     if (!awEditorActive) return;
@@ -5001,6 +5034,9 @@ function bindAwHudDrag(el, key) {
     awEditorTarget = key;
     draggingHud = true;
     dragPid = e.pointerId;
+    const rect = el.getBoundingClientRect();
+    grabOffsetX = e.clientX - rect.left;
+    grabOffsetY = e.clientY - rect.top;
     el.setPointerCapture(e.pointerId);
     applyAwHudVisuals();
   });
@@ -5009,14 +5045,10 @@ function bindAwHudDrag(el, key) {
     if (!awEditorActive || !draggingHud || e.pointerId !== dragPid) return;
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
-    const bottomPct = Math.max(4, Math.min(75, ((vh - e.clientY) / vh) * 100));
-    if (key === 'move') {
-      awHudCfg.move.leftPct = Math.max(2, Math.min(68, (e.clientX / vw) * 100));
-      awHudCfg.move.bottomPct = bottomPct;
-    } else {
-      awHudCfg.shoot.rightPct = Math.max(2, Math.min(68, ((vw - e.clientX) / vw) * 100));
-      awHudCfg.shoot.bottomPct = bottomPct;
-    }
+    const newLeft = e.clientX - grabOffsetX;
+    const newTop = e.clientY - grabOffsetY;
+    awHudCfg[key].xPct = Math.max(0, Math.min(92, (newLeft / vw) * 100));
+    awHudCfg[key].yPct = Math.max(0, Math.min(90, (newTop / vh) * 100));
     applyAwHudVisuals();
   });
 
@@ -5027,11 +5059,24 @@ function bindAwHudDrag(el, key) {
   el.addEventListener('pointercancel', end);
 }
 
+function renderEditorPreviewHotbarIfEmpty() {
+  const hb = $('arena-hotbar');
+  if (!hb || hb.children.length > 0) return;
+  hb.innerHTML = [1, 2, 3, 4, 5].map(n => `
+    <div class="hb-slot"><span class="hb-key">${n}</span><span class="hb-icon">⚡</span></div>
+  `).join('') + `<div class="hb-slot potion-slot"><span class="hb-key">Q</span><span class="hb-icon">🧪</span></div>`;
+}
+
 function openAwHudEditor() {
   awEditorActive = true;
+  awEditorWasInArena = inArena;
   awVirtualMoveX = 0;
   awVirtualShooting = false;
+  renderEditorPreviewHotbarIfEmpty();
+  document.body.classList.add('in-match-fullscreen');
   document.body.classList.add('editing-hud-mode');
+  if ($('lobby-view')) $('lobby-view').classList.add('hidden');
+  if ($('arena-view')) $('arena-view').classList.remove('hidden');
   if ($('aw-hud-editor-bar')) $('aw-hud-editor-bar').classList.remove('hidden');
   applyAwHudVisuals();
 }
@@ -5041,6 +5086,11 @@ function closeAwHudEditor(save = true) {
   awEditorActive = false;
   document.body.classList.remove('editing-hud-mode');
   if ($('aw-hud-editor-bar')) $('aw-hud-editor-bar').classList.add('hidden');
+  if (!awEditorWasInArena) {
+    document.body.classList.remove('in-match-fullscreen');
+    if ($('arena-view')) $('arena-view').classList.add('hidden');
+    if ($('lobby-view')) $('lobby-view').classList.remove('hidden');
+  }
   applyAwHudVisuals();
 }
 
@@ -5065,8 +5115,6 @@ if ($('btn-reset-hud-layout')) {
 document.querySelectorAll('[data-editor-pick]').forEach(btn => {
   btn.onclick = () => {
     sfx.play('click');
-    document.querySelectorAll('[data-editor-pick]').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
     awEditorTarget = btn.dataset.editorPick;
     applyAwHudVisuals();
   };
@@ -5089,14 +5137,18 @@ if ($('aw-editor-reset')) {
     awHudCfg = JSON.parse(JSON.stringify(AW_DEFAULT_HUD_CFG));
     saveAwHudCfg();
     applyAwHudVisuals();
+    showToast('↺ Posições padrão restauradas!');
   };
 }
-if ($('aw-editor-save')) $('aw-editor-save').onclick = () => { sfx.play('victory'); closeAwHudEditor(true); showToast('✓ Controles salvos!'); };
+if ($('aw-editor-save')) $('aw-editor-save').onclick = () => { sfx.play('victory'); closeAwHudEditor(true); showToast('✓ HUD estilo Free Fire salvo!'); };
 
 bindAwJoystickEvents();
 bindAwShootButton();
-bindAwHudDrag($('touch-controls'), 'move');
+bindAwHudDrag($('aw-hud-move'), 'move');
 bindAwHudDrag($('btn-hud-shoot'), 'shoot');
+bindAwHudDrag($('btn-touch-jump'), 'jump');
+bindAwHudDrag($('btn-touch-dash'), 'dash');
+bindAwHudDrag($('arena-hotbar'), 'hotbar');
 applyAwHudVisuals();
 
 refreshLobbyUI();
