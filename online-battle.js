@@ -24,23 +24,6 @@
     handlers = callbacks;
     lastEventId = 0;
 
-    const { data: stateRow, error: stateError } = await client
-      .from("arena_battle_state")
-      .select("room_id,host_id,revision,state,updated_at")
-      .eq("room_id", room.id)
-      .maybeSingle();
-    if (stateError) throw stateError;
-    if (stateRow) emit("state", stateRow);
-
-    const { data: latestEvents, error: eventError } = await client
-      .from("arena_battle_events")
-      .select("id")
-      .eq("room_id", room.id)
-      .order("id", { ascending: false })
-      .limit(1);
-    if (eventError) throw eventError;
-    lastEventId = latestEvents?.[0]?.id || 0;
-
     channel = client.channel("arena-battle-" + room.id, { config: { broadcast: { self: false }, presence: { key: window.arenaOnlineUser?.id || "guest" } } })
       .on("broadcast", { event: "state" }, message => {
         if (message.payload) emit("state", message.payload);
@@ -51,21 +34,7 @@
       .on("broadcast", { event: "action" }, message => {
         if (message.payload) emit("event", message.payload);
       })
-      .on("postgres_changes", {
-        event: "*", schema: "public", table: "arena_battle_state",
-        filter: "room_id=eq." + room.id
-      }, payload => {
-        if (payload.new) emit("state", payload.new);
-      })
-      .on("postgres_changes", {
-        event: "INSERT", schema: "public", table: "arena_battle_events",
-        filter: "room_id=eq." + room.id
-      }, payload => {
-        const event = payload.new;
-        if (!event || event.id <= lastEventId) return;
-        lastEventId = event.id;
-        emit("event", event);
-      });
+;
 
     await new Promise((resolve, reject) => {
       channel.subscribe(status => {
@@ -74,6 +43,9 @@
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") reject(new Error("Canal online não conectou: " + status));
       });
     });
+    if (window.arenaOnlineUser?.id) {
+      await channel.track({ user_id: window.arenaOnlineUser.id, joined_at: new Date().toISOString() });
+    }
 
     return { room, isHost: room.host_id === window.arenaOnlineUser?.id };
   }
@@ -155,6 +127,10 @@
     sendInput,
     sendEvent,
     getRoom: () => room,
-    getConnected: () => !!channel
+    getConnected: () => !!channel,
+    getConnectedUsers: () => {
+      if (!channel) return [];
+      return Object.values(channel.presenceState()).flat().map(entry => entry.user_id).filter(Boolean);
+    }
   };
 })();
