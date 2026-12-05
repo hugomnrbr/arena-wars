@@ -36,11 +36,17 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Preparar Android SDK já instalado no runner
+      - name: Preparar Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          sdkmanager --version
-          yes | sdkmanager --licenses
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Não foi encontrado o sdkmanager dentro de $ANDROID_HOME"
+            exit 1
+          fi
+          "$SDKMANAGER" --version
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Instalar dependências
         run: npm install
