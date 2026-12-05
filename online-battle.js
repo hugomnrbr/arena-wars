@@ -10,6 +10,7 @@
   let channel = null;
   let socket = null;
   let room = null;
+  let serverPlayers = new Set();
   const GAME_SERVER_URL = "wss://arena-wars-game-server.onrender.com/ws";
 
   function sendServerMessage(type, payload = {}) {
@@ -49,7 +50,16 @@
       socket.addEventListener("message", event => {
         let message;
         try { message = JSON.parse(event.data); } catch { return; }
-        if (message.type === "player_input") {
+        if (message.type === "connected") {
+          serverPlayers = new Set(message.payload?.players || []);
+          if (message.payload?.userId) serverPlayers.add(message.payload.userId);
+        } else if (message.type === "player_connected") {
+          serverPlayers = new Set(message.payload?.players || []);
+        } else if (message.type === "player_disconnected") {
+          serverPlayers.delete(message.payload?.userId);
+        } else if (message.type === "state") {
+          emit("state", message.payload);
+        } else if (message.type === "player_input") {
           const packet = message.payload || {};
           emit("input", { room_id: room.id, user_id: packet.userId, payload: packet.payload || {} });
         } else if (message.type === "player_action") {
@@ -93,8 +103,7 @@
     const user = window.arenaOnlineUser;
     if (!user || room.host_id !== user.id) throw new Error("Somente o anfitrião pode transmitir o estado oficial.");
     const packet = { room_id: room.id, host_id: user.id, revision: Number.isSafeInteger(revision) ? revision : Date.now(), state, sent_at: Date.now() };
-    const result = await channel.send({ type: "broadcast", event: "state", payload: packet });
-    if (result !== "ok") throw new Error("Não foi possível transmitir o estado da batalha: " + result);
+    sendServerMessage("state", packet);
     return packet;
   }
 
@@ -156,6 +165,7 @@
     room = null;
     handlers = {};
     lastEventId = 0;
+    serverPlayers.clear();
   }
 
   window.arenaBattleSync = {
@@ -168,9 +178,6 @@
     sendEvent,
     getRoom: () => room,
     getConnected: () => !!channel,
-    getConnectedUsers: () => {
-      if (!channel) return [];
-      return Object.values(channel.presenceState()).flat().map(entry => entry.user_id).filter(Boolean);
-    }
+    getConnectedUsers: () => [...serverPlayers]
   };
 })();
