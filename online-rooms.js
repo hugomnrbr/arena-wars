@@ -150,7 +150,7 @@
     }
 
     const startedAt = Date.now();
-    const searchDuration = 30000;
+    const searchDuration = 15000;
     let lastTick = -1;
     while (Date.now() - startedAt < searchDuration) {
       if (token !== quickMatchToken) return false;
