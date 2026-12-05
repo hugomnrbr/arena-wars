@@ -99,30 +99,33 @@
     // A busca automática consulta as salas diretamente no banco, sem depender
     // da lista visual do lobby. Só considera filas 1v1 compatíveis e vagas.
     const findOpenRoom = async () => {
-      // Use the public discovery RPC first. Direct SELECT can be hidden by
-      // Supabase RLS and make two valid players appear to have no rooms.
-      const discovery = await client.rpc("list_arena_rooms");
-      let rooms = discovery.data;
-      if (discovery.error) {
-        console.warn("[Arena Wars] list_arena_rooms falhou; tentando consulta direta:", discovery.error);
-        const direct = await client.from("game_rooms")
-          .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
-          .eq("status", "waiting")
-          .order("created_at", { ascending: true })
-          .limit(50);
-        if (direct.error) throw direct.error;
-        rooms = direct.data || [];
-      }
-      const candidates = (rooms || []).filter(room =>
-        room.status === "waiting" &&
-        room.mode === mode &&
-        room.match_type === matchType &&
-        room.name === "Matchmaking 1v1" &&
-        room.host_id !== user.id &&
-        Number(room.player_count ?? 0) < Number(room.max_players || 2)
+      // Consulta as salas diretamente. A RPC list_arena_rooms não existe
+      // no schema-base e respostas diferentes da RPC antiga escondiam filas.
+      const { data: rooms, error } = await client.from("game_rooms")
+        .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
+        .eq("status", "waiting")
+        .eq("mode", mode)
+        .eq("match_type", matchType)
+        .eq("name", "Matchmaking 1v1")
+        .neq("host_id", user.id)
+        .order("created_at", { ascending: true })
+        .limit(30);
+      if (error) throw error;
+      if (!rooms?.length) return null;
+
+      // Conta participantes reais para não tentar entrar em uma fila já cheia.
+      const ids = rooms.map(room => room.id);
+      const membersResult = await client.from("room_players")
+        .select("room_id")
+        .in("room_id", ids);
+      if (membersResult.error) throw membersResult.error;
+      const counts = new Map();
+      (membersResult.data || []).forEach(member =>
+        counts.set(member.room_id, (counts.get(member.room_id) || 0) + 1)
       );
-      if (candidates.length) return candidates[0];
-      return null;
+      return rooms.find(room =>
+        (counts.get(room.id) || 0) < Number(room.max_players || 2)
+      ) || null;
     };
 
     const candidate = await findOpenRoom();
@@ -156,7 +159,7 @@
     }
 
     const startedAt = Date.now();
-    const searchDuration = 15000;
+    const searchDuration = 30000;
     let lastTick = -1;
     while (Date.now() - startedAt < searchDuration) {
       if (token !== quickMatchToken) return false;
