@@ -27,7 +27,8 @@ test("pulo, dash e habilidade são acionados uma vez por pressionamento",()=>{
 test("comando antigo não mantém personagem andando ou atirando",()=>{
  const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});
  applyInput(b,"u1",{move:1,fire:true},1000);
+ const startX=b.combatants[0].x;
  stepBattle(b,1/30,1600);
- assert.equal(b.inputs.get("u1").move,1);
+ assert.equal(b.combatants[0].x,startX);
  assert.equal(b.projectiles.length,0);
 });
