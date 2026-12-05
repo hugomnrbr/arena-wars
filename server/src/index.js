@@ -15,6 +15,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 }
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  realtime: { transport: WebSocket },
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
 });
 
@@ -43,6 +44,7 @@ async function authenticate(token) {
 async function authorizeRoom(roomId, userId, accessToken) {
   // Usa o JWT do próprio jogador para respeitar as políticas RLS do Supabase.
   const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    realtime: { transport: WebSocket },
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
