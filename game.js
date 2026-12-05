@@ -3051,13 +3051,15 @@ function triggerMatchmaking() {
   $('queue-timer').textContent = '0s';
 
   let finished = false;
-  queueInterval = setInterval(() => {
-    queueSeconds++;
-    $('queue-timer').textContent = `${queueSeconds}s`;
-  }, 1000);
+  // Um único relógio: o matchmaking fornece o tempo decorrido.
+  // Evita dois timers concorrentes atualizando o mesmo contador.
+  if (queueInterval) {
+    clearInterval(queueInterval);
+    queueInterval = null;
+  }
 
   const finishQueue = () => {
-    clearInterval(queueInterval);
+    if (queueInterval) clearInterval(queueInterval);
     queueInterval = null;
     $('queue-status').classList.add('hidden');
     $('btn-find-match').disabled = false;
@@ -3072,7 +3074,11 @@ function triggerMatchmaking() {
 
   window.arenaOnlineRooms.quickMatch({
     mode: '1v1', matchType, balanceMode, mapType: chosenMap,
-    onTick: seconds => { if (!finished) $('queue-timer').textContent = `${seconds}s`; }
+    onTick: seconds => {
+      if (finished) return;
+      queueSeconds = Math.max(queueSeconds, Number(seconds) || 0);
+      $('queue-timer').textContent = `${queueSeconds}s`;
+    }
   }).then(found => {
     if (finished) return;
     finished = true;
