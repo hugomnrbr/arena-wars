@@ -25,6 +25,16 @@ O arquivo `render.yaml` na raiz configura o serviço. Crie um Blueprint no Rende
 
 ## Estado da migração
 
-Esta é a infraestrutura inicial do servidor: autenticação Supabase, validação de participação na sala, conexões persistentes, presença, reconexão e gerenciamento de sessão independente do navegador do anfitrião.
+Foi adicionado `src/battle-engine.js`, um primeiro módulo de simulação compatível com Node.js e sem dependência de DOM/Canvas. Ele contém:
+- geração do terreno para os seis mapas;
+- colisão e física básica de movimento, gravidade, salto e dash;
+- projéteis, explosão, dano, destruição de terreno e checagem de vencedor;
+- validação de jogador por identidade da sessão e snapshots versionados.
 
-**Ainda não é o motor autoritativo completo do combate.** Nesta etapa, comandos de input/ação são encaminhados entre clientes; física, colisão, terreno destrutível, habilidades, projéteis e dano continuam no motor atual do navegador. A próxima etapa é migrar essas regras para o processo Node.js e só então trocar o fluxo de batalha atual para que nenhum cliente seja autoridade da partida. Não considere o multiplayer migrado até essa etapa ser concluída e testada com dois clientes.
+Os testes automatizados ficam em `src/battle-engine.test.js`. Execute com:
+
+```bash
+npm test
+```
+
+**Importante:** este é o primeiro bloco extraído, ainda não conectado ao WebSocket de produção. O fluxo atual do jogo continua usando o anfitrião como simulador. Antes de ativar o motor novo, ainda precisamos integrar os dados reais de classes/equipamentos/habilidades, sincronizar o terreno e migrar os comandos dos clientes para o servidor. Não considere a migração autoritativa concluída até essa integração ser testada com dois clientes.
