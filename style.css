@@ -293,6 +293,19 @@ input[type="text"],select{
   background:#0b193b;border:2px solid var(--ink);border-radius:10px;
   color:#fff;padding:7px 10px;font-size:11px;font-weight:700;outline:none;width:100%;
 }
+.queue-opponent-picker{
+  margin:0 0 9px;padding:8px 10px;background:#102754;border:2px solid var(--ink);
+  border-radius:10px;display:grid;gap:6px;
+}
+.queue-opponent-title{font-size:10px;font-weight:900;letter-spacing:.5px;color:#ffd43b}
+.queue-opponent-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.queue-opponent-btn{
+  border:2px solid var(--ink);border-radius:9px;padding:8px 6px;
+  background:#0b193b;color:#d0ebff;font-size:11px;font-weight:900;cursor:pointer;
+}
+.queue-opponent-btn.active{background:var(--gold);color:#1a1a1a}
+.queue-opponent-btn:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(1)}
+#queue-opponent-help{font-size:10px;color:#c5dcff}
 .queue-box{
   display:flex;align-items:center;gap:10px;background:#0b193b;border:2px solid var(--ink);
   padding:7px 11px;border-radius:10px;margin-bottom:9px;font-size:12px;font-weight:800;
