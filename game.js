@@ -3162,6 +3162,10 @@ let onlineLastStateAt = 0;
 let onlineStateSendInFlight = false;
 let onlineStateSendQueued = null;
 let onlineRevision = 0;
+// O visitante mantém somente o pacote mais recente e o aplica no loop de animação.
+// Isso evita alterar personagens/projéteis no meio de um frame e descarta estados atrasados.
+let onlinePendingState = null;
+let onlineLastAppliedRevision = 0;
 function getLocalCombatant() {
   return combatants.find(c => c.id === localCombatantId) || combatants.find(c => c.isHuman) || combatants[0] || null;
 }
@@ -4852,6 +4856,11 @@ function loop(now) {
     }
     renderInventoryPreviewHero();
   } else {
+    if (onlineMatch && !onlineMatch.isHost && onlinePendingState) {
+      const packet = onlinePendingState;
+      onlinePendingState = null;
+      applyOnlineStateNow(packet);
+    }
     if (hitstop > 0) {
       hitstop -= dt;
       drawArena();
@@ -5386,6 +5395,18 @@ function queueOnlineStateBroadcast() {
 function applyOnlineState(packet) {
   if (!onlineMatch || onlineMatch.isHost || !packet?.state ||
       packet.host_id !== onlineMatch.hostId || packet.room_id !== onlineMatch.roomId) return;
+  const revision = Number(packet.revision) || Number(packet.sent_at) || 0;
+  if (revision && revision <= onlineLastAppliedRevision) return;
+  if (!onlinePendingState || revision >= (Number(onlinePendingState.revision) || Number(onlinePendingState.sent_at) || 0)) {
+    onlinePendingState = packet;
+  }
+}
+function applyOnlineStateNow(packet) {
+  if (!onlineMatch || onlineMatch.isHost || !packet?.state ||
+      packet.host_id !== onlineMatch.hostId || packet.room_id !== onlineMatch.roomId) return;
+  const revision = Number(packet.revision) || Number(packet.sent_at) || 0;
+  if (revision && revision <= onlineLastAppliedRevision) return;
+  if (revision) onlineLastAppliedRevision = revision;
   const state = packet.state;
   if (Array.isArray(state.combatants)) {
     state.combatants.forEach(snapshot => {
@@ -5457,6 +5478,8 @@ function startOnlineMatch(config, localUserId) {
   onlineLastRemoteInputAt = Date.now();
   onlineLastStateAt = 0;
   onlineRevision = 0;
+  onlinePendingState = null;
+  onlineLastAppliedRevision = 0;
   startMatch({
     roomName: config.roomName || 'ARENA ONLINE 1v1',
     mode: '1v1', matchType: config.matchType || 'normal',
