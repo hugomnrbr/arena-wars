@@ -59,6 +59,12 @@
           serverPlayers.delete(message.payload?.userId);
         } else if (message.type === "state") {
           emit("state", message.payload);
+        } else if (message.type === "authoritative_started") {
+          emit("authoritativeStarted", message.payload);
+        } else if (message.type === "authoritative_state") {
+          emit("authoritativeState", message.payload);
+        } else if (message.type === "authoritative_result") {
+          emit("authoritativeResult", message.payload);
         } else if (message.type === "player_input") {
           const packet = message.payload || {};
           emit("input", { room_id: room.id, user_id: packet.userId, payload: packet.payload || {} });
