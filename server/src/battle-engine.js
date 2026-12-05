@@ -89,12 +89,14 @@ function applyInput(battle,userId,input,now=Date.now()) {
   if(!p||battle.gameOver)return false;
   const d=input&&typeof input==="object"?input:{};
   const prev=battle.inputs.get(userId)||{};
+  const skillSlot = Number.isInteger(d.skillSlot)&&d.skillSlot>=0&&d.skillSlot<5?d.skillSlot:null;
   battle.inputs.set(userId,{
     move:clamp(Number(d.move)||0,-1,1),
     aimAngle:Number.isFinite(d.aimAngle)?clamp(d.aimAngle,-Math.PI,Math.PI):prev.aimAngle??p.aimAngle,
     power:clamp(Number(d.power)||72,20,100),
-    jump:!!d.jump,dash:!!d.dash,fire:!!d.fire,
-    skillSlot:Number.isInteger(d.skillSlot)&&d.skillSlot>=0&&d.skillSlot<5?d.skillSlot:null,
+    jump:!!d.jump,jumpPressed:!!d.jump&&!prev.jump,
+    dash:!!d.dash,dashPressed:!!d.dash&&!prev.dash,fire:!!d.fire,
+    skillSlot,skillPressed:skillSlot!==null&&skillSlot!==prev.skillSlot,
     receivedAt:now
   });
   return true;
@@ -106,7 +108,7 @@ function movePlayer(b,p,input,dt) {
   p.invuln=Math.max(0,p.invuln-dt*1000);p.dashCooldown=Math.max(0,p.dashCooldown-dt*1000);
   p.shieldTimer=Math.max(0,p.shieldTimer-dt);
   for(const sk of p.activeBar)sk.cdRemaining=Math.max(0,(sk.cdRemaining||0)-dt*1000);
-  if(input){p.aimAngle=input.aimAngle;p.aimPower=input.power;if(input.jump)jump(p);if(input.dash)dash(p,input.move);if(input.skillSlot!==null)useSkill(p,input.skillSlot,b);}
+  if(input){p.aimAngle=input.aimAngle;p.aimPower=input.power;if(input.jumpPressed)jump(p);if(input.dashPressed)dash(p,input.move);if(input.skillPressed&&input.skillSlot!==null)useSkill(p,input.skillSlot,b);}
   if(p.dashTime>0)p.dashTime=Math.max(0,p.dashTime-dt*1000);
   else if(input?.move){p.vx+=(input.move*p.stats.actualPxSpeed-p.vx)*Math.min(1,dt*15);p.facing=Math.sign(input.move);}
   else p.vx*=Math.pow(.001,dt);
@@ -163,7 +165,11 @@ function explode(b,shot,directId) {
 function stepBattle(b,dt=1/30,now=Date.now()) {
   if(b.gameOver)return snapshot(b);
   dt=clamp(dt,0,1/20);
-  for(const p of b.combatants){const input=b.inputs.get(p.userId);movePlayer(b,p,input,dt);fire(b,p,input,now);}
+  for(const p of b.combatants){
+    const latest=b.inputs.get(p.userId);
+    const input=latest&&now-latest.receivedAt<=500?latest:(latest?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:null);
+    movePlayer(b,p,input,dt);fire(b,p,input,now);
+  }
   for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i];s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
     let hit=isSolid(b.terrain,s.x,s.y)||s.x<0||s.x>=WORLD_W||s.y>=WORLD_H,direct=null;
     for(const p of b.combatants)if(p.hp>0&&p.team!==s.ownerTeam&&Math.abs(s.x-p.x)<p.w*.5+8&&Math.abs(s.y-p.y)<p.h*.5+8){hit=true;direct=p.id;}
