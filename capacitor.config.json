@@ -1,0 +1,8 @@
+{
+  "appId": "com.arenawars.game",
+  "appName": "Arena Wars",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
