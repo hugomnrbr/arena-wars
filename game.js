@@ -2895,10 +2895,33 @@ if ($('input-admin-import')) {
 }
 
 // Eventos de UI do Lobby
+let selectedQueueOpponent = 'players';
+
+function updateQueueOpponentUI() {
+  const ranked = $('queue-match-type')?.value === 'ranked';
+  if (ranked) selectedQueueOpponent = 'players';
+  document.querySelectorAll('[data-queue-opponent]').forEach(btn => {
+    const isBots = btn.dataset.queueOpponent === 'bots';
+    btn.classList.toggle('active', btn.dataset.queueOpponent === selectedQueueOpponent);
+    btn.disabled = ranked && isBots;
+    btn.title = ranked && isBots ? 'Partidas Ranked são exclusivas contra jogadores reais.' : '';
+  });
+  const help = $('queue-opponent-help');
+  if (help) {
+    help.textContent = ranked
+      ? '🏆 Ranked: somente jogadores reais. Bots desativados em todos os formatos.'
+      : selectedQueueOpponent === 'bots'
+        ? 'Partida contra bots começa imediatamente, sem fila.'
+        : 'Busca jogadores reais. No momento, o matchmaking automático está disponível no 1x1.';
+  }
+}
+
 function updateFindMatchButtonLabel() {
   const mType = ($('queue-match-type') && $('queue-match-type').value === 'ranked') ? 'RANKED' : 'NORMAL';
   const bMode = ($('queue-balance-mode') && $('queue-balance-mode').value === 'balanced') ? 'EQUILIBRADO' : 'ATRIBUTOS';
-  $('btn-find-match').textContent = `⚔️ JOGAR (${selectedQueueMode} · ${mType} · ${bMode})`;
+  const opponent = mType === 'RANKED' || selectedQueueOpponent === 'players' ? 'JOGADORES' : 'BOTS';
+  $('btn-find-match').textContent = `⚔️ JOGAR ${selectedQueueMode} · ${mType} · ${opponent} · ${bMode}`;
+  updateQueueOpponentUI();
 }
 
 document.querySelectorAll('.mode-pill-btn').forEach(btn => {
@@ -2913,6 +2936,15 @@ document.querySelectorAll('.mode-pill-btn').forEach(btn => {
 
 if ($('queue-match-type')) $('queue-match-type').onchange = updateFindMatchButtonLabel;
 if ($('queue-balance-mode')) $('queue-balance-mode').onchange = updateFindMatchButtonLabel;
+document.querySelectorAll('[data-queue-opponent]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if ($('queue-match-type')?.value === 'ranked' && btn.dataset.queueOpponent === 'bots') return;
+    selectedQueueOpponent = btn.dataset.queueOpponent === 'bots' ? 'bots' : 'players';
+    sfx.play('click');
+    updateFindMatchButtonLabel();
+  });
+});
+updateFindMatchButtonLabel();
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.onclick = () => {
@@ -2968,93 +3000,94 @@ function triggerMatchmaking() {
   if (queueInterval) return;
   sfx.play('click');
   requestLandscapeFullscreen();
-  queueSeconds = 0;
-  $('queue-mode-label').textContent = selectedQueueMode;
-  $('queue-status').classList.remove('hidden');
-  $('btn-find-match').disabled = true;
-  $('queue-timer').textContent = '0s';
 
   const mapPick = $('queue-map-select').value;
   const mapKeys = Object.keys(MAPS_INFO);
   const chosenMap = mapPick === 'random' ? mapKeys[Math.floor(Math.random() * mapKeys.length)] : mapPick;
   const matchType = ($('queue-match-type') && $('queue-match-type').value) || 'normal';
   const balanceMode = ($('queue-balance-mode') && $('queue-balance-mode').value) || 'standard';
+  const wantsPlayers = matchType === 'ranked' || selectedQueueOpponent === 'players';
   const tagStr = `${matchType === 'ranked' ? 'RANKED' : 'NORMAL'}${balanceMode === 'balanced' ? ' · EQUILIBRADO' : ''}`;
-  let finished = false;
-  let botFallbackTimer = null;
 
+  // Ranked nunca inicia contra bots, independentemente da seleção anterior.
+  if (matchType === 'ranked' && !wantsPlayers) {
+    showToast('🏆 Ranked é exclusiva contra jogadores reais.');
+    return;
+  }
+
+  if (!wantsPlayers) {
+    $('queue-status').classList.add('hidden');
+    $('btn-find-match').disabled = false;
+    const enemyName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+    startMatch({
+      roomName: `PARTIDA ${selectedQueueMode.toUpperCase()} [${tagStr} · BOTS]`,
+      mode: selectedQueueMode,
+      matchType: 'normal',
+      balanceMode,
+      mapType: chosenMap,
+      difficulty: 'normal',
+      mainEnemyName: enemyName
+    });
+    return;
+  }
+
+  // O matchmaking real ainda está disponível somente no 1x1.
+  // Nos outros formatos, não substituímos jogadores reais por bots silenciosamente.
+  if (selectedQueueMode !== '1v1') {
+    showToast(matchType === 'ranked'
+      ? '🏆 Ranked ' + selectedQueueMode + ' exige jogadores reais. O matchmaking desse formato ainda está em desenvolvimento.'
+      : '🌐 A busca por jogadores reais está disponível atualmente no 1x1. Escolha Bots para jogar neste formato.');
+    return;
+  }
+  if (!window.arenaOnlineRooms?.quickMatch) {
+    showToast('Não foi possível carregar o matchmaking online. Atualize a página e tente novamente.');
+    return;
+  }
+
+  queueSeconds = 0;
+  $('queue-mode-label').textContent = '1x1 · PROCURANDO JOGADOR REAL';
+  $('queue-status').classList.remove('hidden');
+  $('btn-find-match').disabled = true;
+  $('queue-timer').textContent = '0s';
+
+  let finished = false;
   queueInterval = setInterval(() => {
     queueSeconds++;
     $('queue-timer').textContent = `${queueSeconds}s`;
   }, 1000);
 
-  const startBotMatch = () => {
-    if (finished) return;
-    finished = true;
-    window.arenaOnlineRooms?.cancelQuickMatch?.();
+  const finishQueue = () => {
     clearInterval(queueInterval);
     queueInterval = null;
-    if (botFallbackTimer) clearTimeout(botFallbackTimer);
-    botFallbackTimer = null;
-    $('queue-status').classList.add('hidden');
-    $('btn-find-match').disabled = false;
-    const enemyName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
-    startMatch({
-      roomName: `PARTIDA ${selectedQueueMode.toUpperCase()} [${tagStr}]`,
-      mode: selectedQueueMode,
-      matchType,
-      balanceMode,
-      mapType: chosenMap,
-      difficulty: matchType === 'ranked' ? 'hard' : 'normal',
-      mainEnemyName: enemyName
-    });
-  };
-
-  const startRealMatch = () => {
-    if (finished) return;
-    finished = true;
-    clearInterval(queueInterval);
-    queueInterval = null;
-    if (botFallbackTimer) clearTimeout(botFallbackTimer);
-    botFallbackTimer = null;
     $('queue-status').classList.add('hidden');
     $('btn-find-match').disabled = false;
   };
-
-  // Dá tempo para a fila online 1v1 terminar antes de iniciar o bot.
-  // A resposta antecipada de qualquer tentativa online não inicia o bot.
-  botFallbackTimer = setTimeout(() => {
-    if (!finished) startBotMatch();
-  }, 40000);
-
-  if (selectedQueueMode === '1v1' && window.arenaOnlineRooms?.quickMatch) {
-    $('queue-mode-label').textContent = '1v1 · PROCURANDO JOGADOR REAL';
-    window.arenaOnlineRooms.quickMatch({
-      mode: '1v1', matchType, balanceMode, mapType: chosenMap,
-      onTick: seconds => { if (!finished) $('queue-timer').textContent = `${seconds}s / 30s`; }
-    }).then(found => {
-      if (finished) return;
-      // Só encerra a fila se o motor confirmar que a partida online realmente começou.
-      if (found && window.arenaGame?.isOnline?.()) startRealMatch();
-    }).catch(error => {
-      console.warn('[Arena Wars] Matchmaking online:', error);
-      if (!finished) $('queue-mode-label').textContent = 'PROCURANDO JOGADOR REAL · BOT APÓS 40s';
-    });
-  } else {
-    $('queue-mode-label').textContent = 'PROCURANDO JOGADOR REAL · 10s';
-  }
 
   window.__arenaCancelQueue = () => {
     if (finished) return;
     finished = true;
-    clearInterval(queueInterval);
-    queueInterval = null;
-    if (botFallbackTimer) clearTimeout(botFallbackTimer);
-    botFallbackTimer = null;
     window.arenaOnlineRooms?.cancelQuickMatch?.();
-    $('queue-status').classList.add('hidden');
-    $('btn-find-match').disabled = false;
+    finishQueue();
   };
+
+  window.arenaOnlineRooms.quickMatch({
+    mode: '1v1', matchType, balanceMode, mapType: chosenMap,
+    onTick: seconds => { if (!finished) $('queue-timer').textContent = `${seconds}s`; }
+  }).then(found => {
+    if (finished) return;
+    finished = true;
+    finishQueue();
+    if (found && window.arenaGame?.isOnline?.()) return;
+    showToast(matchType === 'ranked'
+      ? 'Nenhum jogador encontrado agora. Tente novamente mais tarde; Ranked não usa bots.'
+      : 'Nenhum jogador encontrado. Você pode selecionar Jogar contra bots para começar imediatamente.');
+  }).catch(error => {
+    if (finished) return;
+    finished = true;
+    finishQueue();
+    console.warn('[Arena Wars] Matchmaking online:', error);
+    showToast('Falha ao procurar jogadores: ' + error.message);
+  });
 }
 $('btn-find-match').onclick = triggerMatchmaking;
 $('btn-cancel-queue').onclick = () => {
