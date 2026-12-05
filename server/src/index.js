@@ -4,6 +4,7 @@ const http = require("node:http");
 const { URL } = require("node:url");
 const { createClient } = require("@supabase/supabase-js");
 const { WebSocketServer, WebSocket } = require("ws");
+const { makeBattle, applyInput, stepBattle } = require("./battle-engine");
 
 const PORT = Number(process.env.PORT || 3001);
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -68,6 +69,7 @@ function getRoom(roomId, roomInfo) {
       matchType: roomInfo.match_type,
       mapType: roomInfo.map_type,
       peers: new Map(),
+      battle: null,
       createdAt: Date.now(),
       lastActivityAt: Date.now()
     };
@@ -136,7 +138,7 @@ server.on("upgrade", async (req, socket, head) => {
 
       room.peers.set(user.id, ws);
       room.lastActivityAt = Date.now();
-      clients.set(ws, { userId: user.id, roomId });
+      clients.set(ws, { userId: user.id, roomId, accessToken });
       ws.isAlive = true;
 
       send(ws, "connected", {
@@ -164,6 +166,54 @@ server.on("upgrade", async (req, socket, head) => {
         // Estados oficiais só podem ser publicados pelo anfitrião autenticado.
         // A transmissão passa pelo WebSocket dedicado, evitando o caminho extra
         // do Supabase Realtime para cada snapshot da partida.
+        if (message.type === "input") {
+          const payload = message.payload && typeof message.payload === "object" ? message.payload : {};
+          if (activeRoom.battle && !applyInput(activeRoom.battle, identity.userId, payload)) {
+            return send(ws, "error", { message: "Jogador não pertence à batalha ativa." });
+          }
+          broadcast(activeRoom, "player_input", { userId: identity.userId, payload, receivedAt: Date.now() }, ws);
+          return;
+        }
+
+        if (message.type === "action") {
+          const payload = message.payload && typeof message.payload === "object" ? message.payload : {};
+          if (payload.type === "start") {
+            if (identity.userId !== activeRoom.hostId) return send(ws, "error", { message: "Somente o anfitrião pode iniciar a batalha." });
+            if (activeRoom.battle) return send(ws, "error", { message: "Esta sala já possui uma batalha ativa." });
+            const config = payload.config && typeof payload.config === "object" ? payload.config : {};
+            const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+              global: { headers: { Authorization: "Bearer " + identity.accessToken } },
+              auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+            });
+            userClient.from("room_players").select("user_id,class_id").eq("room_id", activeRoom.id)
+              .then(({ data, error }) => {
+                if (error) throw error;
+                const members = (data || []).filter(m => m.user_id);
+                const ids = new Set(members.map(m => m.user_id));
+                const requested = Array.isArray(config.players) ? config.players : [];
+                if (members.length !== 2 || requested.length !== 2 || !ids.has(activeRoom.hostId) ||
+                    requested.some(p => !ids.has(p.userId)) || new Set(requested.map(p => p.userId)).size !== 2) {
+                  throw new Error("A lista de jogadores não corresponde aos dois membros da sala.");
+                }
+                const ordered = [requested.find(p => p.userId === activeRoom.hostId), requested.find(p => p.userId !== activeRoom.hostId)];
+                const battlePlayers = ordered.map((p, i) => ({
+                  id: i === 0 ? "human_p1" : "enemy_0", userId: p.userId,
+                  name: String(p.name || "Jogador").slice(0, 32), stats: {}, activeBar: []
+                }));
+                activeRoom.battle = makeBattle({ roomId: activeRoom.id, mapType: activeRoom.mapType || "classic", players: battlePlayers });
+                broadcast(activeRoom, "authoritative_started", { roomId: activeRoom.id, hostId: activeRoom.hostId, players: battlePlayers.map(p => ({ userId: p.userId, id: p.id })) });
+              })
+              .catch(error => {
+                console.warn("[Arena Server] Não foi possível iniciar motor autoritativo:", error.message);
+                send(ws, "error", { message: error.message || "Falha ao preparar batalha no servidor." });
+              });
+            return;
+          }
+          broadcast(activeRoom, "player_action", { userId: identity.userId, payload, receivedAt: Date.now() }, ws);
+          return;
+        }
+
+        // Compatibilidade temporária com snapshots antigos até a troca do cliente.
         if (message.type === "state") {
           if (identity.userId !== activeRoom.hostId) {
             return send(ws, "error", { message: "Somente o anfitrião pode enviar o estado da partida." });
@@ -174,18 +224,6 @@ server.on("upgrade", async (req, socket, head) => {
             room_id: activeRoom.id,
             host_id: activeRoom.hostId,
             sent_at: Date.now()
-          }, ws);
-          return;
-        }
-
-        // O servidor valida a identidade e encaminha comandos identificados.
-        // A simulação de física ainda será migrada numa etapa própria.
-        if (message.type === "input" || message.type === "action") {
-          const payload = message.payload && typeof message.payload === "object" ? message.payload : {};
-          broadcast(activeRoom, "player_" + message.type, {
-            userId: identity.userId,
-            payload,
-            receivedAt: Date.now()
           }, ws);
           return;
         }
@@ -201,6 +239,17 @@ server.on("upgrade", async (req, socket, head) => {
     socket.destroy();
   }
 });
+
+const TICK_MS = 1000 / 30;
+const simulationLoop = setInterval(() => {
+  const now = Date.now();
+  for (const activeRoom of rooms.values()) {
+    if (!activeRoom.battle || activeRoom.battle.gameOver) continue;
+    const state = stepBattle(activeRoom.battle, TICK_MS / 1000, now);
+    broadcast(activeRoom, "authoritative_state", state);
+    if (state.gameOver) broadcast(activeRoom, "authoritative_result", { winner: state.winner, roomId: activeRoom.id, revision: state.revision });
+  }
+}, TICK_MS);
 
 const heartbeat = setInterval(() => {
   for (const ws of wss.clients) {
@@ -219,6 +268,7 @@ server.listen(PORT, "0.0.0.0", () => {
 
 function shutdown() {
   clearInterval(heartbeat);
+  clearInterval(simulationLoop);
   for (const ws of wss.clients) ws.close(1001, "Servidor reiniciando.");
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(1), 5000).unref();
