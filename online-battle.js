@@ -44,7 +44,7 @@
       url.searchParams.set("roomId", room.id);
       url.searchParams.set("token", accessToken);
       socket = new WebSocket(url.toString());
-      const timeout = setTimeout(() => reject(new Error("Tempo esgotado ao conectar ao servidor dedicado.")), 12000);
+      const timeout = setTimeout(() => reject(new Error("Tempo esgotado ao conectar ao servidor dedicado. O Render pode estar iniciando após período sem uso.")), 65000);
       socket.addEventListener("open", () => { clearTimeout(timeout); resolve(); }, { once: true });
       socket.addEventListener("error", () => { clearTimeout(timeout); reject(new Error("Não foi possível conectar ao servidor dedicado.")); }, { once: true });
       socket.addEventListener("message", event => {
