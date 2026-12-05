@@ -8,7 +8,16 @@
   }
 
   let channel = null;
+  let socket = null;
   let room = null;
+  const GAME_SERVER_URL = "wss://arena-wars-game-server.onrender.com/ws";
+
+  function sendServerMessage(type, payload = {}) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      throw new Error("Servidor dedicado desconectado. Aguarde a reconexão.");
+    }
+    socket.send(JSON.stringify({ type, payload }));
+  }
   let handlers = {};
   let lastEventId = 0;
 
@@ -23,6 +32,35 @@
     room = roomData;
     handlers = callbacks;
     lastEventId = 0;
+
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) throw new Error("Sessão Supabase ausente. Entre novamente na sua conta.");
+
+    await new Promise((resolve, reject) => {
+      const url = new URL(GAME_SERVER_URL);
+      url.searchParams.set("roomId", room.id);
+      url.searchParams.set("token", accessToken);
+      socket = new WebSocket(url.toString());
+      const timeout = setTimeout(() => reject(new Error("Tempo esgotado ao conectar ao servidor dedicado.")), 12000);
+      socket.addEventListener("open", () => { clearTimeout(timeout); resolve(); }, { once: true });
+      socket.addEventListener("error", () => { clearTimeout(timeout); reject(new Error("Não foi possível conectar ao servidor dedicado.")); }, { once: true });
+      socket.addEventListener("message", event => {
+        let message;
+        try { message = JSON.parse(event.data); } catch { return; }
+        if (message.type === "player_input") {
+          const packet = message.payload || {};
+          emit("input", { room_id: room.id, user_id: packet.userId, payload: packet.payload || {} });
+        } else if (message.type === "player_action") {
+          const packet = message.payload || {};
+          emit("event", { ...(packet.payload || {}), room_id: room.id, user_id: packet.userId });
+        } else if (message.type === "error") {
+          console.warn("[Arena Wars] Servidor dedicado:", message.payload?.message || "erro");
+        }
+      });
+      socket.addEventListener("close", () => emit("status", "SERVER_DISCONNECTED"));
+    });
 
     channel = client.channel("arena-battle-" + room.id, { config: { broadcast: { self: false }, presence: { key: window.arenaOnlineUser?.id || "guest" } } })
       .on("broadcast", { event: "state" }, message => {
@@ -65,16 +103,14 @@
     const user = window.arenaOnlineUser;
     if (!user) throw new Error("Entre na sua conta para enviar comandos.");
     const packet = { room_id: room.id, user_id: user.id, payload, sent_at: Date.now() };
-    const result = await channel.send({ type: "broadcast", event: "input", payload: packet });
-    if (result !== "ok") throw new Error("Não foi possível enviar os controles: " + result);
+    sendServerMessage("input", payload);
     return packet;
   }
 
   async function broadcastAction(action = {}) {
     if (!room || !channel) throw new Error("Sincronização não conectada a uma sala.");
     const packet = { room_id: room.id, user_id: window.arenaOnlineUser?.id || null, ...action, sent_at: Date.now() };
-    const result = await channel.send({ type: "broadcast", event: "action", payload: packet });
-    if (result !== "ok") throw new Error("Não foi possível transmitir a ação online.");
+    sendServerMessage("action", packet);
     return packet;
   }
 
@@ -112,6 +148,10 @@
 
   async function disconnect() {
     if (channel) await client.removeChannel(channel);
+    if (socket) {
+      try { socket.close(1000, "Saindo da batalha"); } catch {}
+    }
+    socket = null;
     channel = null;
     room = null;
     handlers = {};
