@@ -36,8 +36,11 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Preparar Android SDK já instalado no runner
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          sdkmanager --version
+          yes | sdkmanager --licenses
 
       - name: Instalar dependências
         run: npm install
