@@ -2895,7 +2895,7 @@ if ($('input-admin-import')) {
 }
 
 // Eventos de UI do Lobby
-let selectedQueueOpponent = 'players';
+let selectedQueueOpponent = 'bots';
 
 function updateQueueOpponentUI() {
   const ranked = $('queue-match-type')?.value === 'ranked';
