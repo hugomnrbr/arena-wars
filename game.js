@@ -4905,7 +4905,7 @@ function loop(now) {
         updateProjectiles(dt);
         updateEffects(dt);
         updateCamera(dt);
-        if (onlineMatch?.isHost && now - onlineLastStateAt >= 100) {
+        if (onlineMatch?.isHost && now - onlineLastStateAt >= 50) {
           onlineLastStateAt = now;
           queueOnlineStateBroadcast();
         }
