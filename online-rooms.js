@@ -99,23 +99,29 @@
     // A busca automática consulta as salas diretamente no banco, sem depender
     // da lista visual do lobby. Só considera filas 1v1 compatíveis e vagas.
     const findOpenRoom = async () => {
-      const { data, error } = await client.from("game_rooms")
-        .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
-        .eq("status", "waiting")
-        .eq("mode", mode)
-        .eq("match_type", matchType)
-        .eq("name", "Matchmaking 1v1")
-        .neq("host_id", user.id)
-        .order("created_at", { ascending: true })
-        .limit(20);
-      if (error) throw error;
-      for (const room of data || []) {
-        const { count, error: countError } = await client.from("room_players")
-          .select("user_id", { count: "exact", head: true })
-          .eq("room_id", room.id);
-        if (countError) throw countError;
-        if ((count || 0) < Number(room.max_players || 2)) return room;
+      // Use the public discovery RPC first. Direct SELECT can be hidden by
+      // Supabase RLS and make two valid players appear to have no rooms.
+      const discovery = await client.rpc("list_arena_rooms");
+      let rooms = discovery.data;
+      if (discovery.error) {
+        console.warn("[Arena Wars] list_arena_rooms falhou; tentando consulta direta:", discovery.error);
+        const direct = await client.from("game_rooms")
+          .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
+          .eq("status", "waiting")
+          .order("created_at", { ascending: true })
+          .limit(50);
+        if (direct.error) throw direct.error;
+        rooms = direct.data || [];
       }
+      const candidates = (rooms || []).filter(room =>
+        room.status === "waiting" &&
+        room.mode === mode &&
+        room.match_type === matchType &&
+        room.name === "Matchmaking 1v1" &&
+        room.host_id !== user.id &&
+        Number(room.player_count ?? 0) < Number(room.max_players || 2)
+      );
+      if (candidates.length) return candidates[0];
       return null;
     };
 
