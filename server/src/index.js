@@ -161,9 +161,25 @@ server.on("upgrade", async (req, socket, head) => {
         activeRoom.lastActivityAt = Date.now();
         if (message.type === "ping") return send(ws, "pong", { clientTime: message.clientTime || null });
 
+        // Estados oficiais só podem ser publicados pelo anfitrião autenticado.
+        // A transmissão passa pelo WebSocket dedicado, evitando o caminho extra
+        // do Supabase Realtime para cada snapshot da partida.
+        if (message.type === "state") {
+          if (identity.userId !== activeRoom.hostId) {
+            return send(ws, "error", { message: "Somente o anfitrião pode enviar o estado da partida." });
+          }
+          const statePacket = message.payload && typeof message.payload === "object" ? message.payload : {};
+          broadcast(activeRoom, "state", {
+            ...statePacket,
+            room_id: activeRoom.id,
+            host_id: activeRoom.hostId,
+            sent_at: Date.now()
+          }, ws);
+          return;
+        }
+
         // O servidor valida a identidade e encaminha comandos identificados.
-        // A simulação autoritativa será executada aqui na próxima etapa da migração
-        // do motor de combate (física, terreno, habilidades e projéteis).
+        // A simulação de física ainda será migrada numa etapa própria.
         if (message.type === "input" || message.type === "action") {
           const payload = message.payload && typeof message.payload === "object" ? message.payload : {};
           broadcast(activeRoom, "player_" + message.type, {
