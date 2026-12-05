@@ -40,10 +40,15 @@ async function authenticate(token) {
   return data.user;
 }
 
-async function authorizeRoom(roomId, userId) {
+async function authorizeRoom(roomId, userId, accessToken) {
+  // Usa o JWT do próprio jogador para respeitar as políticas RLS do Supabase.
+  const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
   const [{ data: room, error: roomError }, { data: member, error: memberError }] = await Promise.all([
-    supabase.from("game_rooms").select("id,host_id,status,mode,match_type,map_type").eq("id", roomId).maybeSingle(),
-    supabase.from("room_players").select("room_id,user_id").eq("room_id", roomId).eq("user_id", userId).maybeSingle()
+    userClient.from("game_rooms").select("id,host_id,status,mode,match_type,map_type").eq("id", roomId).maybeSingle(),
+    userClient.from("room_players").select("room_id,user_id").eq("room_id", roomId).eq("user_id", userId).maybeSingle()
   ]);
   if (roomError) throw roomError;
   if (memberError) throw memberError;
@@ -116,10 +121,11 @@ server.on("upgrade", async (req, socket, head) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     if (url.pathname !== "/ws") throw new Error("Rota WebSocket inválida.");
-    const user = await authenticate(url.searchParams.get("token"));
+    const accessToken = url.searchParams.get("token");
+    const user = await authenticate(accessToken);
     const roomId = url.searchParams.get("roomId");
     if (!roomId) throw new Error("roomId obrigatório.");
-    const roomInfo = await authorizeRoom(roomId, user.id);
+    const roomInfo = await authorizeRoom(roomId, user.id, accessToken);
 
     wss.handleUpgrade(req, socket, head, ws => {
       const room = getRoom(roomId, roomInfo);
