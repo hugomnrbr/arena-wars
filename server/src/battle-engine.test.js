@@ -7,3 +7,27 @@ test("somente jogador da sala recebe controle válido",()=>{const b=makeBattle({
 test("tick aplica movimento e atualiza revisão",()=>{const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1",stats:{actualPxSpeed:240}},{id:"b",userId:"u2"}]});applyInput(b,"u1",{move:1});const before=b.combatants[0].x;const state=stepBattle(b,1/30,Date.now()+2000);assert.ok(b.combatants[0].x>before);assert.equal(state.revision,1);});
 test("explosão destrói terreno destrutível, preserva aço e aplica dano",()=>{const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1",stats:{atk:80,blastRadius:60}},{id:"b",userId:"u2"}]});const x=180,y=GROUND_Y();const idx=Math.floor(y)*WORLD_W+Math.floor(x);b.terrain[idx]=1;carveCrater(b.terrain,x,y,25);assert.equal(b.terrain[idx],0);b.combatants[1].x=x+15;b.combatants[1].y=y;b.projectiles.push({x,y,vx:0,vy:0,ownerId:"a",ownerTeam:0,life:0,damage:80,radius:60,isCrit:false,windResist:1});stepBattle(b,1/30);assert.ok(b.combatants[1].hp<100);});
 function GROUND_Y(){return 655;}
+
+test("pulo, dash e habilidade são acionados uma vez por pressionamento",()=>{
+ const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1",activeBar:[{id:"s",kind:"shield",maxCdMs:5000}]},{id:"b",userId:"u2"}]});
+ applyInput(b,"u1",{jump:true,dash:true,skillSlot:0},1000);
+ const first=b.inputs.get("u1");
+ assert.equal(first.jumpPressed,true);
+ assert.equal(first.dashPressed,true);
+ assert.equal(first.skillPressed,true);
+ applyInput(b,"u1",{jump:true,dash:true,skillSlot:0},1016);
+ const held=b.inputs.get("u1");
+ assert.equal(held.jumpPressed,false);
+ assert.equal(held.dashPressed,false);
+ assert.equal(held.skillPressed,false);
+ applyInput(b,"u1",{jump:false,dash:false,skillSlot:null},1032);
+ applyInput(b,"u1",{jump:true,dash:true,skillSlot:0},1048);
+ assert.equal(b.inputs.get("u1").jumpPressed,true);
+});
+test("comando antigo não mantém personagem andando ou atirando",()=>{
+ const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});
+ applyInput(b,"u1",{move:1,fire:true},1000);
+ stepBattle(b,1/30,1600);
+ assert.equal(b.inputs.get("u1").move,1);
+ assert.equal(b.projectiles.length,0);
+});
