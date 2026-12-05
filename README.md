@@ -22,3 +22,12 @@ O esquema SQL desta fase prepara autenticação, perfil persistente e salas. A l
 
 ## Segurança
 Todas as tabelas expostas usam Row Level Security. Leia e revise as políticas antes de adicionar permissões novas.
+
+
+## Servidor dedicado (migração em andamento)
+
+Foi adicionada a primeira infraestrutura Node.js em `server/`, com WebSocket, autenticação por JWT do Supabase, validação de participação em salas, presença e reconexão. O serviço pode ser publicado pelo Blueprint `render.yaml`.
+
+Consulte `server/README.md` para configurar e publicar.
+
+**Atenção:** a migração do motor de combate ainda não foi concluída. Nesta etapa, o serviço independente gerencia conexões e sessões, mas a simulação de combate ainda está no navegador. Física, terreno destrutível, habilidades, projéteis e dano precisam ser migrados para o servidor antes de remover a autoridade do anfitrião. O fluxo antigo permanece ativo até essa migração ser concluída e testada.
