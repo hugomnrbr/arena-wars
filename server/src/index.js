@@ -43,20 +43,19 @@ async function authenticate(token) {
 }
 
 async function authorizeRoom(roomId, userId, accessToken) {
-  // Usa o JWT do próprio jogador para respeitar as políticas RLS do Supabase.
+  // Matchmaking usa sessões privadas, fora das tabelas de salas públicas.
   const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     realtime: { transport: WebSocket },
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
-  const [{ data: room, error: roomError }, { data: member, error: memberError }] = await Promise.all([
-    userClient.from("game_rooms").select("id,host_id,status,mode,match_type,map_type").eq("id", roomId).maybeSingle(),
-    userClient.from("room_players").select("room_id,user_id").eq("room_id", roomId).eq("user_id", userId).maybeSingle()
-  ]);
-  if (roomError) throw roomError;
-  if (memberError) throw memberError;
-  if (!room || !member) throw new Error("Você não participa desta sala.");
-  return room;
+  const { data, error } = await userClient.rpc("get_arena_match_session", { p_session_id: roomId });
+  if (error) throw error;
+  if (!data || !Array.isArray(data.players) || data.players.length !== 2 ||
+      !data.players.some(player => player.userId === userId)) {
+    throw new Error("Você não participa desta sessão privada.");
+  }
+  return data;
 }
 
 function getRoom(roomId, roomInfo) {
@@ -65,9 +64,12 @@ function getRoom(roomId, roomInfo) {
     room = {
       id: roomId,
       hostId: roomInfo.host_id,
-      mode: roomInfo.mode,
-      matchType: roomInfo.match_type,
-      mapType: roomInfo.map_type,
+      mode: roomInfo.mode || "1v1",
+      matchType: roomInfo.match_type || "normal",
+      balanceMode: roomInfo.balance_mode || "standard",
+      mapType: roomInfo.map_type || "classic",
+      name: roomInfo.name || "Arena 1v1",
+      players: Array.isArray(roomInfo.players) ? roomInfo.players : [],
       peers: new Map(),
       battle: null,
       playerSetups: new Map(),
@@ -150,6 +152,35 @@ server.on("upgrade", async (req, socket, head) => {
         players: [...room.peers.keys()]
       });
       broadcast(room, "player_connected", { userId: user.id, players: [...room.peers.keys()] }, ws);
+
+      // O servidor cria e inicia a sessão assim que os dois participantes entram.
+      if (room.peers.size === 2 && !room.battle) {
+        const ordered = room.players;
+        const battlePlayers = ordered.map((player, index) => ({
+          id: index === 0 ? "human_p1" : "enemy_0",
+          userId: player.userId,
+          name: String(player.name || (index === 0 ? "Jogador 1" : "Jogador 2")).slice(0, 32),
+          stats: {}, activeBar: []
+        }));
+        const config = {
+          roomId: room.id, hostId: room.hostId, roomName: room.name,
+          mode: "1v1", matchType: room.matchType,
+          balanceMode: room.balanceMode, mapType: room.mapType,
+          players: ordered
+        };
+        room.battle = makeBattle({ roomId: room.id, mapType: room.mapType, players: battlePlayers });
+        for (const [playerId, setup] of room.playerSetups) configurePlayer(room.battle, playerId, setup);
+        broadcast(room, "player_action", {
+          userId: room.hostId,
+          payload: { type: "start", room_id: room.id, config },
+          receivedAt: Date.now()
+        });
+        broadcast(room, "authoritative_started", {
+          roomId: room.id, hostId: room.hostId,
+          players: battlePlayers.map(player => ({ userId: player.userId, id: player.id }))
+        });
+        console.log(`[Arena Server] Sessão privada ${room.id} iniciada com dois jogadores.`);
+      }
 
       ws.on("pong", () => { ws.isAlive = true; });
       ws.on("message", raw => {
