@@ -4,7 +4,7 @@ const http = require("node:http");
 const { URL } = require("node:url");
 const { createClient } = require("@supabase/supabase-js");
 const { WebSocketServer, WebSocket } = require("ws");
-const { makeBattle, applyInput, stepBattle } = require("./battle-engine");
+const { makeBattle, configurePlayer, applyInput, stepBattle } = require("./battle-engine");
 
 const PORT = Number(process.env.PORT || 3001);
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -70,6 +70,7 @@ function getRoom(roomId, roomInfo) {
       mapType: roomInfo.map_type,
       peers: new Map(),
       battle: null,
+      playerSetups: new Map(),
       createdAt: Date.now(),
       lastActivityAt: Date.now()
     };
@@ -177,6 +178,12 @@ server.on("upgrade", async (req, socket, head) => {
 
         if (message.type === "action") {
           const payload = message.payload && typeof message.payload === "object" ? message.payload : {};
+          if (payload.type === "player_setup") {
+            const setup = { activeBar: Array.isArray(payload.activeBar) ? payload.activeBar : [] };
+            activeRoom.playerSetups.set(identity.userId, setup);
+            if (activeRoom.battle) configurePlayer(activeRoom.battle, identity.userId, setup);
+            return;
+          }
           if (payload.type === "start") {
             if (identity.userId !== activeRoom.hostId) return send(ws, "error", { message: "Somente o anfitrião pode iniciar a batalha." });
             if (activeRoom.battle) return send(ws, "error", { message: "Esta sala já possui uma batalha ativa." });
@@ -201,6 +208,7 @@ server.on("upgrade", async (req, socket, head) => {
                   name: String(p.name || "Jogador").slice(0, 32), stats: {}, activeBar: []
                 }));
                 activeRoom.battle = makeBattle({ roomId: activeRoom.id, mapType: activeRoom.mapType || "classic", players: battlePlayers });
+                for (const [userId, setup] of activeRoom.playerSetups) configurePlayer(activeRoom.battle, userId, setup);
                 broadcast(activeRoom, "authoritative_started", { roomId: activeRoom.id, hostId: activeRoom.hostId, players: battlePlayers.map(p => ({ userId: p.userId, id: p.id })) });
               })
               .catch(error => {
