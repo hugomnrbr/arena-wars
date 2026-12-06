@@ -33,7 +33,8 @@
         event: packet => window.arenaGame?.receiveOnlineAction(packet),
         authoritativeStarted: packet => window.arenaGame?.activateAuthoritative(packet),
         authoritativeState: packet => window.arenaGame?.applyAuthoritativeState(packet),
-        authoritativeResult: packet => window.arenaGame?.applyAuthoritativeResult(packet)
+        authoritativeResult: packet => window.arenaGame?.applyAuthoritativeResult(packet),
+        serverError: message => status("Servidor da partida: " + message)
       });
       battleRoomId = roomAtConnect.id;
     })();
