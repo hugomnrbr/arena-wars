@@ -223,6 +223,9 @@ server.on("upgrade", async (req, socket, head) => {
 
         // Compatibilidade temporária com snapshots antigos até a troca do cliente.
         if (message.type === "state") {
+          if (activeRoom.battle) {
+            return send(ws, "error", { message: "A simulação desta sala já pertence ao servidor dedicado." });
+          }
           if (identity.userId !== activeRoom.hostId) {
             return send(ws, "error", { message: "Somente o anfitrião pode enviar o estado da partida." });
           }
