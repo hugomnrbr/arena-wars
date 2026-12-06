@@ -1,0 +1,61 @@
+{
+  "id": "volt",
+  "name": "Volt",
+  "classId": "fighter",
+  "description": "Unit V-8 Volt — personagem personalizado do Arena Wars.",
+  "sprite": "sprite.jpg",
+  "portrait": "sprite.jpg",
+  "frameWidth": 170,
+  "frameHeight": 180,
+  "scale": 1,
+  "animations": {
+    "idle": {
+      "x": 65,
+      "y": 125,
+      "width": 170,
+      "height": 180,
+      "frames": 1,
+      "fps": 1
+    },
+    "run": {
+      "x": 585,
+      "y": 125,
+      "width": 205,
+      "height": 190,
+      "frames": 1,
+      "fps": 1
+    },
+    "attack": {
+      "x": 885,
+      "y": 125,
+      "width": 235,
+      "height": 190,
+      "frames": 1,
+      "fps": 1
+    },
+    "jump": {
+      "x": 90,
+      "y": 415,
+      "width": 175,
+      "height": 275,
+      "frames": 1,
+      "fps": 1
+    },
+    "dash": {
+      "x": 465,
+      "y": 470,
+      "width": 260,
+      "height": 215,
+      "frames": 1,
+      "fps": 1
+    },
+    "hurt": {
+      "x": 755,
+      "y": 500,
+      "width": 245,
+      "height": 195,
+      "frames": 1,
+      "fps": 1
+    }
+  }
+}
