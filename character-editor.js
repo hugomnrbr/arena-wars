@@ -171,6 +171,7 @@ async function loadProjectCharacters() {
     const response = await fetch('assets/characters/manifest.json', {cache:'no-store'});
     if (!response.ok) return;
     const manifest = await response.json();
+    if (manifest.activeByClass && typeof manifest.activeByClass === 'object') { activeByClass = {...activeByClass, ...manifest.activeByClass}; localStorage.setItem('arena_wars_active_custom_characters', JSON.stringify(activeByClass)); }
     for (const entry of (manifest.characters || [])) {
       const id = typeof entry === 'string' ? entry : entry.id;
       if (!id) continue;
