@@ -209,6 +209,13 @@ server.on("upgrade", async (req, socket, head) => {
                 }));
                 activeRoom.battle = makeBattle({ roomId: activeRoom.id, mapType: activeRoom.mapType || "classic", players: battlePlayers });
                 for (const [userId, setup] of activeRoom.playerSetups) configurePlayer(activeRoom.battle, userId, setup);
+                // Primeiro informa o adversário para criar a tela local da partida; em seguida,
+                // o evento autoritativo troca os dois clientes para os snapshots do servidor.
+                broadcast(activeRoom, "player_action", {
+                  userId: identity.userId,
+                  payload: { type: "start", room_id: activeRoom.id, config },
+                  receivedAt: Date.now()
+                }, ws);
                 broadcast(activeRoom, "authoritative_started", { roomId: activeRoom.id, hostId: activeRoom.hostId, players: battlePlayers.map(p => ({ userId: p.userId, id: p.id })) });
               })
               .catch(error => {
