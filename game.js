@@ -2940,8 +2940,16 @@ document.querySelectorAll('[data-queue-opponent]').forEach(btn => {
   btn.addEventListener('click', () => {
     if ($('queue-match-type')?.value === 'ranked' && btn.dataset.queueOpponent === 'bots') return;
     selectedQueueOpponent = btn.dataset.queueOpponent === 'bots' ? 'bots' : 'players';
-    sfx.play('click');
     updateFindMatchButtonLabel();
+
+    // No celular, tocar em "Procurar jogadores" deve iniciar a fila imediatamente.
+    // A busca começa dentro do próprio gesto de toque para preservar a permissão
+    // de tela cheia/orientação dos navegadores móveis.
+    if (selectedQueueOpponent === 'players') {
+      triggerMatchmaking();
+    } else {
+      sfx.play('click');
+    }
   });
 });
 updateFindMatchButtonLabel();
