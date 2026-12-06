@@ -72,7 +72,9 @@
           const packet = message.payload || {};
           emit("event", { ...(packet.payload || {}), room_id: room.id, user_id: packet.userId });
         } else if (message.type === "error") {
-          console.warn("[Arena Wars] Servidor dedicado:", message.payload?.message || "erro");
+          const detail = message.payload?.message || "Erro no servidor dedicado.";
+          console.warn("[Arena Wars] Servidor dedicado:", detail);
+          emit("serverError", detail);
         }
       });
       socket.addEventListener("close", () => emit("status", "SERVER_DISCONNECTED"));
