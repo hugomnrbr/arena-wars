@@ -1,11 +1,11 @@
 # Arena Wars — servidor dedicado
 
-Este serviço Node.js mantém conexões WebSocket autenticadas e sessões de simulação do Arena Wars. O Supabase continua responsável por autenticação, perfis, salas e persistência.
+Este serviço Node.js mantém conexões WebSocket autenticadas e sessões 1v1 simuladas no servidor. O Supabase continua responsável por autenticação, perfis, salas e persistência.
 
 ## Variáveis de ambiente
 
 - `SUPABASE_URL`: URL do projeto Supabase.
-- `SUPABASE_ANON_KEY`: chave publicável/anon do Supabase. Nunca use a chave service_role aqui.
+- `SUPABASE_ANON_KEY`: chave publicável/anon do Supabase. Nunca use a chave service_role no navegador ou neste serviço.
 
 ## Executar localmente
 
@@ -19,20 +19,29 @@ Health check: `http://localhost:3001/health`
 
 WebSocket: `ws://localhost:3001/ws?roomId=ID_DA_SALA&token=TOKEN_SUPABASE`
 
-## Publicar no Render
+## Estado da migração autoritativa
 
-O arquivo `render.yaml` na raiz configura o serviço. Crie um Blueprint no Render apontando para este repositório e informe as duas variáveis acima. O Render fornecerá uma URL HTTPS; o WebSocket correspondente usa o mesmo host com o protocolo `wss://`.
+O servidor agora cria e executa a simulação 1v1 em ciclo fixo de 30 Hz:
+- valida no Supabase os dois membros reais da sala antes de criar a batalha;
+- associa cada entrada ao usuário autenticado, não ao papel de anfitrião;
+- controla movimento, pulo, dash, cooldowns, disparos, projéteis, colisões, explosões, dano, escudos, cura e habilidades ativas permitidas;
+- aceita a barra de habilidades de cada jogador e filtra os tipos aceitos pelo motor;
+- calcula o vencedor no servidor e envia snapshots aos dois clientes;
+- sincroniza vento e eventos de destruição do terreno;
+- ignora entradas antigas após 500 ms sem atualização;
+- rejeita snapshots enviados pelo anfitrião depois que a sessão autoritativa começa;
+- mantém a sessão ativa quando o criador desconecta, permitindo ao adversário continuar.
 
-## Estado da migração
+Os clientes enviam comandos a cada 50 ms e, depois do evento `authoritative_started`, deixam de executar física/combate local: ambos aplicam os estados oficiais do Render. O terreno inicial é gerado com os mesmos perfis de mapa nos dois lados, e as crateras são replicadas pelos eventos do servidor.
 
-O módulo `src/battle-engine.js` foi conectado ao processo do servidor:
-- ao receber o comando de início do anfitrião, o servidor consulta os membros reais da sala via RLS do Supabase e confere os dois IDs;
-- o servidor cria uma sessão 1v1 própria, sem aceitar atributos de combate enviados pelo navegador;
-- os comandos de entrada recebidos são associados ao usuário autenticado;
-- o servidor executa a simulação em ciclo fixo de 30 atualizações por segundo;
-- snapshots são emitidos como `authoritative_state`, e o resultado como `authoritative_result`;
-- comandos antigos são neutralizados após 500 ms sem atualização, e pulo/dash/habilidade usam detecção de novo pressionamento.
+## Testes
 
-O motor básico inclui terreno para seis mapas, física inicial, projéteis, explosões, dano, destruição de terreno e condição de vitória. Os testes ficam em `src/battle-engine.test.js` e são executados por `npm test`; o workflow `.github/workflows/server-tests.yml` também executa essa suíte no GitHub Actions.
+```bash
+npm test
+```
 
-**A migração ainda não está concluída no cliente:** o jogo atual continua usando o anfitrião para a simulação visual/combatente e os snapshots antigos continuam temporariamente aceitos. O motor do servidor está em execução paralela (shadow mode), e o cliente já recebe os eventos novos, mas ainda não aplica esses snapshots como fonte oficial. Também faltam carregar atributos reais de classe/equipamentos/habilidades e sincronizar o terreno destrutível completo. Não desative o caminho antigo antes da próxima etapa de integração e do teste com dois dispositivos.
+O workflow `.github/workflows/server-tests.yml` verifica sintaxe dos scripts do servidor e do navegador e executa os testes automatizados. Não considere a partida validada em produção até testar duas contas em dois dispositivos contra o Render.
+
+## Limitações que ainda precisam de validação
+
+Os atributos de combate no motor usam valores-base seguros (100 HP e ataque 25) enquanto a leitura confiável de atributos/equipamentos do perfil ainda não foi ligada. A simulação server-side já controla o resultado e a física básica, mas a fidelidade fina das animações, efeitos e estatísticas do jogo original precisa ser ajustada após o teste real com PC e celular.
