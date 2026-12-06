@@ -181,3 +181,7 @@ grant execute on function public.join_arena_matchmaking(text,text,text,text) to 
 grant execute on function public.get_arena_match_status() to authenticated;
 grant execute on function public.get_arena_match_session(uuid) to authenticated;
 grant execute on function public.leave_arena_matchmaking() to authenticated;
+
+-- Remove entradas antigas do matchmaking que foram criadas como salas públicas.
+delete from public.game_rooms
+where name = 'Matchmaking 1v1' and status = 'waiting';
