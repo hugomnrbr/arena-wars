@@ -8,6 +8,7 @@ let characters = readStore();
 let selectedId = '';
 let activeByClass = (() => { try { return JSON.parse(localStorage.getItem('arena_wars_active_custom_characters') || '{}'); } catch (_) { return {}; } })();
 const imageCache = new Map();
+const animationClocks = new WeakMap();
 
 function saveStore() {
   localStorage.setItem(STORE, JSON.stringify(characters));
@@ -38,7 +39,9 @@ function drawCharacter(ctx, p) {
   const frames = Math.max(1, frameRects ? frameRects.length : (Number(cfg.frames) || 1));
   const fps = Math.max(1, Number(cfg.fps) || 1);
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
-  const rawFrame = Math.floor(now * fps);
+  let clock = animationClocks.get(p);
+  if (!clock || clock.name !== anim) { clock = {name:anim, startedAt:now}; animationClocks.set(p, clock); }
+  const rawFrame = Math.floor(Math.max(0, now - clock.startedAt) * fps);
   const frame = cfg.loop === false ? Math.min(frames - 1, rawFrame) : rawFrame % frames;
   const rect = frameRects ? frameRects[frame] : null;
   const sw = Math.max(1, Number(rect?.width ?? cfg.width) || fw);
