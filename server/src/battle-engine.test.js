@@ -53,3 +53,14 @@ test("habilidade de leque cria projéteis no servidor",()=>{
  stepBattle(b,1/30,1016);
  assert.equal(b.projectiles.length,3);
 });
+
+test("atributos recebidos são limitados pelo servidor",()=>{
+ const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});
+ configurePlayer(b,"u1",{stats:{hp:9999,atk:9999,def:-50,actualShotCdMs:1,actualPxSpeed:9999}});
+ const p=b.combatants[0];
+ assert.equal(p.maxHp,600);
+ assert.equal(p.stats.atk,220);
+ assert.equal(p.stats.def,0);
+ assert.equal(p.shotCdMs,320);
+ assert.equal(p.stats.actualPxSpeed,500);
+});
