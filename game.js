@@ -4880,7 +4880,22 @@ function loop(now) {
     }
 
     if (!gameOver) {
-      if (onlineMatch && !onlineMatch.isHost) {
+      if (onlineMatch?.authoritative) {
+        updateEffects(dt);
+        updateCamera(dt);
+        if (now - onlineLastInputAt >= 50) {
+          onlineLastInputAt = now;
+          const packet = {
+            move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX,
+            aimAngle: dragAim.angle, power: dragAim.power,
+            fire: !!onlinePendingActions.shootOnce,
+            jump: !!onlinePendingActions.jump, dash: !!onlinePendingActions.dash,
+            skillSlot: onlinePendingActions.skillSlot
+          };
+          onlinePendingActions = { jump: false, dash: false, shootOnce: false, skillSlot: null };
+          window.arenaBattleSync?.sendInput(packet).catch(() => {});
+        }
+      } else if (onlineMatch && !onlineMatch.isHost) {
         updateEffects(dt);
         updateCamera(dt);
         if (onlinePendingActions.jump || onlinePendingActions.dash || onlinePendingActions.shootOnce || onlinePendingActions.skillSlot !== null ||
@@ -4917,7 +4932,7 @@ function loop(now) {
         }
       }
 
-      if (!onlineMatch || onlineMatch.isHost) {
+      if (!onlineMatch || (onlineMatch.isHost && !onlineMatch.authoritative)) {
         windTimer -= dt;
         if (windTimer <= 0) changeWind();
 
@@ -5439,6 +5454,40 @@ function applyOnlineStateNow(packet) {
     showEndScreen(!!me && me.hp > 0);
   }
 }
+function activateAuthoritative(packet) {
+  if (!onlineMatch || packet?.roomId !== onlineMatch.roomId) return;
+  onlineMatch.authoritative = true;
+  onlinePendingState = null;
+  onlineLastAppliedRevision = 0;
+  onlineLastInputAt = 0;
+  showToast('Servidor oficial conectado: a arena agora é simulada pelo Render.');
+}
+function applyAuthoritativeState(state) {
+  if (!onlineMatch?.authoritative || !state || state.roomId !== onlineMatch.roomId) return;
+  if (Number(state.revision) <= onlineLastAppliedRevision) return;
+  onlineLastAppliedRevision = Number(state.revision) || onlineLastAppliedRevision;
+  if (Array.isArray(state.combatants)) {
+    for (const snapshot of state.combatants) {
+      const target = combatants.find(c => c.id === snapshot.id);
+      if (!target) continue;
+      Object.assign(target, snapshot);
+      target.ghostHp = Math.min(target.ghostHp ?? target.hp, target.hp);
+    }
+  }
+  if (Array.isArray(state.projectiles)) projectiles = state.projectiles.map(p => ({ ...p, trail: p.trail || [] }));
+  if (Number.isFinite(state.wind)) wind = state.wind;
+  if (state.gameOver && !gameOver) {
+    gameOver = true;
+    const me = getLocalCombatant();
+    showEndScreen(!!me && me.hp > 0);
+  }
+}
+function applyAuthoritativeResult(result) {
+  if (!onlineMatch?.authoritative || result?.roomId !== onlineMatch.roomId) return;
+  const me = getLocalCombatant();
+  gameOver = true;
+  showEndScreen(!!me && me.hp > 0);
+}
 function receiveOnlineInput(packet) {
   if (!onlineMatch?.isHost || packet?.user_id !== onlineMatch.remoteUserId || packet?.room_id !== onlineMatch.roomId) return;
   const data = packet.payload || {};
@@ -5476,7 +5525,8 @@ function startOnlineMatch(config, localUserId) {
     roomId: config.roomId, hostId: config.hostId, localUserId,
     remoteUserId: isHost ? guest.userId : host.userId,
     remoteCombatantId: isHost ? 'enemy_0' : 'human_p1',
-    isHost
+    isHost,
+    authoritative: false
   };
   onlineRemoteInput = { move: 0, aimAngle: Math.PI - 0.55, power: 72, fire: false };
   onlinePendingActions = { jump: false, dash: false, shootOnce: false, skillSlot: null };
@@ -5507,6 +5557,9 @@ function startOnlineMatch(config, localUserId) {
 window.arenaGame = {
   startOnlineMatch,
   applyOnlineState,
+  activateAuthoritative,
+  applyAuthoritativeState,
+  applyAuthoritativeResult,
   receiveOnlineInput,
   receiveOnlineAction,
   isOnline: () => !!onlineMatch
