@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 const readStore = () => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (_) { return []; } };
 let characters = readStore();
 let selectedId = '';
+let activeByClass = (() => { try { return JSON.parse(localStorage.getItem('arena_wars_active_custom_characters') || '{}'); } catch (_) { return {}; } })();
 const imageCache = new Map();
 
 function saveStore() {
@@ -21,7 +22,8 @@ function imageFromData(src) {
   return img;
 }
 function currentCharacter(classId) {
-  return characters.find(c => c.classId === classId && c.enabled !== false) || null;
+  const activeId = activeByClass[classId];
+  return characters.find(c => c.id === activeId && c.classId === classId && c.enabled !== false) || characters.find(c => c.classId === classId && c.enabled !== false) || null;
 }
 function drawCharacter(ctx, p) {
   const c = currentCharacter(p.classId);
@@ -48,6 +50,7 @@ function drawCharacter(ctx, p) {
 }
 window.ArenaCharacters = {
   getAll: () => characters.slice(),
+  setActive: (classId, id) => { activeByClass[classId] = id; localStorage.setItem('arena_wars_active_custom_characters', JSON.stringify(activeByClass)); },
   refresh: () => { imageCache.clear(); },
   drawForCombatant: drawCharacter
 };
@@ -163,9 +166,35 @@ async function importFolder(files) {
   characters = characters.filter(x => x.id !== c.id); characters.push(c);
   selectedId = c.id; saveStore(); renderList(); loadForm(c.id);
 }
+async function loadProjectCharacters() {
+  try {
+    const response = await fetch('assets/characters/manifest.json', {cache:'no-store'});
+    if (!response.ok) return;
+    const manifest = await response.json();
+    for (const entry of (manifest.characters || [])) {
+      const id = typeof entry === 'string' ? entry : entry.id;
+      if (!id) continue;
+      const base = 'assets/characters/' + encodeURIComponent(id) + '/';
+      const configResponse = await fetch(base + 'character.json');
+      if (!configResponse.ok) continue;
+      const config = await configResponse.json();
+      const spriteResponse = await fetch(base + (config.sprite || 'sprite.png'));
+      if (!spriteResponse.ok) continue;
+      const spriteBlob = await spriteResponse.blob();
+      const spriteData = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(spriteBlob); });
+      let portraitData = spriteData;
+      if (config.portrait) { const pr=await fetch(base+config.portrait); if(pr.ok){const blob=await pr.blob(); portraitData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});} }
+      characters = characters.filter(c => c.id !== config.id);
+      characters.push({...config,spriteData,portraitData,source:'project'});
+    }
+    window.ArenaCharacters.refresh();
+    renderList();
+  } catch (error) { console.warn('[Arena Wars] Não foi possível carregar assets/characters:', error); }
+}
 function bind() {
   if (!$('character-editor-list')) return;
   $('character-save').onclick = () => saveForm().catch(e => alert(e.message));
+  $('character-use').onclick = () => { const c=characters.find(x=>x.id===selectedId); if(!c)return alert('Selecione um personagem.'); window.ArenaCharacters.setActive(c.classId,c.id); alert(c.name + ' definido como visual ativo da classe.'); };
   $('character-new').onclick = resetForm;
   $('character-delete').onclick = () => {
     if (!selectedId || !confirm('Excluir este personagem salvo neste navegador?')) return;
@@ -191,6 +220,7 @@ function bind() {
     e.target.value='';
   };
   renderList(); resetForm();
+  loadProjectCharacters();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 })();
