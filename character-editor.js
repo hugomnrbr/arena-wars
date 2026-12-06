@@ -37,9 +37,8 @@ function drawCharacter(ctx, p) {
   const frames = Math.max(1, Number(cfg.frames) || 1);
   const fps = Math.max(1, Number(cfg.fps) || 1);
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
-  const clock = anim === 'run' ? (p.walkAnim || now) : (anim === 'idle' ? now : now);
-  const rawFrame = Math.floor(Math.abs(clock) * fps);
-  const frame = cfg.loop === false ? Math.min(frames - 1, rawFrame % frames) : rawFrame % frames;
+  const rawFrame = Math.floor(now * fps);
+  const frame = cfg.loop === false ? Math.min(frames - 1, rawFrame) : rawFrame % frames;
   const sw = Math.max(1, Number(cfg.width) || fw);
   const sh = Math.max(1, Number(cfg.height) || fh);
   const sx = Number.isFinite(Number(cfg.x)) ? Number(cfg.x) + frame * sw : frame * fw;
