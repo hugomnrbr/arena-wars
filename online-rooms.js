@@ -30,7 +30,10 @@
       await window.arenaBattleSync.connect(roomAtConnect, {
         state: packet => window.arenaGame?.applyOnlineState(packet),
         input: packet => window.arenaGame?.receiveOnlineInput(packet),
-        event: packet => window.arenaGame?.receiveOnlineAction(packet)
+        event: packet => window.arenaGame?.receiveOnlineAction(packet),
+        authoritativeStarted: packet => window.arenaGame?.activateAuthoritative(packet),
+        authoritativeState: packet => window.arenaGame?.applyAuthoritativeState(packet),
+        authoritativeResult: packet => window.arenaGame?.applyAuthoritativeResult(packet)
       });
       battleRoomId = roomAtConnect.id;
     })();
