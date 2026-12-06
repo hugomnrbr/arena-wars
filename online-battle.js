@@ -7,7 +7,6 @@
     return;
   }
 
-  let channel = null;
   let socket = null;
   let room = null;
   let serverPlayers = new Set();
@@ -80,34 +79,15 @@
       socket.addEventListener("close", () => emit("status", "SERVER_DISCONNECTED"));
     });
 
-    channel = client.channel("arena-battle-" + room.id, { config: { broadcast: { self: false }, presence: { key: window.arenaOnlineUser?.id || "guest" } } })
-      .on("broadcast", { event: "state" }, message => {
-        if (message.payload) emit("state", message.payload);
-      })
-      .on("broadcast", { event: "input" }, message => {
-        if (message.payload) emit("input", message.payload);
-      })
-      .on("broadcast", { event: "action" }, message => {
-        if (message.payload) emit("event", message.payload);
-      })
-;
-
-    await new Promise((resolve, reject) => {
-      channel.subscribe(status => {
-        emit("status", status);
-        if (status === "SUBSCRIBED") resolve();
-        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") reject(new Error("Canal online não conectou: " + status));
-      });
-    });
-    if (window.arenaOnlineUser?.id) {
-      await channel.track({ user_id: window.arenaOnlineUser.id, joined_at: new Date().toISOString() });
-    }
+    // O WebSocket do Render é o canal único da partida. Não aguardamos
+    // Supabase Realtime aqui: isso duplicava a conexão e podia prender a fila.
+    emit("status", "SERVER_CONNECTED");
 
     return { room, isHost: room.host_id === window.arenaOnlineUser?.id };
   }
 
   async function broadcastState(state, revision) {
-    if (!room || !channel) throw new Error("Sincronização não conectada a uma sala.");
+    if (!room || !socket || socket.readyState !== WebSocket.OPEN) throw new Error("Sincronização não conectada ao servidor da partida.");
     const user = window.arenaOnlineUser;
     if (!user || room.host_id !== user.id) throw new Error("Somente o anfitrião pode transmitir o estado oficial.");
     const packet = { room_id: room.id, host_id: user.id, revision: Number.isSafeInteger(revision) ? revision : Date.now(), state, sent_at: Date.now() };
@@ -116,7 +96,7 @@
   }
 
   async function sendInput(payload = {}) {
-    if (!room || !channel) throw new Error("Sincronização não conectada a uma sala.");
+    if (!room || !socket || socket.readyState !== WebSocket.OPEN) throw new Error("Sincronização não conectada ao servidor da partida.");
     const user = window.arenaOnlineUser;
     if (!user) throw new Error("Entre na sua conta para enviar comandos.");
     const packet = { room_id: room.id, user_id: user.id, payload, sent_at: Date.now() };
@@ -125,7 +105,7 @@
   }
 
   async function broadcastAction(action = {}) {
-    if (!room || !channel) throw new Error("Sincronização não conectada a uma sala.");
+    if (!room || !socket || socket.readyState !== WebSocket.OPEN) throw new Error("Sincronização não conectada ao servidor da partida.");
     const packet = { room_id: room.id, user_id: window.arenaOnlineUser?.id || null, ...action, sent_at: Date.now() };
     sendServerMessage("action", packet);
     return packet;
@@ -164,12 +144,10 @@
   }
 
   async function disconnect() {
-    if (channel) await client.removeChannel(channel);
     if (socket) {
       try { socket.close(1000, "Saindo da batalha"); } catch {}
     }
     socket = null;
-    channel = null;
     room = null;
     handlers = {};
     lastEventId = 0;
@@ -185,7 +163,7 @@
     sendInput,
     sendEvent,
     getRoom: () => room,
-    getConnected: () => !!channel,
+    getConnected: () => !!socket && socket.readyState === WebSocket.OPEN,
     getConnectedUsers: () => [...serverPlayers]
   };
 })();
