@@ -30,7 +30,7 @@ function drawCharacter(ctx, p) {
   if (!c || !c.spriteData) return false;
   const img = imageFromData(c.spriteData);
   if (!img || !img.complete || !img.naturalWidth) return false;
-  const anim = p.hp <= 0 ? 'hurt' : (!p.onGround ? 'jump' : (Math.abs(p.vx || 0) > 8 ? 'run' : 'idle'));
+  const anim = p.hp <= 0 ? 'hurt' : (p.isDashing ? 'dash' : (p.isAttacking || p.attackAnim ? 'attack' : (!p.onGround ? 'jump' : (Math.abs(p.vx || 0) > 8 ? 'run' : 'idle'))));
   const cfg = c.animations?.[anim] || c.animations?.idle || {row:0,frames:1,fps:1};
   const fw = Math.max(1, Number(c.frameWidth) || img.naturalWidth);
   const fh = Math.max(1, Number(c.frameHeight) || img.naturalHeight);
@@ -38,13 +38,16 @@ function drawCharacter(ctx, p) {
   const fps = Math.max(1, Number(cfg.fps) || 1);
   const clock = anim === 'run' ? (p.walkAnim || 0) : (p.idleAnim || 0);
   const frame = Math.floor(Math.abs(clock) * fps) % frames;
-  const row = Math.max(0, Number(cfg.row) || 0);
+  const sw = Math.max(1, Number(cfg.width) || fw);
+  const sh = Math.max(1, Number(cfg.height) || fh);
+  const sx = Number.isFinite(Number(cfg.x)) ? Number(cfg.x) + frame * sw : frame * fw;
+  const sy = Number.isFinite(Number(cfg.y)) ? Number(cfg.y) : Math.max(0, Number(cfg.row) || 0) * fh;
   const scale = Math.max(.25, Math.min(3, Number(c.scale) || 1));
   const dw = 56 * scale, dh = 68 * scale;
   ctx.save();
   ctx.translate(p.x, p.y);
   if ((p.facing || 1) < 0) ctx.scale(-1,1);
-  ctx.drawImage(img, frame * fw, row * fh, fw, fh, -dw/2, -dh/2, dw, dh);
+  ctx.drawImage(img, sx, sy, sw, sh, -dw/2, -dh/2, dw, dh);
   ctx.restore();
   return true;
 }
@@ -185,7 +188,8 @@ async function loadProjectCharacters() {
       const spriteResponse = await fetch(base + (config.sprite || 'sprite.png'));
       if (!spriteResponse.ok) continue;
       const spriteBlob = await spriteResponse.blob();
-      const spriteData = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(spriteBlob); });
+      const rawSpriteData = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(spriteBlob); });
+      const spriteData = await cleanSpriteSheet(rawSpriteData);
       let portraitData = spriteData;
       if (config.portrait) { const pr=await fetch(base+config.portrait); if(pr.ok){const blob=await pr.blob(); portraitData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});} }
       characters = characters.filter(c => c.id !== config.id);
@@ -194,6 +198,23 @@ async function loadProjectCharacters() {
     window.ArenaCharacters.refresh();
     renderList();
   } catch (error) { console.warn('[Arena Wars] Não foi possível carregar assets/characters:', error); }
+}
+async function cleanSpriteSheet(dataUrl) {
+  const img = new Image();
+  await new Promise((resolve,reject) => { img.onload=resolve; img.onerror=reject; img.src=dataUrl; });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  ctx.drawImage(img,0,0);
+  const pixels = ctx.getImageData(0,0,canvas.width,canvas.height);
+  const d = pixels.data;
+  for (let i=0;i<d.length;i+=4) {
+    const max=Math.max(d[i],d[i+1],d[i+2]), min=Math.min(d[i],d[i+1],d[i+2]);
+    const avg=(d[i]+d[i+1]+d[i+2])/3;
+    if (max-min < 18 && avg > 82) d[i+3]=0;
+  }
+  ctx.putImageData(pixels,0,0);
+  return canvas.toDataURL('image/png');
 }
 function bind() {
   if (!$('character-editor-list')) return;
