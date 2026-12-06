@@ -32,3 +32,24 @@ test("comando antigo não mantém personagem andando ou atirando",()=>{
  assert.equal(b.combatants[0].x,startX);
  assert.equal(b.projectiles.length,0);
 });
+
+test("configuração de habilidades aceita apenas tipos permitidos",()=>{
+ const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});
+ assert.equal(configurePlayer(b,"u1",{activeBar:[
+  {id:"assassin_s1",kind:"blink_crit",cd:6},
+  {id:"assassin_s2",kind:"instant_shot",cd:4},
+  {id:"bad",kind:"run_arbitrary_code",cd:1}
+ ]}),true);
+ assert.equal(b.combatants[0].activeBar.length,2);
+ assert.equal(b.combatants[0].activeBar[1].kind,"instant_shot");
+});
+test("habilidade de leque cria projéteis no servidor",()=>{
+ const b=makeBattle({roomId:"r",players:[
+  {id:"a",userId:"u1",activeBar:[{id:"s",kind:"fan_3",cd:9,mult:.6}]},
+  {id:"b",userId:"u2"}
+ ]});
+ configurePlayer(b,"u1",{activeBar:[{id:"s",kind:"fan_3",cd:9,mult:.6}]});
+ applyInput(b,"u1",{skillSlot:0},1000);
+ stepBattle(b,1/30,1016);
+ assert.equal(b.projectiles.length,3);
+});
