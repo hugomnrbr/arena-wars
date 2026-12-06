@@ -5566,6 +5566,17 @@ function startOnlineMatch(config, localUserId) {
     roster: [{ team: 1, name: guest.name, classId: guest.classId || 'assassin' }]
   });
   const me = getLocalCombatant();
+  if (!isHost && me) {
+    const localBuild = playerState.builds[me.classId];
+    if (localBuild?.actives) {
+      const pool = ALL_CLASS_SKILLS[me.classId] || [];
+      me.activeBar = localBuild.actives.map(id => {
+        const skill = pool.find(item => item.id === id);
+        return skill ? { ...skill, maxCdMs: skill.cd * 1000, cdRemaining: 0 } : null;
+      }).filter(Boolean).slice(0, 5);
+      renderArenaHotbar();
+    }
+  }
   if (me) me.name = (isHost ? host.name : guest.name) + ' · VOCÊ';
   $('p1-name').textContent = host.name;
   $('p2-name').textContent = guest.name;
