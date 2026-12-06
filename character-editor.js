@@ -1,0 +1,196 @@
+(() => {
+'use strict';
+const STORE = 'arena_wars_custom_characters_v1';
+const CLASS_IDS = ['assassin','fighter','tank','mage'];
+const $ = id => document.getElementById(id);
+const readStore = () => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (_) { return []; } };
+let characters = readStore();
+let selectedId = '';
+const imageCache = new Map();
+
+function saveStore() {
+  localStorage.setItem(STORE, JSON.stringify(characters));
+  window.ArenaCharacters?.refresh();
+}
+function imageFromData(src) {
+  if (!src) return null;
+  if (imageCache.has(src)) return imageCache.get(src);
+  const img = new Image();
+  img.src = src;
+  imageCache.set(src, img);
+  return img;
+}
+function currentCharacter(classId) {
+  return characters.find(c => c.classId === classId && c.enabled !== false) || null;
+}
+function drawCharacter(ctx, p) {
+  const c = currentCharacter(p.classId);
+  if (!c || !c.spriteData) return false;
+  const img = imageFromData(c.spriteData);
+  if (!img || !img.complete || !img.naturalWidth) return false;
+  const anim = p.hp <= 0 ? 'hurt' : (!p.onGround ? 'jump' : (Math.abs(p.vx || 0) > 8 ? 'run' : 'idle'));
+  const cfg = c.animations?.[anim] || c.animations?.idle || {row:0,frames:1,fps:1};
+  const fw = Math.max(1, Number(c.frameWidth) || img.naturalWidth);
+  const fh = Math.max(1, Number(c.frameHeight) || img.naturalHeight);
+  const frames = Math.max(1, Number(cfg.frames) || 1);
+  const fps = Math.max(1, Number(cfg.fps) || 1);
+  const clock = anim === 'run' ? (p.walkAnim || 0) : (p.idleAnim || 0);
+  const frame = Math.floor(Math.abs(clock) * fps) % frames;
+  const row = Math.max(0, Number(cfg.row) || 0);
+  const scale = Math.max(.25, Math.min(3, Number(c.scale) || 1));
+  const dw = 56 * scale, dh = 68 * scale;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  if ((p.facing || 1) < 0) ctx.scale(-1,1);
+  ctx.drawImage(img, frame * fw, row * fh, fw, fh, -dw/2, -dh/2, dw, dh);
+  ctx.restore();
+  return true;
+}
+window.ArenaCharacters = {
+  getAll: () => characters.slice(),
+  refresh: () => { imageCache.clear(); },
+  drawForCombatant: drawCharacter
+};
+
+function fileData(file) {
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function download(name, content, type='application/json') {
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function renderList() {
+  const list = $('character-editor-list');
+  if (!list) return;
+  list.innerHTML = characters.length ? characters.map(c => `
+    <button type="button" class="character-editor-item ${c.id === selectedId ? 'active' : ''}" data-character-id="${c.id}">
+      <img src="${c.portraitData || c.spriteData || ''}" alt="">
+      <span><b>${escapeHtml(c.name)}</b><small>${c.classId} · ${c.id}</small></span>
+    </button>`).join('') : '<p class="muted-text">Nenhum personagem personalizado cadastrado ainda.</p>';
+  list.querySelectorAll('[data-character-id]').forEach(btn => btn.onclick = () => loadForm(btn.dataset.characterId));
+}
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function loadForm(id) {
+  const c = characters.find(x => x.id === id);
+  if (!c) return;
+  selectedId = id;
+  $('character-id').value = c.id;
+  $('character-name').value = c.name || '';
+  $('character-class').value = c.classId || 'fighter';
+  $('character-description').value = c.description || '';
+  $('character-frame-width').value = c.frameWidth || 96;
+  $('character-frame-height').value = c.frameHeight || 96;
+  $('character-scale').value = c.scale || 1;
+  $('character-hp').value = c.stats?.hp || 250;
+  $('character-atk').value = c.stats?.atk || 100;
+  $('character-def').value = c.stats?.def || 80;
+  $('character-move').value = c.stats?.moveSpeed || 100;
+  $('character-idle-row').value = c.animations?.idle?.row ?? 0;
+  $('character-idle-frames').value = c.animations?.idle?.frames ?? 1;
+  $('character-run-row').value = c.animations?.run?.row ?? 1;
+  $('character-run-frames').value = c.animations?.run?.frames ?? 1;
+  $('character-jump-row').value = c.animations?.jump?.row ?? 2;
+  $('character-preview').src = c.spriteData || '';
+  renderList();
+}
+function resetForm() {
+  selectedId = '';
+  $('character-id').value = '';
+  $('character-name').value = '';
+  $('character-class').value = 'fighter';
+  $('character-description').value = '';
+  $('character-frame-width').value = 96;
+  $('character-frame-height').value = 96;
+  $('character-scale').value = 1;
+  $('character-hp').value = 250;
+  $('character-atk').value = 100;
+  $('character-def').value = 80;
+  $('character-move').value = 100;
+  $('character-idle-row').value = 0;
+  $('character-idle-frames').value = 1;
+  $('character-run-row').value = 1;
+  $('character-run-frames').value = 1;
+  $('character-jump-row').value = 2;
+  $('character-preview').removeAttribute('src');
+  renderList();
+}
+async function saveForm() {
+  const name = $('character-name').value.trim();
+  if (!name) return alert('Informe o nome do personagem.');
+  const id = ($('character-id').value.trim() || name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));
+  const existing = characters.find(c => c.id === id);
+  const spriteData = $('character-sprite-file').files[0] ? await fileData($('character-sprite-file').files[0]) : existing?.spriteData;
+  if (!spriteData) return alert('Selecione o sprite PNG do personagem.');
+  const portraitData = $('character-portrait-file').files[0] ? await fileData($('character-portrait-file').files[0]) : (existing?.portraitData || spriteData);
+  const c = {
+    id, name, classId:$('character-class').value, description:$('character-description').value,
+    spriteData, portraitData,
+    frameWidth:Number($('character-frame-width').value)||96,
+    frameHeight:Number($('character-frame-height').value)||96,
+    scale:Number($('character-scale').value)||1,
+    stats:{hp:Number($('character-hp').value)||250,atk:Number($('character-atk').value)||100,def:Number($('character-def').value)||80,moveSpeed:Number($('character-move').value)||100},
+    animations:{
+      idle:{row:Number($('character-idle-row').value)||0,frames:Number($('character-idle-frames').value)||1,fps:5},
+      run:{row:Number($('character-run-row').value)||1,frames:Number($('character-run-frames').value)||1,fps:10},
+      jump:{row:Number($('character-jump-row').value)||2,frames:1,fps:1},
+      attack:{row:3,frames:1,fps:8},hurt:{row:4,frames:1,fps:8}
+    }
+  };
+  characters = characters.filter(x => x.id !== id);
+  characters.push(c); selectedId = id; saveStore(); renderList(); loadForm(id);
+  alert('Personagem salvo neste navegador. Para compartilhar no multiplayer, exporte o pacote e adicione-o em assets/characters no projeto.');
+}
+async function importFolder(files) {
+  const all = Array.from(files || []);
+  const jsonFile = all.find(f => f.name.toLowerCase() === 'character.json');
+  const spriteFile = all.find(f => /sprite\.(png|webp|jpg|jpeg)$/i.test(f.name));
+  const portraitFile = all.find(f => /portrait\.(png|webp|jpg|jpeg)$/i.test(f.name));
+  if (!jsonFile || !spriteFile) throw new Error('A pasta precisa conter character.json e sprite.png.');
+  const config = JSON.parse(await jsonFile.text());
+  const spriteData = await fileData(spriteFile);
+  const portraitData = portraitFile ? await fileData(portraitFile) : spriteData;
+  const c = {...config,spriteData,portraitData};
+  characters = characters.filter(x => x.id !== c.id); characters.push(c);
+  selectedId = c.id; saveStore(); renderList(); loadForm(c.id);
+}
+function bind() {
+  if (!$('character-editor-list')) return;
+  $('character-save').onclick = () => saveForm().catch(e => alert(e.message));
+  $('character-new').onclick = resetForm;
+  $('character-delete').onclick = () => {
+    if (!selectedId || !confirm('Excluir este personagem salvo neste navegador?')) return;
+    characters = characters.filter(c => c.id !== selectedId); selectedId=''; saveStore(); resetForm();
+  };
+  $('character-export').onclick = () => {
+    const c = characters.find(x => x.id === selectedId);
+    if (!c) return alert('Selecione um personagem para exportar.');
+    const {spriteData,portraitData,...meta} = c;
+    download('character.json', JSON.stringify(meta,null,2));
+    download(c.id + '-sprite.txt', spriteData, 'text/plain');
+    if (portraitData) download(c.id + '-portrait.txt', portraitData, 'text/plain');
+    alert('Configuração e imagens exportadas separadamente em formato de dados. Para publicar na pasta do projeto, salve as imagens como PNG e ajuste os caminhos no character.json.');
+  };
+  $('character-import-folder').onchange = e => importFolder(e.target.files).catch(err => alert(err.message));
+  $('character-import-json').onchange = async e => {
+    const f=e.target.files[0]; if(!f)return;
+    try {
+      const c=JSON.parse(await f.text());
+      if(!c.id || !c.spriteData) throw new Error('JSON precisa conter id e spriteData (exportação local).');
+      characters=characters.filter(x=>x.id!==c.id); characters.push(c); selectedId=c.id; saveStore(); renderList(); loadForm(c.id);
+    } catch(err){alert(err.message);}
+    e.target.value='';
+  };
+  renderList(); resetForm();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
+})();
