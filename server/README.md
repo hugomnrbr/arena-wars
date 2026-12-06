@@ -25,7 +25,7 @@ O servidor agora cria e executa a simulação 1v1 em ciclo fixo de 30 Hz:
 - valida no Supabase os dois membros reais da sala antes de criar a batalha;
 - associa cada entrada ao usuário autenticado, não ao papel de anfitrião;
 - controla movimento, pulo, dash, cooldowns, disparos, projéteis, colisões, explosões, dano, escudos, cura e habilidades ativas permitidas;
-- aceita a barra de habilidades de cada jogador e filtra os tipos aceitos pelo motor;
+- aceita a barra de habilidades e atributos informados por cada cliente, mas limita valores e tipos no servidor;
 - calcula o vencedor no servidor e envia snapshots aos dois clientes;
 - sincroniza vento e eventos de destruição do terreno;
 - ignora entradas antigas após 500 ms sem atualização;
@@ -44,4 +44,4 @@ O workflow `.github/workflows/server-tests.yml` verifica sintaxe dos scripts do 
 
 ## Limitações que ainda precisam de validação
 
-Os atributos de combate no motor usam valores-base seguros (100 HP e ataque 25) enquanto a leitura confiável de atributos/equipamentos do perfil ainda não foi ligada. A simulação server-side já controla o resultado e a física básica, mas a fidelidade fina das animações, efeitos e estatísticas do jogo original precisa ser ajustada após o teste real com PC e celular.
+Os atributos e equipamentos ainda são enviados pelo cliente que controla aquele personagem; o servidor limita os valores permitidos, mas essa etapa não substitui a leitura confiável do inventário no banco e ainda não é proteção completa contra trapaças. A física, colisões, dano, habilidades, vento e destruição do terreno são calculados no servidor. A fidelidade fina de animações/efeitos e o equilíbrio de atributos precisam ser ajustados após teste real em PC e celular.
