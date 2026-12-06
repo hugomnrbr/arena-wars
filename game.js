@@ -4402,7 +4402,8 @@ function drawArenaCombatant(p) {
     ctx.fill();
   }
 
-  drawCartoonHero(ctx, p.x, p.y, {
+  const customCharacterDrawn = window.ArenaCharacters?.drawForCombatant?.(ctx, p) === true;
+  if (!customCharacterDrawn) drawCartoonHero(ctx, p.x, p.y, {
     classColor: p.color,
     facing: p.facing,
     aimAngle: p.aimAngle,
