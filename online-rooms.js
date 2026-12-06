@@ -94,73 +94,70 @@
     const user = await getUser();
     if (!user) throw new Error("Entre na sua conta para procurar jogadores.");
     if (currentRoom) throw new Error("Saia da sala atual antes de procurar uma partida rápida.");
-    const mode = options.mode || "1v1";
-    if (mode !== "1v1") throw new Error("A busca por jogadores reais está disponível primeiro no modo 1v1.");
-    const matchType = options.matchType || "normal";
-    const mapType = options.mapType || "classic";
-    let isHost = false;
+    if ((options.mode || "1v1") !== "1v1") throw new Error("A busca por jogadores reais está disponível primeiro no modo 1v1.");
 
-    // O banco faz o pareamento atomicamente, sob um lock por fila.
-    // Isso impede que dois jogadores simultâneos criem salas separadas.
-    const { data: matchData, error: matchError } = await client.rpc("find_or_create_arena_match", {
+    const matchType = options.matchType || "normal";
+    const balanceMode = options.balanceMode || "standard";
+    const mapType = options.mapType || "classic";
+    const { data: joined, error: joinError } = await client.rpc("join_arena_matchmaking", {
       p_match_type: matchType,
-      p_balance_mode: options.balanceMode || "standard",
+      p_balance_mode: balanceMode,
       p_map_type: mapType,
       p_class_id: getClassId()
     });
-    if (matchError) throw new Error("Falha ao entrar na fila de matchmaking: " + matchError.message);
-    const match = Array.isArray(matchData) ? matchData[0] : matchData;
-    currentRoom = match?.room || null;
-    isHost = !!match?.is_host;
-    if (!currentRoom?.id) throw new Error("O matchmaking não retornou uma sala válida.");
-    window.arenaOnlineUser = user;
-    subscribeRoom();
-    await renderCurrentRoom();
-    await connectBattleRoom();
+    if (joinError) throw new Error("Não foi possível entrar na fila privada: " + joinError.message);
 
+    window.arenaOnlineUser = user;
     const startedAt = Date.now();
     const searchDuration = 30000;
     let lastTick = -1;
-    while (Date.now() - startedAt < searchDuration) {
+    let match = joined?.match || null;
+
+    while (!match && Date.now() - startedAt < searchDuration) {
       if (token !== quickMatchToken) return false;
       const elapsed = Math.floor((Date.now() - startedAt) / 1000);
       if (elapsed !== lastTick) {
         lastTick = elapsed;
         options.onTick?.(elapsed);
       }
-      if (window.arenaGame?.isOnline?.()) return true;
-
-      if (isHost && currentRoom) {
-        const otherQueue = await findOpenRoom();
-        if (otherQueue && user.id.localeCompare(otherQueue.host_id) > 0) {
-          await leaveRoom();
-          const joined = await joinRoom(otherQueue.code, { throwOnError: true });
-          if (!joined) throw new Error("Não foi possível concluir o pareamento 1v1.");
-          isHost = false;
-        }
-      }
-
-      if (isHost && currentRoom) {
-        const members = await window.arenaOnlineRooms.getCurrentRoomMembers();
-        if (members.length === 2) {
-          const started = await startOnlineBattle();
-          if (started) return true;
-        }
-      }
-      await new Promise(resolve => setTimeout(resolve, 600));
+      const { data, error } = await client.rpc("get_arena_match_status");
+      if (error) throw new Error("Erro consultando a fila privada: " + error.message);
+      if (data?.status === "matched") match = data.match;
+      else if (data?.status === "not_found") throw new Error("Sua entrada na fila foi perdida. Tente novamente.");
+      if (!match) await new Promise(resolve => setTimeout(resolve, 700));
     }
 
     if (token !== quickMatchToken) return false;
-    // Tanto anfitrião quanto desafiante precisam sair da fila quando expira.
-    if (currentRoom?.name === "Matchmaking 1v1") await leaveRoom();
-    return !!window.arenaGame?.isOnline?.();
+    if (!match?.id) {
+      await client.rpc("leave_arena_matchmaking");
+      return false;
+    }
+
+    // A sessão privada existe somente no servidor de partidas; ela nunca entra
+    // em game_rooms e, portanto, nunca aparece na lista pública de salas.
+    currentRoom = match;
+    await connectBattleRoom();
+
+    // O Render inicia a batalha quando os dois WebSockets estão conectados.
+    // Nenhum cliente é anfitrião da simulação nem envia um comando manual de start.
+    const connectDeadline = Date.now() + 20000;
+    while (Date.now() < connectDeadline) {
+      if (token !== quickMatchToken) return false;
+      if (window.arenaGame?.isOnline?.()) return true;
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    throw new Error("Os dois jogadores foram pareados, mas o servidor não iniciou a sessão. Tente novamente.");
   }
 
   async function cancelQuickMatch() {
     quickMatchToken++;
-    // Não deixa uma fila órfã no banco quando o jogador cancela ou entra no bot.
-    if (currentRoom?.name === "Matchmaking 1v1" && !window.arenaGame?.isOnline?.()) {
-      await leaveRoom();
+    try { await client.rpc("leave_arena_matchmaking"); } catch (error) {
+      console.warn("[Arena Wars] Não foi possível sair da fila privada:", error);
+    }
+    if (currentRoom && !window.arenaGame?.isOnline?.()) {
+      if (window.arenaBattleSync?.getConnected()) await window.arenaBattleSync.disconnect();
+      currentRoom = null;
+      battleRoomId = null;
     }
   }
 
