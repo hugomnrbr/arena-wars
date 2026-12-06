@@ -415,6 +415,54 @@
       <div class="admin-assets-grid" id="admin-assets-grid"></div>
     </div>
 
+      <div class="character-editor-panel">
+        <div class="panel-header split">
+          <div><h2>🧙‍♂️ Editor de Personagens</h2><p class="muted-text">Crie personagens, importe uma pasta no padrão RPG Maker e configure spritesheets e animações.</p></div>
+          <div class="admin-global-actions">
+            <button type="button" class="cartoon-btn small-btn blue-btn" id="character-new">＋ Novo</button>
+            <button type="button" class="cartoon-btn small-btn green-btn" id="character-save">💾 Salvar personagem</button>
+          </div>
+        </div>
+        <div class="character-editor-layout">
+          <aside class="character-editor-library">
+            <h3>Personagens cadastrados</h3>
+            <div id="character-editor-list"></div>
+            <button type="button" class="cartoon-btn small-btn blue-btn" id="character-export">📦 Exportar personagem</button>
+            <label class="cartoon-btn small-btn" style="cursor:pointer">📂 Importar pasta do personagem
+              <input id="character-import-folder" type="file" webkitdirectory directory multiple style="display:none">
+            </label>
+            <label class="cartoon-btn small-btn" style="cursor:pointer">📄 Importar JSON local
+              <input id="character-import-json" type="file" accept=".json,application/json" style="display:none">
+            </label>
+            <button type="button" class="cartoon-btn small-btn danger-btn" id="character-delete">🗑️ Excluir selecionado</button>
+          </aside>
+          <div class="character-editor-form">
+            <div class="character-editor-preview"><img id="character-preview" alt="Prévia do sprite"><span>Prévia do sprite</span></div>
+            <div class="admin-stats-grid">
+              <label class="admin-stat-field"><span>ID da pasta</span><input id="character-id" placeholder="meu-personagem"></label>
+              <label class="admin-stat-field"><span>Nome</span><input id="character-name" placeholder="Nome do personagem"></label>
+              <label class="admin-stat-field"><span>Classe base</span><select id="character-class"><option value="assassin">Assassino</option><option value="fighter" selected>Guerreiro</option><option value="tank">Tank</option><option value="mage">Mago</option></select></label>
+              <label class="admin-stat-field"><span>Escala visual</span><input id="character-scale" type="number" min=".25" max="3" step=".05" value="1"></label>
+              <label class="admin-stat-field"><span>Largura do quadro</span><input id="character-frame-width" type="number" min="1" value="96"></label>
+              <label class="admin-stat-field"><span>Altura do quadro</span><input id="character-frame-height" type="number" min="1" value="96"></label>
+              <label class="admin-stat-field"><span>Vida base (referência)</span><input id="character-hp" type="number" value="250"></label>
+              <label class="admin-stat-field"><span>Ataque (referência)</span><input id="character-atk" type="number" value="100"></label>
+              <label class="admin-stat-field"><span>Defesa (referência)</span><input id="character-def" type="number" value="80"></label>
+              <label class="admin-stat-field"><span>Velocidade (referência)</span><input id="character-move" type="number" value="100"></label>
+              <label class="admin-stat-field"><span>Arquivo spritesheet PNG</span><input id="character-sprite-file" type="file" accept="image/png,image/webp"></label>
+              <label class="admin-stat-field"><span>Retrato PNG (opcional)</span><input id="character-portrait-file" type="file" accept="image/png,image/webp"></label>
+              <label class="admin-stat-field"><span>Linha parado (idle)</span><input id="character-idle-row" type="number" min="0" value="0"></label>
+              <label class="admin-stat-field"><span>Quadros parado</span><input id="character-idle-frames" type="number" min="1" value="1"></label>
+              <label class="admin-stat-field"><span>Linha andando (run)</span><input id="character-run-row" type="number" min="0" value="1"></label>
+              <label class="admin-stat-field"><span>Quadros andando</span><input id="character-run-frames" type="number" min="1" value="1"></label>
+              <label class="admin-stat-field"><span>Linha pulando (jump)</span><input id="character-jump-row" type="number" min="0" value="2"></label>
+            </div>
+            <label class="admin-stat-field"><span>Descrição</span><textarea id="character-description" rows="2" placeholder="Descrição do personagem"></textarea></label>
+            <p class="muted-text">As estatísticas são registradas como referência; o combate continua usando os atributos e habilidades da classe-base para preservar o balanceamento atual.</p>
+          </div>
+        </div>
+      </div>
+
     <!-- ABA 8: CONTROLES & HUD ESTILO FREE FIRE -->
     <div id="tab-controls" class="tab-panel">
       <div class="brawl-shop-banner">
@@ -601,6 +649,7 @@
   <div id="skill-floating-popover" class="skill-popover hidden" role="tooltip"></div>
   <footer id="main-footer">ARENA WARS · VERSÃO 1.0 · EMBLEMAS DE HABILIDADE · ESCALA DE CLASSES · INVENTÁRIO COM HERÓI AO VIVO</footer>
 </div>
+<script src="character-editor.js?v=20261206-character-editor1"></script>
 <script src="game.js?v=20261206-matchmaking-mobile1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
