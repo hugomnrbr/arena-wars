@@ -3172,6 +3172,7 @@ let onlineRevision = 0;
 // Isso evita alterar personagens/projéteis no meio de um frame e descarta estados atrasados.
 let onlinePendingState = null;
 let onlineLastAppliedRevision = 0;
+let onlineLastTerrainEventId = 0;
 function getLocalCombatant() {
   return combatants.find(c => c.id === localCombatantId) || combatants.find(c => c.isHuman) || combatants[0] || null;
 }
@@ -5459,6 +5460,7 @@ function activateAuthoritative(packet) {
   onlineMatch.authoritative = true;
   onlinePendingState = null;
   onlineLastAppliedRevision = 0;
+  onlineLastTerrainEventId = 0;
   onlineLastInputAt = 0;
   showToast('Servidor oficial conectado: a arena agora é simulada pelo Render.');
 }
@@ -5476,6 +5478,14 @@ function applyAuthoritativeState(state) {
   }
   if (Array.isArray(state.projectiles)) projectiles = state.projectiles.map(p => ({ ...p, trail: p.trail || [] }));
   if (Number.isFinite(state.wind)) wind = state.wind;
+  if (Number.isFinite(state.windTimer)) windTimer = state.windTimer;
+  if (Array.isArray(state.terrainEvents)) {
+    for (const event of state.terrainEvents) {
+      if (Number(event.id) <= onlineLastTerrainEventId) continue;
+      carveCrater(event.x, event.y, event.radius);
+      onlineLastTerrainEventId = Math.max(onlineLastTerrainEventId, Number(event.id) || 0);
+    }
+  }
   if (state.gameOver && !gameOver) {
     gameOver = true;
     const me = getLocalCombatant();
