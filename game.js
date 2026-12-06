@@ -1712,7 +1712,11 @@ function renderInventoryPreviewHero() {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  drawCartoonHero(ctx, 130, 114, {
+  const customPreviewDrawn = window.ArenaCharacters?.drawForCombatant?.(ctx, {
+    classId: playerState.selectedClass, x: 130, y: 114, hp: 1,
+    facing: 1, vx: 0, onGround: true, idleAnim: previewAnimTime * 3.8
+  }) === true;
+  if (!customPreviewDrawn) drawCartoonHero(ctx, 130, 114, {
     classColor: cls.color,
     facing: 1,
     aimAngle: 0.32 + Math.sin(previewAnimTime * 1.8) * 0.14,
