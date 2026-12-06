@@ -112,6 +112,20 @@ function applyInput(battle,userId,input,now=Date.now()) {
 function configurePlayer(battle,userId,setup={}) {
   const p=battle.combatants.find(c=>c.userId===userId);
   if(!p)return false;
+  const rawStats=setup.stats&&typeof setup.stats==="object"?setup.stats:{};
+  const hp=clamp(Number(rawStats.hp)||p.maxHp,60,600);
+  p.stats={
+    ...p.stats,
+    hp,atk:clamp(Number(rawStats.atk)||p.stats.atk,5,220),
+    def:clamp(Number(rawStats.def)||p.stats.def,0,350),
+    actualPxSpeed:clamp(Number(rawStats.actualPxSpeed)||p.stats.actualPxSpeed,80,500),
+    actualShotCdMs:clamp(Number(rawStats.actualShotCdMs)||p.stats.actualShotCdMs,320,5000),
+    blastRadius:clamp(Number(rawStats.blastRadius)||p.stats.blastRadius,20,120),
+    critChancePct:clamp(Number(rawStats.critChancePct)||p.stats.critChancePct,0,75),
+    critDmgMult:clamp(Number(rawStats.critDmgMult)||p.stats.critDmgMult,1,3),
+    windResistMult:clamp(Number(rawStats.windResistMult)||p.stats.windResistMult,0,2)
+  };
+  p.maxHp=hp;p.hp=hp;p.shotCdMs=p.stats.actualShotCdMs;
   const allowed=new Set(["blink_crit","instant_shot","buff_shot","shield","stealth_speed","high_jump","heal","double_shot","fan_3","fan_5","cdr_burst"]);
   p.activeBar=(Array.isArray(setup.activeBar)?setup.activeBar:[]).slice(0,5).filter(sk=>sk&&allowed.has(sk.kind)).map((sk,i)=>({
     id:String(sk.id||("skill_"+i)).slice(0,48),kind:sk.kind,
