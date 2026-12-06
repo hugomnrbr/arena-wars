@@ -44,12 +44,20 @@ function drawCharacter(ctx, p) {
   const rawFrame = Math.floor(Math.max(0, now - clock.startedAt) * fps);
   const frame = cfg.loop === false ? Math.min(frames - 1, rawFrame) : rawFrame % frames;
   const rect = frameRects ? frameRects[frame] : null;
-  const sw = Math.max(1, Number(rect?.width ?? cfg.width) || fw);
-  const sh = Math.max(1, Number(rect?.height ?? cfg.height) || fh);
-  const sx = Number.isFinite(Number(rect?.x ?? cfg.x)) ? Number(rect?.x ?? cfg.x) + (frameRects ? 0 : frame * sw) : frame * fw;
-  const sy = Number.isFinite(Number(rect?.y ?? cfg.y)) ? Number(rect?.y ?? cfg.y) : Math.max(0, Number(cfg.row) || 0) * fh;
+  const staticImage = c.staticImage === true;
+  const sw = staticImage ? img.naturalWidth : Math.max(1, Number(rect?.width ?? cfg.width) || fw);
+  const sh = staticImage ? img.naturalHeight : Math.max(1, Number(rect?.height ?? cfg.height) || fh);
+  const sx = staticImage ? 0 : (Number.isFinite(Number(rect?.x ?? cfg.x)) ? Number(rect?.x ?? cfg.x) + (frameRects ? 0 : frame * sw) : frame * fw);
+  const sy = staticImage ? 0 : (Number.isFinite(Number(rect?.y ?? cfg.y)) ? Number(rect?.y ?? cfg.y) : Math.max(0, Number(cfg.row) || 0) * fh);
   const scale = Math.max(.25, Math.min(3, Number(c.scale) || 1));
-  const dw = (Number(c.displayWidth) || 76) * scale, dh = (Number(c.displayHeight) || 76) * scale;
+  let dw = (Number(c.displayWidth) || 76) * scale;
+  let dh = (Number(c.displayHeight) || 76) * scale;
+  if (staticImage) {
+    // Imagem estática: enquadra o arquivo inteiro e preserva a proporção original.
+    const fit = Math.min(dw / sw, dh / sh);
+    dw = sw * fit;
+    dh = sh * fit;
+  }
   ctx.save();
   ctx.translate(p.x, p.y);
   if ((p.facing || 1) < 0) ctx.scale(-1,1);
@@ -191,13 +199,18 @@ async function loadProjectCharacters() {
       const configResponse = await fetch(base + 'character.json', {cache:'no-store'});
       if (!configResponse.ok) continue;
       const config = await configResponse.json();
-      const spriteResponse = await fetch(base + (config.sprite || 'sprite.png'), {cache:'no-store'});
+      const spriteUrl = new URL(config.sprite || 'sprite.png', new URL(base, document.baseURI)).href;
+      const spriteResponse = await fetch(spriteUrl, {cache:'no-store'});
       if (!spriteResponse.ok) continue;
       const spriteBlob = await spriteResponse.blob();
       const rawSpriteData = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(spriteBlob); });
-      const spriteData = await cleanSpriteSheet(rawSpriteData);
+      const spriteData = config.staticImage ? rawSpriteData : await cleanSpriteSheet(rawSpriteData);
       let portraitData = spriteData;
-      if (config.portrait) { const pr=await fetch(base+config.portrait); if(pr.ok){const blob=await pr.blob(); portraitData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});} }
+      if (config.portrait) {
+        const portraitUrl = new URL(config.portrait, new URL(base, document.baseURI)).href;
+        const pr = await fetch(portraitUrl, {cache:'no-store'});
+        if (pr.ok) { const blob=await pr.blob(); portraitData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);}); }
+      }
       characters = characters.filter(c => c.id !== config.id);
       characters.push({...config,spriteData,portraitData,source:'project'});
     }
