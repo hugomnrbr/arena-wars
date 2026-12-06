@@ -50,12 +50,20 @@ async function authorizeRoom(roomId, userId, accessToken) {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
   const { data, error } = await userClient.rpc("get_arena_match_session", { p_session_id: roomId });
-  if (error) throw error;
-  if (!data || !Array.isArray(data.players) || data.players.length !== 2 ||
-      !data.players.some(player => player.userId === userId)) {
-    throw new Error("Você não participa desta sessão privada.");
+  if (!error && data && Array.isArray(data.players) && data.players.length === 2 &&
+      data.players.some(player => player.userId === userId)) {
+    return data;
   }
-  return data;
+
+  // Mantém compatibilidade com salas privadas por código criadas manualmente.
+  const [{ data: room, error: roomError }, { data: member, error: memberError }] = await Promise.all([
+    userClient.from("game_rooms").select("id,host_id,status,mode,match_type,balance_mode,map_type,name,max_players").eq("id", roomId).maybeSingle(),
+    userClient.from("room_players").select("room_id,user_id").eq("room_id", roomId).eq("user_id", userId).maybeSingle()
+  ]);
+  if (roomError) throw roomError;
+  if (memberError) throw memberError;
+  if (!room || !member) throw error || new Error("Você não participa desta sala.");
+  return room;
 }
 
 function getRoom(roomId, roomInfo) {
@@ -69,6 +77,7 @@ function getRoom(roomId, roomInfo) {
       balanceMode: roomInfo.balance_mode || "standard",
       mapType: roomInfo.map_type || "classic",
       name: roomInfo.name || "Arena 1v1",
+      isPrivateMatch: Array.isArray(roomInfo.players) && roomInfo.players.length === 2,
       players: Array.isArray(roomInfo.players) ? roomInfo.players : [],
       peers: new Map(),
       battle: null,
@@ -154,7 +163,7 @@ server.on("upgrade", async (req, socket, head) => {
       broadcast(room, "player_connected", { userId: user.id, players: [...room.peers.keys()] }, ws);
 
       // O servidor cria e inicia a sessão assim que os dois participantes entram.
-      if (room.peers.size === 2 && !room.battle) {
+      if (room.isPrivateMatch && room.peers.size === 2 && !room.battle) {
         const ordered = room.players;
         const battlePlayers = ordered.map((player, index) => ({
           id: index === 0 ? "human_p1" : "enemy_0",
