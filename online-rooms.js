@@ -100,67 +100,23 @@
     const mapType = options.mapType || "classic";
     let isHost = false;
 
-    // A busca automática consulta as salas diretamente no banco, sem depender
-    // da lista visual do lobby. Só considera filas 1v1 compatíveis e vagas.
-    const findOpenRoom = async () => {
-      // Consulta as salas diretamente. A RPC list_arena_rooms não existe
-      // no schema-base e respostas diferentes da RPC antiga escondiam filas.
-      const { data: rooms, error } = await client.from("game_rooms")
-        .select("id,code,name,host_id,mode,match_type,balance_mode,map_type,max_players,status,created_at")
-        .eq("status", "waiting")
-        .eq("mode", mode)
-        .eq("match_type", matchType)
-        .eq("name", "Matchmaking 1v1")
-        .neq("host_id", user.id)
-        .order("created_at", { ascending: true })
-        .limit(30);
-      if (error) throw error;
-      if (!rooms?.length) return null;
-
-      // Conta participantes reais para não tentar entrar em uma fila já cheia.
-      const ids = rooms.map(room => room.id);
-      const membersResult = await client.from("room_players")
-        .select("room_id")
-        .in("room_id", ids);
-      if (membersResult.error) throw membersResult.error;
-      const counts = new Map();
-      (membersResult.data || []).forEach(member =>
-        counts.set(member.room_id, (counts.get(member.room_id) || 0) + 1)
-      );
-      return rooms.find(room =>
-        (counts.get(room.id) || 0) < Number(room.max_players || 2)
-      ) || null;
-    };
-
-    const candidate = await findOpenRoom();
-    if (candidate) {
-      try {
-        const joined = await joinRoom(candidate.code, { throwOnError: true });
-        if (!joined) throw new Error("Não foi possível entrar na fila encontrada.");
-      } catch (error) {
-        console.warn("[Arena Wars] A sala encontrada já foi ocupada; criando/aguardando outra fila:", error);
-      }
-    }
-
-    if (!currentRoom) {
-      const params = {
-        p_name: "Matchmaking 1v1",
-        p_mode: mode, p_match_type: matchType,
-        p_balance_mode: options.balanceMode || "standard",
-        p_map_type: mapType, p_class_id: getClassId()
-      };
-      const { data, error } = await client.rpc("create_arena_room", params);
-      if (error) throw error;
-      currentRoom = Array.isArray(data) ? data[0] : data;
-      if (!currentRoom?.id) throw new Error("O matchmaking não recebeu os dados da sala.");
-      isHost = true;
-      window.arenaOnlineUser = user;
-      subscribeRoom();
-      await renderCurrentRoom();
-      await connectBattleRoom();
-    } else {
-      isHost = currentRoom.host_id === user.id;
-    }
+    // O banco faz o pareamento atomicamente, sob um lock por fila.
+    // Isso impede que dois jogadores simultâneos criem salas separadas.
+    const { data: matchData, error: matchError } = await client.rpc("find_or_create_arena_match", {
+      p_match_type: matchType,
+      p_balance_mode: options.balanceMode || "standard",
+      p_map_type: mapType,
+      p_class_id: getClassId()
+    });
+    if (matchError) throw new Error("Falha ao entrar na fila de matchmaking: " + matchError.message);
+    const match = Array.isArray(matchData) ? matchData[0] : matchData;
+    currentRoom = match?.room || null;
+    isHost = !!match?.is_host;
+    if (!currentRoom?.id) throw new Error("O matchmaking não retornou uma sala válida.");
+    window.arenaOnlineUser = user;
+    subscribeRoom();
+    await renderCurrentRoom();
+    await connectBattleRoom();
 
     const startedAt = Date.now();
     const searchDuration = 30000;
@@ -174,8 +130,6 @@
       }
       if (window.arenaGame?.isOnline?.()) return true;
 
-      // Se dois jogadores criaram a fila ao mesmo tempo, o ID maior migra
-      // para a sala do ID menor. Assim os dois não ficam presos em salas vazias.
       if (isHost && currentRoom) {
         const otherQueue = await findOpenRoom();
         if (otherQueue && user.id.localeCompare(otherQueue.host_id) > 0) {
