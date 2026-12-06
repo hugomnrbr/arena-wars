@@ -4862,7 +4862,11 @@ function loop(now) {
       pctx.beginPath();
       pctx.ellipse(140, 166, 42, 10, 0, 0, Math.PI * 2);
       pctx.fill();
-      drawCartoonHero(pctx, 140, 126, {
+      const customPreviewDrawn = window.ArenaCharacters?.drawForCombatant?.(pctx, {
+        classId: playerState.selectedClass, x: 140, y: 126, hp: 1,
+        facing: 1, vx: 0, onGround: true, idleAnim: previewAnimTime * 3.8
+      }) === true;
+      if (!customPreviewDrawn) drawCartoonHero(pctx, 140, 126, {
         classColor: cls.color,
         facing: 1,
         aimAngle: 0.35 + Math.sin(previewAnimTime * 1.8) * 0.14,
