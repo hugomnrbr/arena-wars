@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {createTerrain,makeBattle,applyInput,stepBattle,carveCrater,WORLD_W,WORLD_H}=require("./battle-engine");
+const {createTerrain,makeBattle,configurePlayer,applyInput,stepBattle,carveCrater,WORLD_W,WORLD_H}=require("./battle-engine");
 test("gera terreno reproduzível para mapas suportados",()=>{for(const map of ["classic","canyon","islands","volcano","glacier","ruins"]){const a=createTerrain(map),b=createTerrain(map);assert.equal(a.terrain.length,WORLD_W*WORLD_H);assert.deepEqual(a.terrain,b.terrain);}});
 test("somente jogador da sala recebe controle válido",()=>{const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});assert.equal(applyInput(b,"intruso",{move:1}),false);assert.equal(applyInput(b,"u1",{move:1}),true);});
 test("tick aplica movimento e atualiza revisão",()=>{const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1",stats:{actualPxSpeed:240}},{id:"b",userId:"u2"}]});applyInput(b,"u1",{move:1});const before=b.combatants[0].x;const state=stepBattle(b,1/30,Date.now()+2000);assert.ok(b.combatants[0].x>before);assert.equal(state.revision,1);});
