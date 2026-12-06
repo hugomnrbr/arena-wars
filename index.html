@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="screen-orientation" content="landscape">
+<meta name="x5-orientation" content="landscape">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Arena Wars 1.1 — Habilidades em Grade, Crescimento de Classes & Inventário 3D/Cartoon</title>
+<link rel="stylesheet" href="style.css?v=20261206-character-editor1">
+</head>
+<body>
+<!-- AVISO AUTOMÁTICO CASO O CELULAR ESTEJA EM PÉ (RETRATO) -->
+<div id="rotate-overlay" class="rotate-overlay">
+  <div class="rotate-box">
+    <div class="rotate-phone">📱</div>
+    <h2>GIRE O CELULAR PARA HORIZONTAL</h2>
+    <p>Arena Wars foi otimizado para jogar deitado (paisagem) em tela cheia!</p>
+    <button id="btn-force-landscape" class="cartoon-btn play-btn">🔄 Ativar Tela Cheia Horizontal</button>
+  </div>
+</div>
+
+<div id="game-shell">
+  <!-- TOPBAR ESTILO BRAWL -->
+  <header class="topbar" id="main-topbar">
+    <div class="brand">
+      <div class="brand-badge">⚔️</div>
+      <div>
+        <strong>ARENA WARS</strong>
+        <small>VERSÃO 1.1 · VISÃO AMPLA &amp; MAPAS VARIADOS · COMBATE REBALANCEADO · MODO PAISAGEM · POÇÕES &amp; ARENAS GIGANTES</small>
+      </div>
+    </div>
+
+    <div class="player-summary">
+      <div class="pill-cartoon class-pill" id="top-class-badge">🗡️ ASSASSINO · NV.CLASSE 1/20</div>
+      <div class="xp-box">
+        <div class="xp-head">
+          <strong id="top-level">CONTA NV. 1 / 100</strong>
+          <span id="top-xp-text">0 / 100 XP</span>
+        </div>
+        <div class="xp-track"><i id="top-xp-bar"></i></div>
+      </div>
+      <div class="pill-cartoon gold-pill" title="Ouro">🪙 <b id="top-gold">450</b></div>
+      <div class="pill-cartoon sp-pill" title="Pontos de Atributo">📊 <b id="top-attr-pts">5</b> PTS</div>
+      <div class="pill-cartoon rank-pill" id="top-rank-badge" title="Patente Ranked">🏅 <b id="top-rank-label">Bronze 1 · ★0/5</b></div>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-fullscreen" class="cartoon-btn small-btn blue-btn" title="Tela Cheia">⛶ Tela Cheia</button>
+      <button id="btn-sound-toggle" class="cartoon-btn small-btn" title="Ativar/Mutar Som">🔊 Som: ON</button>
+      <button id="btn-to-lobby" class="cartoon-btn small-btn hidden">🏠 Lobby</button>
+      <button id="btn-debug-xp" class="cartoon-btn small-btn alt" title="Testar Evolução">+1 Nível Conta &amp; Classe</button>
+    </div>
+  </header>
+
+  <!-- ================= TELA DE LOBBY ================= -->
+  <section id="lobby-view" class="lobby-container">
+    <nav class="lobby-tabs">
+      <button class="tab-btn active" data-tab="play">🎮 Jogar &amp; Modos (1v1–4v4)</button>
+      <button class="tab-btn" data-tab="attributes">📊 Atributos <span class="tab-dot" id="attr-alert"></span></button>
+      <button class="tab-btn" data-tab="build">⚡ Habilidades (20)</button>
+      <button class="tab-btn" data-tab="classes">🎭 Classes &amp; Nível</button>
+      <button class="tab-btn" data-tab="inventory">🎒 Inventário &amp; Poções</button>
+      <button class="tab-btn" data-tab="shop">🛒 Loja Brawl</button>
+      <button class="tab-btn" data-tab="controls">⚙️ Controles HUD</button>
+      <button class="tab-btn admin-tab-btn" data-tab="admin">🛠️ Admin Assets</button>
+    </nav>
+
+    <!-- ABA 1: JOGAR (1 TELA ÚNICA SEM ROLAGEM + JANELAS PARA SALAS & AMIGOS) -->
+    <div id="tab-play" class="tab-panel active">
+      <div class="play-grid">
+        <!-- Palco Cartoon Compacto do Personagem -->
+        <div class="hero-stage-card">
+          <div class="stage-banner">
+            <span id="lobby-class-tag">RECARGA TIRO: 1.05s</span>
+            <span class="lvl-badge" id="lobby-class-lvl-tag">CLASSE NV. 1/20</span>
+          </div>
+
+          <div class="cartoon-stage">
+            <div class="stage-clouds">☁️ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ☁️</div>
+            <canvas id="preview-canvas" width="280" height="215"></canvas>
+          </div>
+
+          <div class="hero-stage-footer">
+            <div class="hero-title-row">
+              <h2 id="lobby-class-name">🗡️ Assassino</h2>
+              <button type="button" class="cartoon-btn small-btn blue-btn" data-open-modal="modal-hero-stats">📊 Status</button>
+            </div>
+            <div class="class-xp-wrap">
+              <div class="xp-head">
+                <small id="lobby-cxp-label">Maestria: Nv. 1 / 20</small>
+                <small id="lobby-cxp-nums">0 / 80 XP</small>
+              </div>
+              <div class="xp-track"><i id="lobby-cxp-bar" style="background:linear-gradient(90deg,#ffd43b,#ff922b)"></i></div>
+            </div>
+            <!-- Resumo rápido da Build equipada -->
+            <div class="mini-build-strip" id="lobby-build-preview"></div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Matchmaking em 1 Tela + Botões de Janelas -->
+        <div class="matchmaking-panel">
+          <div class="mode-card hero-mode">
+            <div class="mode-body">
+              <div class="mode-header-compact">
+                <h3>⚔️ Batalha Rápida</h3>
+                <div class="lobby-window-triggers">
+                  <button type="button" class="cartoon-btn small-btn blue-btn" data-open-modal="modal-create-room">🏟️ Criar Sala</button>
+                  <button type="button" class="cartoon-btn small-btn blue-btn" data-open-modal="modal-join-room">🔑 Salas</button>
+                  <button type="button" class="cartoon-btn small-btn alt" data-open-modal="modal-friends">🤝 Amigos (<span id="friends-count">0</span>)</button>
+                </div>
+              </div>
+
+              <div class="mode-selector-grid" id="queue-mode-selector">
+                <button class="mode-pill-btn active" data-mode="1v1">
+                  <strong>1x1</strong>
+                  <small>Duelo</small>
+                </button>
+                <button class="mode-pill-btn" data-mode="2v2">
+                  <strong>2x2</strong>
+                  <small>Duplas</small>
+                </button>
+                <button class="mode-pill-btn" data-mode="3v3">
+                  <strong>3x3</strong>
+                  <small>Trio</small>
+                </button>
+                <button class="mode-pill-btn" data-mode="4v4">
+                  <strong>4x4</strong>
+                  <small>Guerra</small>
+                </button>
+              </div>
+
+              <div class="form-row compact-selects">
+                <select id="queue-match-type" title="Tipo de Partida">
+                  <option value="normal">🎮 Normal</option>
+                  <option value="ranked">🏆 Ranked</option>
+                </select>
+                <select id="queue-balance-mode" title="Regras de Atributos">
+                  <option value="standard">⚔️ Atributos</option>
+                  <option value="balanced">⚖️ Equilibrado</option>
+                </select>
+                <select id="queue-map-select" title="Mapa">
+                  <option value="random">🎲 Aleatório</option>
+                  <option value="classic">🌳 Vale</option>
+                  <option value="canyon">🏜️ Cânion</option>
+                  <option value="islands">🏝️ Ilhas</option>
+                  <option value="volcano">🌋 Vulcão</option>
+                  <option value="glacier">❄️ Geleira</option>
+                  <option value="ruins">🏛️ Ruínas</option>
+                </select>
+              </div>
+
+              <div class="queue-opponent-picker" id="queue-opponent-picker">
+                <span class="queue-opponent-title">COMO DESEJA JOGAR?</span>
+                <div class="queue-opponent-options">
+                  <button type="button" class="queue-opponent-btn active" data-queue-opponent="players">🌐 Procurar jogadores</button>
+                  <button type="button" class="queue-opponent-btn" data-queue-opponent="bots">🤖 Jogar contra bots</button>
+                </div>
+                <small id="queue-opponent-help">Busca jogadores reais no matchmaking.</small>
+              </div>
+
+              <div class="rank-banner-box" id="lobby-rank-card"></div>
+
+              <div id="queue-status" class="queue-box hidden">
+                <span class="spinner"></span> Buscando sala <b id="queue-mode-label">1x1</b>... <b id="queue-timer">0s</b>
+                <button id="btn-cancel-queue" class="cartoon-btn danger-btn small-btn">Cancelar</button>
+              </div>
+              <button id="btn-find-match" class="cartoon-btn play-btn big-jogar-btn">⚔️ JOGAR (1x1 · NORMAL · ATRIBUTOS)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= JANELAS MODAIS DO LOBBY (ABREM AO CLICAR NAS FUNÇÕES) ================= -->
+      <!-- JANELA 1: STATUS DETALHADOS DO HERÓI -->
+      <div id="modal-hero-stats" class="lobby-modal-backdrop hidden">
+        <div class="lobby-modal-window">
+          <div class="lobby-modal-head">
+            <h3>📊 Atributos Atuais do Personagem</h3>
+            <button type="button" class="cartoon-btn small-btn danger-btn" data-close-modal="modal-hero-stats">✕ Fechar</button>
+          </div>
+          <div class="stats-grid" id="lobby-stats-grid"></div>
+        </div>
+      </div>
+
+      <!-- JANELA 2: CRIAR SALA & CONVITE -->
+      <div id="modal-create-room" class="lobby-modal-backdrop hidden">
+        <div class="lobby-modal-window">
+          <div class="lobby-modal-head">
+            <h3>🏟️ Criar Sala &amp; Convite <span class="mode-tag-pill" id="room-lobby-badge">SALA</span></h3>
+            <button type="button" class="cartoon-btn small-btn danger-btn" data-close-modal="modal-create-room">✕ Fechar</button>
+          </div>
+          <div id="create-room-form" class="form-col">
+            <input type="text" id="create-room-name" value="Arena dos Campeões" placeholder="Nome da sala">
+            <div class="form-row" style="margin:0">
+              <input type="password" id="create-room-pass" placeholder="Senha opcional (vazio = livre)">
+              <select id="create-room-mode">
+                <option value="1v1">Formato: 1x1</option>
+                <option value="2v2">Formato: 2x2</option>
+                <option value="3v3">Formato: 3x3</option>
+                <option value="4v4">Formato: 4x4</option>
+              </select>
+            </div>
+            <div class="form-row" style="margin:0">
+              <select id="create-room-type">
+                <option value="normal">🎮 Partida Normal</option>
+                <option value="ranked">🏆 Partida Ranked</option>
+              </select>
+              <select id="create-room-balance">
+                <option value="standard">⚔️ Normal (Atributos &amp; Armas)</option>
+                <option value="balanced">⚖️ Modo Equilibrado</option>
+              </select>
+            </div>
+            <div class="form-row" style="margin:0">
+              <select id="create-room-map">
+                <option value="classic">🌳 Vale Verdejante</option>
+                <option value="canyon">🏜️ Desfiladeiro Rubro</option>
+                <option value="islands">🏝️ Ilhas Celestes</option>
+                <option value="volcano">🌋 Cratera Vulcânica</option>
+                <option value="glacier">❄️ Geleira Polar</option>
+                <option value="ruins">🏛️ Ruínas Antigas</option>
+              </select>
+              <select id="create-room-diff">
+                <option value="normal">Bots: Normal</option>
+                <option value="hard">Bots: Mestre (+22%)</option>
+              </select>
+            </div>
+            <button id="btn-create-room" class="cartoon-btn blue-btn">🏠 Criar Sala (Aguardar Jogadores)</button>
+          </div>
+          <div id="active-room-panel" class="active-room-box hidden"></div>
+        </div>
+      </div>
+
+      <!-- JANELA 3: PROCURAR SALA POR CÓDIGO / LISTA -->
+      <div id="modal-join-room" class="lobby-modal-backdrop hidden">
+        <div class="lobby-modal-window">
+          <div class="lobby-modal-head">
+            <h3>🔑 Salas Abertas &amp; Código</h3>
+            <button type="button" class="cartoon-btn small-btn danger-btn" data-close-modal="modal-join-room">✕ Fechar</button>
+          </div>
+          <div class="form-col" style="margin-bottom:8px">
+            <div class="form-row" style="margin:0">
+              <input type="text" id="join-room-code" placeholder="Código (Ex: #ARENA-101)">
+              <input type="password" id="join-room-pass" placeholder="Senha (se tiver)">
+            </div>
+            <button id="btn-join-code" class="cartoon-btn blue-btn small-btn">🚪 Entrar na Sala</button>
+          </div>
+          <div class="room-list" id="custom-room-list"></div>
+        </div>
+      </div>
+
+      <!-- JANELA 4: LISTA DE AMIGOS -->
+      <div id="modal-friends" class="lobby-modal-backdrop hidden">
+        <div class="lobby-modal-window">
+          <div class="lobby-modal-head">
+            <h3>🤝 Jogadores Adicionados</h3>
+            <button type="button" class="cartoon-btn small-btn danger-btn" data-close-modal="modal-friends">✕ Fechar</button>
+          </div>
+          <div id="friends-list" class="friends-strip"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 2: DISTRIBUIÇÃO LIVRE DE ATRIBUTOS -->
+    <div id="tab-attributes" class="tab-panel">
+      <div class="panel-header split">
+        <div>
+          <h2>📊 Distribuição Livre de Atributos</h2>
+          <p class="muted-text">Cada ponto tem impacto real no combate! Fórmula de Dano: <b>Ataque × [200 ÷ (200 + Defesa)]</b> · Crítico: <b>1,5×</b> (limite 65%).</p>
+        </div>
+        <div class="skill-actions">
+          <div class="pill-cartoon sp-pill">Pontos Disponíveis: <b id="attr-avail-count">5</b></div>
+          <button id="btn-reset-attrs" class="cartoon-btn small-btn danger-btn">↺ Devolver Todos os Pontos (Grátis)</button>
+        </div>
+      </div>
+
+      <div class="attr-allocator-grid" id="attr-allocator-grid"></div>
+    </div>
+
+    <!-- ABA 3: BUILD DE HABILIDADES EM GRADE + TOOLTIP HOVER / 1 TOQUE -->
+    <div id="tab-build" class="tab-panel">
+      <div class="panel-header split">
+        <div>
+          <h2>⚡ Habilidades — <span id="build-class-label">Assassino (Nv. 1 / 20)</span></h2>
+          <p class="muted-text">Passe o mouse (ou dê <b>1 toque no celular</b>) em qualquer emblema de habilidade para abrir os detalhes e equipar na sua barra!</p>
+        </div>
+        <div class="pill-cartoon class-pill" id="build-unlocked-count">1 / 20 Desbloqueadas</div>
+      </div>
+
+      <!-- FILTRO DE HABILIDADES POR CLASSE -->
+      <div class="skill-filter-bar" id="skill-class-filter">
+        <span class="filter-label">🔍 Habilidade da Classe:</span>
+        <button class="filter-btn active" data-skill-class="current">⭐ Classe Atual</button>
+        <button class="filter-btn" data-skill-class="assassin">🗡️ Assassino</button>
+        <button class="filter-btn" data-skill-class="fighter">⚔️ Guerreiro (Lutador)</button>
+        <button class="filter-btn" data-skill-class="tank">🛡️ Tank</button>
+        <button class="filter-btn" data-skill-class="mage">🔮 Mago</button>
+      </div>
+
+      <div class="build-deck-box">
+        <h3>Barra Equipada da Classe Ativa — Selecione o Slot [1–5] e Escolha o Emblema Abaixo</h3>
+        <div class="deck-slots" id="equipped-build-slots"></div>
+      </div>
+
+      <div class="build-pool-grid skill-emblem-layout">
+        <div class="skill-branch-box">
+          <h3>🎯 Habilidades Ativas (Níveis 1–16)</h3>
+          <div class="skill-emblem-grid" id="active-skills-pool"></div>
+        </div>
+        <div class="skill-branch-box passive-branch-box">
+          <h3>🧬 Passivas Supremas (Níveis 17–20)</h3>
+          <div class="skill-emblem-grid passive-emblem-grid" id="passive-skills-pool"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 4: CLASSES ESTILO BRAWL -->
+    <div id="tab-classes" class="tab-panel">
+      <div class="panel-header">
+        <h2>🎭 Escolha sua Classe</h2>
+        <p class="muted-text">Cada classe tem visual próprio, recarga de disparo e 20 habilidades exclusivas!</p>
+      </div>
+      <div class="classes-grid brawl-cards-grid" id="classes-grid"></div>
+    </div>
+
+    <!-- ABA 5: INVENTÁRIO VISUAL COM PERSONAGEM & COMPARATIVO DE ATRIBUTOS -->
+    <div id="tab-inventory" class="tab-panel">
+      <div class="panel-header split">
+        <div>
+          <h2>🎒 Inventário, Equipamentos &amp; Poções</h2>
+          <p class="muted-text">Veja seu herói equipando cada arma, armadura e relíquia ao vivo e compare os atributos <b>Sem vs. Com Equipamentos</b>!</p>
+        </div>
+        <div class="shop-filters" id="inv-filters">
+          <button class="filter-btn active" data-inv-filter="all">Todos</button>
+          <button class="filter-btn" data-inv-filter="potion">🧪 Poções</button>
+          <button class="filter-btn" data-inv-filter="weapon">🔫 Armas</button>
+          <button class="filter-btn" data-inv-filter="armor">🛡️ Armaduras</button>
+          <button class="filter-btn" data-inv-filter="relic">💎 Relíquias</button>
+        </div>
+      </div>
+      <div class="inventory-layout enhanced-inv-layout">
+        <div class="inv-showcase-col">
+          <div class="inv-hero-stage">
+            <div class="inv-stage-top">
+              <span class="brawl-badge-pill" id="inv-hero-class-badge">🗡️ ASSASSINO</span>
+              <span class="brawl-badge-pill gold" id="inv-hero-lvl-badge">NV. 1</span>
+            </div>
+            <canvas id="inventory-preview-canvas" width="260" height="190"></canvas>
+            <div class="inv-stage-caption">Visual equipado em tempo real</div>
+          </div>
+
+          <div class="inv-stats-compare-box" id="inv-stats-compare"></div>
+
+          <div class="equipped-slots" id="equipped-slots"></div>
+        </div>
+        <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
+      </div>
+    </div>
+
+    <!-- ABA 6: LOJA ESTILO BRAWL -->
+    <div id="tab-shop" class="tab-panel">
+      <div class="brawl-shop-banner">
+        <div>
+          <span class="brawl-tag">OFERTAS DA ARENA</span>
+          <h2>🛒 LOJA OFICIAL · EQUIPAMENTOS &amp; POÇÕES</h2>
+          <p>Compre armas lendárias, armaduras, relíquias e poções consumíveis de cura, ataque e velocidade!</p>
+        </div>
+        <div class="shop-filters" id="shop-filters">
+          <button class="filter-btn active" data-filter="all">⭐ Todos</button>
+          <button class="filter-btn" data-filter="potion">🧪 Poções Essenciais</button>
+          <button class="filter-btn" data-filter="weapon">🔫 Armas</button>
+          <button class="filter-btn" data-filter="armor">🛡️ Armaduras</button>
+          <button class="filter-btn" data-filter="relic">💎 Relíquias</button>
+        </div>
+      </div>
+      <div class="shop-grid brawl-cards-grid" id="shop-grid"></div>
+    </div>
+
+    <!-- ABA 7: ÁREA ADMINISTRATIVA DE ASSETS & BALANCEAMENTO (ITENS, HABILIDADES E CLASSES) -->
+    <div id="tab-admin" class="tab-panel">
+      <div class="brawl-shop-banner admin-banner">
+        <div>
+          <span class="brawl-tag" style="background:#ff6b6b;color:#fff">PAINEL ADMINISTRATIVO · ASSETS &amp; STATUS</span>
+          <h2>🛠️ EDITOR DE IMAGENS &amp; ESTATÍSTICAS (ITENS, HABILIDADES E CLASSES)</h2>
+          <p>Personalize imagens e estatísticas de <b>Itens/Produtos</b> (Ataque, Defesa, Precisão, Alcance, Vel. Disparo, Crítico, HP, Preço), <b>Habilidades</b> (Recarga, Dano, Alcance/Raio, Cura, Duração) e <b>Classes</b>!</p>
+        </div>
+        <div class="admin-global-actions">
+          <button type="button" class="cartoon-btn small-btn blue-btn" id="btn-admin-export">📤 Exportar JSON</button>
+          <label class="cartoon-btn small-btn green-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+            📥 Importar JSON
+            <input type="file" id="input-admin-import" accept=".json,application/json" style="display:none">
+          </label>
+          <button type="button" class="cartoon-btn small-btn danger-btn" id="btn-admin-reset-all">↺ Restaurar Tudo</button>
+        </div>
+      </div>
+
+      <div class="admin-section-tabs" id="admin-section-tabs">
+        <button type="button" class="filter-btn active" data-admin-section="items">🎒 Itens &amp; Produtos</button>
+        <button type="button" class="filter-btn" data-admin-section="skills">⚡ Habilidades (80)</button>
+        <button type="button" class="filter-btn" data-admin-section="classes">🎭 Classes (4)</button>
+      </div>
+
+      <div class="admin-toolbar">
+        <div class="shop-filters" id="admin-filters">
+          <button class="filter-btn active" data-admin-filter="all">⭐ Todos</button>
+          <button class="filter-btn" data-admin-filter="weapon">🔫 Armas</button>
+          <button class="filter-btn" data-admin-filter="armor">🛡️ Armaduras</button>
+          <button class="filter-btn" data-admin-filter="relic">💎 Relíquias</button>
+          <button class="filter-btn" data-admin-filter="potion">🧪 Poções</button>
+        </div>
+        <input type="text" id="admin-search-input" class="admin-search" placeholder="🔎 Buscar por nome ou ID...">
+      </div>
+
+      <div class="admin-assets-grid" id="admin-assets-grid"></div>
+      <div class="character-editor-panel">
+        <div class="panel-header split">
+          <div><h2>🧙‍♂️ Editor de Personagens</h2><p class="muted-text">Crie personagens, importe uma pasta no padrão RPG Maker e configure spritesheets e animações.</p></div>
+          <div class="admin-global-actions">
+            <button type="button" class="cartoon-btn small-btn blue-btn" id="character-new">＋ Novo</button>
+            <button type="button" class="cartoon-btn small-btn green-btn" id="character-save">💾 Salvar personagem</button>
+            <button type="button" class="cartoon-btn small-btn blue-btn" id="character-use">⭐ Usar na classe</button>
+          </div>
+        </div>
+        <div class="character-editor-layout">
+          <aside class="character-editor-library">
+            <h3>Personagens cadastrados</h3>
+            <div id="character-editor-list"></div>
+            <button type="button" class="cartoon-btn small-btn blue-btn" id="character-export">📦 Exportar personagem</button>
+            <label class="cartoon-btn small-btn" style="cursor:pointer">📂 Importar pasta do personagem
+              <input id="character-import-folder" type="file" webkitdirectory directory multiple style="display:none">
+            </label>
+            <label class="cartoon-btn small-btn" style="cursor:pointer">📄 Importar JSON local
+              <input id="character-import-json" type="file" accept=".json,application/json" style="display:none">
+            </label>
+            <button type="button" class="cartoon-btn small-btn danger-btn" id="character-delete">🗑️ Excluir selecionado</button>
+          </aside>
+          <div class="character-editor-form">
+            <div class="character-editor-preview"><img id="character-preview" alt="Prévia do sprite"><span>Prévia do sprite</span></div>
+            <div class="admin-stats-grid">
+              <label class="admin-stat-field"><span>ID da pasta</span><input id="character-id" placeholder="meu-personagem"></label>
+              <label class="admin-stat-field"><span>Nome</span><input id="character-name" placeholder="Nome do personagem"></label>
+              <label class="admin-stat-field"><span>Classe base</span><select id="character-class"><option value="assassin">Assassino</option><option value="fighter" selected>Guerreiro</option><option value="tank">Tank</option><option value="mage">Mago</option></select></label>
+              <label class="admin-stat-field"><span>Escala visual</span><input id="character-scale" type="number" min=".25" max="3" step=".05" value="1"></label>
+              <label class="admin-stat-field"><span>Largura do quadro</span><input id="character-frame-width" type="number" min="1" value="96"></label>
+              <label class="admin-stat-field"><span>Altura do quadro</span><input id="character-frame-height" type="number" min="1" value="96"></label>
+              <label class="admin-stat-field"><span>Vida base (referência)</span><input id="character-hp" type="number" value="250"></label>
+              <label class="admin-stat-field"><span>Ataque (referência)</span><input id="character-atk" type="number" value="100"></label>
+              <label class="admin-stat-field"><span>Defesa (referência)</span><input id="character-def" type="number" value="80"></label>
+              <label class="admin-stat-field"><span>Velocidade (referência)</span><input id="character-move" type="number" value="100"></label>
+              <label class="admin-stat-field"><span>Arquivo spritesheet PNG</span><input id="character-sprite-file" type="file" accept="image/png,image/webp"></label>
+              <label class="admin-stat-field"><span>Retrato PNG (opcional)</span><input id="character-portrait-file" type="file" accept="image/png,image/webp"></label>
+              <label class="admin-stat-field"><span>Linha parado (idle)</span><input id="character-idle-row" type="number" min="0" value="0"></label>
+              <label class="admin-stat-field"><span>Quadros parado</span><input id="character-idle-frames" type="number" min="1" value="1"></label>
+              <label class="admin-stat-field"><span>Linha andando (run)</span><input id="character-run-row" type="number" min="0" value="1"></label>
+              <label class="admin-stat-field"><span>Quadros andando</span><input id="character-run-frames" type="number" min="1" value="1"></label>
+              <label class="admin-stat-field"><span>Linha pulando (jump)</span><input id="character-jump-row" type="number" min="0" value="2"></label>
+            </div>
+            <label class="admin-stat-field"><span>Descrição</span><textarea id="character-description" rows="2" placeholder="Descrição do personagem"></textarea></label>
+            <p class="muted-text">As estatísticas são registradas como referência; o combate continua usando os atributos e habilidades da classe-base para preservar o balanceamento atual.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ABA 8: CONTROLES & HUD ESTILO FREE FIRE -->
+    <div id="tab-controls" class="tab-panel">
+      <div class="brawl-shop-banner">
+        <div>
+          <span class="brawl-tag">PERSONALIZAÇÃO DE TELA</span>
+          <h2>⚙️ CONTROLES DE ANDAR &amp; ATIRAR (ESTILO FREE FIRE)</h2>
+          <p>Escolha entre Joystick ou Botões de Seta, veja onde ficam na tela e ajuste posição, tamanho e transparência!</p>
+        </div>
+        <div class="admin-global-actions">
+          <button type="button" id="btn-open-hud-editor" class="cartoon-btn play-btn">🎯 Ajustar Posição, Tamanho e Opacidade</button>
+          <button type="button" id="btn-reset-hud-layout" class="cartoon-btn small-btn danger-btn">↺ Padrão</button>
+        </div>
+      </div>
+
+      <div class="attr-allocator-grid">
+        <div class="attr-card">
+          <div>
+            <div class="attr-card-top">
+              <span class="attr-icon">🕹️</span>
+              <span class="attr-val-big" id="hud-style-badge">JOYSTICK</span>
+            </div>
+            <h3 style="margin:2px 0">Estilo de Movimentação</h3>
+            <p class="muted-text">Escolha como o controle de andar funciona no celular, tablet ou navegador.</p>
+          </div>
+          <div class="form-row" style="margin:8px 0 0">
+            <select id="hud-move-style-select">
+              <option value="joystick">🕹️ Joystick Analógico</option>
+              <option value="arrows">◀ ▶ Botões de Seta</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="attr-card">
+          <div>
+            <div class="attr-card-top">
+              <span class="attr-icon">🎯</span>
+              <span class="attr-val-big">LIVE</span>
+            </div>
+            <h3 style="margin:2px 0">Editor Visual na Tela</h3>
+            <p class="muted-text">Clique em <b>Ajustar Posição, Tamanho e Opacidade</b> para arrastar os botões de <b>Andar</b> e <b>Atirar</b> diretamente na tela e ver o resultado ao vivo.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TELA DE ARENA EM TELA CHEIA (1v1, 2v2, 3v3, 4v4) ================= -->
+  <main id="arena-view" class="hidden arena-fullscreen-mode">
+    <!-- HUD COMPACTO FLUTUANTE NO TOPO DA ARENA -->
+    <section class="hud arena-top-hud">
+      <div class="player-card">
+        <div class="avatar blue" id="p1-avatar">🗡️</div>
+        <div class="player-meta">
+          <div class="meta-top">
+            <strong id="p1-name">TIME AZUL (VOCÊ)</strong>
+            <span class="combo-badge" id="p1-combo"></span>
+          </div>
+          <div class="health"><i id="p1-health"></i><em id="p1-health-ghost"></em></div>
+          <div class="hp-sub">
+            <small id="p1-hp">100 / 100 HP</small>
+            <small id="p1-team-alive" class="passive-pill">AZUL: 1/1</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="center-arena-status">
+        <div class="round-label">
+          <span id="room-title-badge">⚡ ARENA 1x1</span>
+          <small id="terrain-integrity">MAPA · TERRENO: 100%</small>
+        </div>
+        <div class="mini-bars-strip">
+          <div class="mini-res" title="Dash [Shift]">
+            <span>💨 <b id="dash-label">PRONTO</b></span>
+            <div class="dash-bar"><i id="dash-fill"></i></div>
+          </div>
+          <div class="wind-pill">
+            <span id="wind-arrow">➜</span> <b id="wind-label">VENTO 0</b>
+          </div>
+          <div class="mini-res" title="Recarga do Tiro">
+            <span>🎯 <b id="cooldown-label">PRONTO</b></span>
+            <div class="cooldown"><i id="cooldown-fill"></i></div>
+          </div>
+          <button id="btn-arena-fullscreen" class="cartoon-btn blue-btn small-btn" type="button" title="Ativar tela cheia e orientação horizontal">⛶ Tela Cheia</button>
+          <button id="btn-arena-exit" class="cartoon-btn danger-btn small-btn" title="Sair da Partida">🚪 Sair</button>
+        </div>
+      </div>
+
+      <div class="player-card enemy-card">
+        <div class="player-meta">
+          <div class="meta-top enemy">
+            <span class="combo-badge" id="p2-combo"></span>
+            <strong id="p2-name">TIME VERMELHO</strong>
+          </div>
+          <div class="health"><i id="p2-health"></i><em id="p2-health-ghost"></em></div>
+          <div class="hp-sub enemy">
+            <small id="p2-team-alive" class="passive-pill">VERMELHO: 1/1</small>
+            <small id="p2-hp">100 / 100 HP</small>
+          </div>
+        </div>
+        <div class="avatar red" id="p2-avatar">⚔️</div>
+      </div>
+    </section>
+
+    <div class="canvas-wrap fullscreen-canvas-wrap">
+      <canvas id="game" width="1280" height="640" aria-label="Arena de combate"></canvas>
+
+      <!-- BARRA FLUTUANTE DE HABILIDADES + POÇÕES (EDITÁVEL) -->
+      <div class="hotbar-overlay aw-hud-item" id="arena-hotbar" data-hud-key="hotbar"></div>
+
+      <!-- CONTROLE DE ANDAR (JOYSTICK OU SETAS - INDEPENDENTE) -->
+      <div class="aw-hud-move aw-hud-item" id="aw-hud-move" data-hud-key="move" aria-label="Controle de Andar">
+        <div id="aw-joystick-pad" class="aw-joystick-pad">
+          <div id="aw-joystick-knob" class="aw-joystick-knob"></div>
+        </div>
+        <div class="touch-left" id="aw-arrows-pad">
+          <button type="button" class="touch-btn" id="btn-touch-left" aria-label="Mover para esquerda">◀</button>
+          <button type="button" class="touch-btn" id="btn-touch-right" aria-label="Mover para direita">▶</button>
+        </div>
+      </div>
+
+      <!-- BOTÃO PULAR INDEPENDENTE -->
+      <button type="button" class="touch-btn jump-touch aw-hud-jump aw-hud-item" id="btn-touch-jump" data-hud-key="jump" aria-label="Pular">⬆️<small>PULAR</small></button>
+
+      <!-- BOTÃO DASH INDEPENDENTE -->
+      <button type="button" class="touch-btn dash-touch aw-hud-dash aw-hud-item" id="btn-touch-dash" data-hud-key="dash" aria-label="Dash">💨<small>DASH</small></button>
+
+      <!-- BARRA DO EDITOR VISUAL HUD ESTILO FREE FIRE (COMPLETO) -->
+      <div id="aw-hud-editor-bar" class="aw-hud-editor-bar hidden">
+        <div class="aw-editor-top">
+          <span>🎯 HUD Personalizado — Toque e arraste qualquer botão na tela!</span>
+          <div class="aw-editor-pick">
+            <button type="button" class="filter-btn active" data-editor-pick="move">🕹️ Andar</button>
+            <button type="button" class="filter-btn" data-editor-pick="jump">⬆️ Pular</button>
+            <button type="button" class="filter-btn" data-editor-pick="dash">💨 Dash</button>
+            <button type="button" class="filter-btn" data-editor-pick="hotbar">⚡ Skills</button>
+          </div>
+        </div>
+        <div class="aw-editor-sliders">
+          <span>Editando: <b id="aw-editor-target-name">Andar</b></span>
+          <label>
+            Tamanho: <b id="aw-editor-scale-val">100%</b>
+            <input type="range" id="aw-editor-scale" min="55" max="165" value="100">
+          </label>
+          <label>
+            Opacidade: <b id="aw-editor-alpha-val">88%</b>
+            <input type="range" id="aw-editor-alpha" min="20" max="100" value="88">
+          </label>
+        </div>
+        <div class="aw-editor-btns">
+          <button type="button" id="aw-editor-reset" class="cartoon-btn small-btn danger-btn">↺ Restaurar Padrão</button>
+          <button type="button" id="aw-editor-save" class="cartoon-btn small-btn play-btn">✓ Salvar &amp; Fechar</button>
+        </div>
+      </div>
+
+      <div id="toast" class="toast">Prepare-se para lutar!</div>
+      <div class="status-floating" id="status">● Pronto para o combate!</div>
+
+      <!-- MODAL DE VITÓRIA / DERROTA -->
+      <div id="end-modal" class="end-modal hidden">
+        <div class="end-card" id="end-card-box">
+          <div class="end-trophy" id="end-trophy">🏆</div>
+          <h1 id="end-title">VITÓRIA!</h1>
+          <p id="end-subtitle">Seu time venceu a batalha!</p>
+
+          <div class="end-rewards">
+            <div class="reward-pill">⭐ <b id="end-xp">+90 XP Conta</b></div>
+            <div class="reward-pill">🎭 <b id="end-cxp">+65 XP Classe</b></div>
+            <div class="reward-pill">🪙 <b id="end-gold">+95 Ouro</b></div>
+            <div class="reward-pill">💥 <b id="end-dmg">0 Dano</b></div>
+            <div class="reward-pill hidden" id="end-rank-pill">🏅 <b id="end-rank-delta">+1 Estrela</b></div>
+          </div>
+
+          <div class="end-actions">
+            <button id="btn-end-rematch" class="cartoon-btn play-btn">🔄 Pedir Revanche</button>
+            <button id="btn-end-add-friend" class="cartoon-btn blue-btn">➕ Adicionar Jogador</button>
+            <button id="btn-end-next-match" class="cartoon-btn green-btn">🔍 Procurar Outra Sala</button>
+            <button id="btn-end-lobby" class="cartoon-btn small-btn">🏠 Voltar ao Lobby</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="skill-floating-popover" class="skill-popover hidden" role="tooltip"></div>
+  <footer id="main-footer">ARENA WARS · VERSÃO 1.0 · EMBLEMAS DE HABILIDADE · ESCALA DE CLASSES · INVENTÁRIO COM HERÓI AO VIVO</footer>
+</div>
+<script src="character-editor.js?v=20261206-character-editor2"></script>
+<script src="game.js?v=20261206-character-editor2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="online.js"></script>
+<script src="online-rooms.js?v=20261206-private-queue2"></script>
+<script src="online-battle.js?v=20261206-ws-only1"></script>
+</body>
+</html>
