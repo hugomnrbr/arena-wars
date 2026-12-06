@@ -47,7 +47,15 @@ function createTerrain(mapType = "classic") {
     ruins:[[640,290,676,420],[1624,290,1660,420],[1020,240,1054,360],[1246,240,1280,360]]
   };
   for (const r of solids[mapType] || solids.ruins) fillRect(terrain,...r,9);
-  if (mapType === "classic") traps.push({type:"spring",x:650,y:GROUND-16,w:56,bounceVy:-740},{type:"spikes",x:1090,y:GROUND-12,w:120,dmg:26},{type:"spring",x:1590,y:GROUND-16,w:56,bounceVy:-740});
+  const trapSets = {
+    classic:[{type:"spring",x:650,y:GROUND-16,w:56,bounceVy:-740},{type:"spikes",x:1090,y:GROUND-12,w:120,dmg:26},{type:"spring",x:1590,y:GROUND-16,w:56,bounceVy:-740}],
+    canyon:[{type:"spikes",x:850,y:GROUND+35,w:110,dmg:28},{type:"spring",x:1122,y:GROUND+65,w:56,bounceVy:-780},{type:"spikes",x:1340,y:GROUND+35,w:110,dmg:28}],
+    islands:[{type:"spring",x:410,y:GROUND-26,w:54,bounceVy:-760},{type:"spring",x:1835,y:GROUND-26,w:54,bounceVy:-760}],
+    volcano:[{type:"lava",x:860,y:GROUND+12,w:110,dmg:34},{type:"lava",x:1095,y:GROUND+18,w:110,dmg:36},{type:"lava",x:1330,y:GROUND+12,w:110,dmg:34},{type:"spring",x:640,y:GROUND-55,w:54,bounceVy:-750}],
+    glacier:[{type:"spring",x:910,y:GROUND-35,w:54,bounceVy:-730},{type:"spikes",x:1120,y:GROUND-20,w:85,dmg:25},{type:"spring",x:1340,y:GROUND-35,w:54,bounceVy:-730}],
+    ruins:[{type:"spikes",x:780,y:GROUND-15,w:100,dmg:28},{type:"spring",x:1122,y:GROUND-36,w:56,bounceVy:-750},{type:"spikes",x:1420,y:GROUND-15,w:100,dmg:28}]
+  };
+  traps.push(...(trapSets[mapType]||trapSets.ruins));
   return { terrain, traps };
 }
 
@@ -82,7 +90,7 @@ function makeBattle({roomId,mapType="classic",players,wind=0}) {
     lastShotAt:0,shotCdMs:Math.max(320,Number(p.stats?.actualShotCdMs)||1000),activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
     alive:true
   }));
-  return {roomId,mapType,terrain:map.terrain,traps:map.traps,combatants,projectiles:[],wind:Number(wind)||0,windTimer:8,startedAt:Date.now(),tick:0,revision:0,gameOver:false,winner:null,inputs:new Map()};
+  return {roomId,mapType,terrain:map.terrain,traps:map.traps,combatants,projectiles:[],wind:Number(wind)||0,windTimer:8,startedAt:Date.now(),tick:0,revision:0,terrainEventId:0,terrainEvents:[],gameOver:false,winner:null,inputs:new Map()};
 }
 function applyInput(battle,userId,input,now=Date.now()) {
   const p=battle.combatants.find(c=>c.userId===userId);
@@ -177,6 +185,8 @@ function fire(b,p,input,now) {
 }
 function explode(b,shot,directId) {
   carveCrater(b.terrain,shot.x,shot.y,shot.radius);
+  b.terrainEvents.push({id:++b.terrainEventId,x:shot.x,y:shot.y,radius:shot.radius});
+  if(b.terrainEvents.length>256)b.terrainEvents.shift();
   for(const p of b.combatants){if(p.hp<=0)continue;const d=Math.hypot(p.x-shot.x,p.y-shot.y),range=shot.radius*1.85;if(d>=range)continue;
     const falloff=p.id===directId||d<=22?1:Math.max(.45,1-d/range*.65),knock=(210+Math.min(420,shot.damage*.55))*falloff,angle=Math.atan2(p.y-shot.y,p.x-shot.x),same=p.team===shot.ownerTeam,mult=same?.35:1;
     p.vx+=Math.cos(angle)*knock*mult;p.vy+=(Math.sin(angle)*knock-160*falloff)*mult;p.onGround=false;
@@ -186,6 +196,8 @@ function explode(b,shot,directId) {
 function stepBattle(b,dt=1/30,now=Date.now()) {
   if(b.gameOver)return snapshot(b);
   dt=clamp(dt,0,1/20);
+  b.windTimer-=dt;
+  if(b.windTimer<=0){b.wind=(Math.random()*2-1)*95;b.windTimer=8+Math.random()*5;}
   for(const p of b.combatants){
     const latest=b.inputs.get(p.userId);
     const input=latest&&now-latest.receivedAt<=500?latest:(latest?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:null);
@@ -199,5 +211,5 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
   const alive=b.combatants.filter(p=>p.hp>0);if(alive.length<=1){b.gameOver=true;b.winner=alive[0]?.userId||null;}
   b.tick++;b.revision++;return snapshot(b);
 }
-function snapshot(b){return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,wind:b.wind,combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};}
+function snapshot(b){return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};}
 module.exports={WORLD_W,WORLD_H,createTerrain,makeBattle,configurePlayer,applyInput,stepBattle,snapshot,carveCrater};
