@@ -2,50 +2,56 @@
   "id": "class-tank",
   "name": "Tank",
   "classId": "tank",
-  "description": "Sprite original da classe Tank.",
+  "description": "Sprite animado original da classe Tank.",
   "sprite": "../../../meu-personagem/tank.jpg",
   "portrait": "../../../meu-personagem/tank.jpg",
-  "staticImage": true,
-  "frameWidth": 1,
-  "frameHeight": 1,
-  "displayWidth": 132,
-  "displayHeight": 132,
+  "staticImage": false,
+  "frameWidth": 150,
+  "frameHeight": 224,
+  "displayWidth": 96,
+  "displayHeight": 144,
   "scale": 1,
   "animations": {
     "idle": {
+      "x": 0,
       "row": 0,
-      "frames": 1,
-      "fps": 1,
+      "frames": 6,
+      "fps": 7,
       "loop": true
     },
     "run": {
+      "x": 1200,
       "row": 0,
-      "frames": 1,
-      "fps": 1,
+      "frames": 8,
+      "fps": 12,
       "loop": true
     },
     "attack": {
-      "row": 0,
-      "frames": 1,
-      "fps": 1,
+      "x": 0,
+      "row": 2,
+      "frames": 6,
+      "fps": 12,
       "loop": false
     },
     "jump": {
-      "row": 0,
-      "frames": 1,
-      "fps": 1,
+      "x": 1200,
+      "row": 2,
+      "frames": 6,
+      "fps": 10,
       "loop": false
     },
     "dash": {
-      "row": 0,
-      "frames": 1,
-      "fps": 1,
+      "x": 0,
+      "row": 4,
+      "frames": 6,
+      "fps": 14,
       "loop": false
     },
     "hurt": {
-      "row": 0,
-      "frames": 1,
-      "fps": 1,
+      "x": 1200,
+      "row": 4,
+      "frames": 4,
+      "fps": 8,
       "loop": false
     }
   }
