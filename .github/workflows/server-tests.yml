@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - "server/**"
+      - "game.js"
+      - "online-battle.js"
+      - "online-rooms.js"
+      - "index.html"
       - ".github/workflows/server-tests.yml"
   pull_request:
     paths:
