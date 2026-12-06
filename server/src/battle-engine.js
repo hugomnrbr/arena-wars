@@ -101,14 +101,27 @@ function applyInput(battle,userId,input,now=Date.now()) {
   });
   return true;
 }
+function configurePlayer(battle,userId,setup={}) {
+  const p=battle.combatants.find(c=>c.userId===userId);
+  if(!p)return false;
+  const allowed=new Set(["blink_crit","instant_shot","buff_shot","shield","stealth_speed","high_jump","heal","double_shot","fan_3","fan_5","cdr_burst"]);
+  p.activeBar=(Array.isArray(setup.activeBar)?setup.activeBar:[]).slice(0,5).filter(sk=>sk&&allowed.has(sk.kind)).map((sk,i)=>({
+    id:String(sk.id||("skill_"+i)).slice(0,48),kind:sk.kind,
+    maxCdMs:clamp(Number(sk.maxCdMs)||Number(sk.cd)*1000||5000,500,120000),
+    cdRemaining:0,mult:clamp(Number(sk.mult)||1,0.2,3),
+    rad:clamp(Number(sk.rad)||0,0,100),dur:clamp(Number(sk.dur)||3.5,0.5,15),
+    amount:clamp(Number(sk.amount)||45,1,150)
+  }));
+  return true;
+}
 function jump(p){if(p.onGround||p.coyoteTime>0){p.vy=-515;p.onGround=false;p.coyoteTime=0;p.jumpsLeft=1;}else if(p.jumpsLeft>0){p.vy=-460;p.jumpsLeft=0;}}
 function dash(p,move){if(p.dashCooldown>0)return;p.dashTime=DASH_DURATION;p.dashCooldown=DASH_COOLDOWN;p.invuln=260;p.vx=(Math.sign(move)||p.facing)*p.stats.actualPxSpeed*2.5;p.vy=Math.min(p.vy,-45);}
-function movePlayer(b,p,input,dt) {
+function movePlayer(b,p,input,dt,now) {
   if(p.hp<=0)return;
   p.invuln=Math.max(0,p.invuln-dt*1000);p.dashCooldown=Math.max(0,p.dashCooldown-dt*1000);
   p.shieldTimer=Math.max(0,p.shieldTimer-dt);
   for(const sk of p.activeBar)sk.cdRemaining=Math.max(0,(sk.cdRemaining||0)-dt*1000);
-  if(input){p.aimAngle=input.aimAngle;p.aimPower=input.power;if(input.jumpPressed)jump(p);if(input.dashPressed)dash(p,input.move);if(input.skillPressed&&input.skillSlot!==null)useSkill(p,input.skillSlot,b);}
+  if(input){p.aimAngle=input.aimAngle;p.aimPower=input.power;if(input.jumpPressed)jump(p);if(input.dashPressed)dash(p,input.move);if(input.skillPressed&&input.skillSlot!==null)useSkill(p,input.skillSlot,b,now);}
   if(p.dashTime>0)p.dashTime=Math.max(0,p.dashTime-dt*1000);
   else if(input?.move){p.vx+=(input.move*p.stats.actualPxSpeed-p.vx)*Math.min(1,dt*15);p.facing=Math.sign(input.move);}
   else p.vx*=Math.pow(.001,dt);
@@ -133,26 +146,34 @@ function resolvePhysics(b,p,dt) {
   if(p.y>WORLD_H+60)p.hp=0;
   if(!was&&p.onGround)p.vy=0;
 }
-function useSkill(p,slot,b) {
+function useSkill(p,slot,b,now=Date.now()) {
   const sk=p.activeBar[slot];if(!sk||sk.cdRemaining>0)return;
   sk.cdRemaining=Number(sk.maxCdMs)||Number(sk.cd)*1000||5000;
   switch(sk.kind){
     case "blink_crit":p.x=clamp(p.x+p.facing*155,30,WORLD_W-30);p.y-=18;p.invuln=350;p.guaranteedCrit=true;break;
+    case "instant_shot":spawnProjectile(b,p,0,sk.mult||0.85,now);break;
     case "buff_shot":p.damageMult=Math.max(p.damageMult,sk.mult||1.45);p.bonusRadius+=sk.rad||25;break;
     case "shield":p.shieldTimer=sk.dur||3.5;break;
     case "stealth_speed":p.invuln=1800;p.vx=p.facing*p.stats.actualPxSpeed*1.8;break;
     case "high_jump":p.vy=-620;p.onGround=false;p.dashCooldown=0;break;
     case "heal":p.hp=Math.min(p.maxHp,p.hp+(sk.amount||55));break;
+    case "double_shot":spawnProjectile(b,p,-0.04,sk.mult||0.85,now);spawnProjectile(b,p,0.04,sk.mult||0.85,now);break;
+    case "fan_3":for(const a of [-0.14,0,0.14])spawnProjectile(b,p,a,sk.mult||0.6,now);break;
+    case "fan_5":for(const a of [-0.22,-0.11,0,0.11,0.22])spawnProjectile(b,p,a,sk.mult||0.5,now);break;
     case "cdr_burst":p.dashCooldown=0;for(const other of p.activeBar)if(other!==sk)other.cdRemaining=Math.max(0,other.cdRemaining-4000);break;
   }
 }
+function spawnProjectile(b,p,angleOffset=0,dmgScale=1,now=Date.now()) {
+  const a=p.aimAngle+angleOffset,crit=p.guaranteedCrit||Math.random()*100<p.stats.critChancePct;
+  let damage=p.stats.atk*(p.damageMult||1)*dmgScale;if(crit)damage*=p.stats.critDmgMult;
+  const speed=p.aimPower*6.8;
+  b.projectiles.push({x:p.x+Math.cos(a)*26,y:p.y-4-Math.sin(a)*26,vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,windResist:p.stats.windResistMult});
+  p.lastShotAt=now;
+}
 function fire(b,p,input,now) {
   if(!input?.fire||p.hp<=0||now-p.lastShotAt<p.shotCdMs)return;
-  const a=p.aimAngle,power=p.aimPower,crit=p.guaranteedCrit||Math.random()*100<p.stats.critChancePct;
-  let damage=p.stats.atk*(p.damageMult||1);if(crit)damage*=p.stats.critDmgMult;
-  const speed=power*6.8;
-  b.projectiles.push({x:p.x+Math.cos(a)*26,y:p.y-4-Math.sin(a)*26,vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,windResist:p.stats.windResistMult});
-  p.lastShotAt=now;p.damageMult=1;p.bonusRadius=0;p.guaranteedCrit=false;
+  spawnProjectile(b,p,0,1,now);
+  p.damageMult=1;p.bonusRadius=0;p.guaranteedCrit=false;
 }
 function explode(b,shot,directId) {
   carveCrater(b.terrain,shot.x,shot.y,shot.radius);
@@ -168,7 +189,7 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
   for(const p of b.combatants){
     const latest=b.inputs.get(p.userId);
     const input=latest&&now-latest.receivedAt<=500?latest:(latest?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:null);
-    movePlayer(b,p,input,dt);fire(b,p,input,now);
+    movePlayer(b,p,input,dt,now);fire(b,p,input,now);
   }
   for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i];s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
     let hit=isSolid(b.terrain,s.x,s.y)||s.x<0||s.x>=WORLD_W||s.y>=WORLD_H,direct=null;
@@ -179,4 +200,4 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
   b.tick++;b.revision++;return snapshot(b);
 }
 function snapshot(b){return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,wind:b.wind,combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};}
-module.exports={WORLD_W,WORLD_H,createTerrain,makeBattle,applyInput,stepBattle,snapshot,carveCrater};
+module.exports={WORLD_W,WORLD_H,createTerrain,makeBattle,configurePlayer,applyInput,stepBattle,snapshot,carveCrater};
