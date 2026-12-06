@@ -84,7 +84,7 @@ function makeBattle({roomId,mapType="classic",players,wind=0}) {
     id:p.id,userId:p.userId,team:i,name:String(p.name||"Jogador").slice(0,32),
     x:i===0?180:WORLD_W-180,y:GROUND-140,vx:0,vy:0,w:36,h:50,
     hp:Math.max(1,Number(p.stats?.hp)||100),maxHp:Math.max(1,Number(p.stats?.hp)||100),
-    stats:{atk:Number(p.stats?.atk)||25,def:Number(p.stats?.def)||0,actualPxSpeed:clamp(Number(p.stats?.actualPxSpeed)||220,80,500),blastRadius:clamp(Number(p.stats?.blastRadius)||48,20,120),critChancePct:clamp(Number(p.stats?.critChancePct)||0,0,75),critDmgMult:clamp(Number(p.stats?.critDmgMult)||1.5,1,3),windResistMult:clamp(Number(p.stats?.windResistMult)||1,0,2)},
+    stats:{atk:Number(p.stats?.atk)||25,def:Number(p.stats?.def)||0,actualPxSpeed:clamp(Number(p.stats?.actualPxSpeed)||220,80,500),actualShotCdMs:clamp(Number(p.stats?.actualShotCdMs)||1000,320,5000),blastRadius:clamp(Number(p.stats?.blastRadius)||48,20,120),critChancePct:clamp(Number(p.stats?.critChancePct)||0,0,75),critDmgMult:clamp(Number(p.stats?.critDmgMult)||1.5,1,3),windResistMult:clamp(Number(p.stats?.windResistMult)||1,0,2)},
     facing:i===0?1:-1,aimAngle:i===0?.55:Math.PI-.55,aimPower:72,onGround:false,coyoteTime:0,jumpsLeft:2,
     dashTime:0,dashCooldown:0,invuln:0,shieldTimer:0,damageMult:1,bonusRadius:0,guaranteedCrit:false,
     lastShotAt:0,shotCdMs:Math.max(320,Number(p.stats?.actualShotCdMs)||1000),activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
