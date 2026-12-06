@@ -5576,7 +5576,13 @@ function startOnlineMatch(config, localUserId) {
     id: sk.id, kind: sk.kind, cd: sk.cd, maxCdMs: sk.maxCdMs,
     mult: sk.mult, rad: sk.rad, dur: sk.dur, amount: sk.amount
   }));
-  window.arenaBattleSync?.broadcastAction({ type: 'player_setup', activeBar: setupBar }).catch(error => {
+  const setupStats = me?.stats ? {
+    hp: me.stats.hp, atk: me.stats.atk, def: me.stats.def,
+    actualPxSpeed: me.stats.actualPxSpeed, actualShotCdMs: me.stats.actualShotCdMs,
+    blastRadius: me.stats.blastRadius, critChancePct: me.stats.critChancePct,
+    critDmgMult: me.stats.critDmgMult, windResistMult: me.stats.windResistMult
+  } : {};
+  window.arenaBattleSync?.broadcastAction({ type: 'player_setup', activeBar: setupBar, stats: setupStats }).catch(error => {
     console.warn('[Arena Wars] Não foi possível enviar habilidades ao servidor:', error);
   });
 }
