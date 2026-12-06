@@ -3298,14 +3298,15 @@ function startMatch(cfg) {
   const teamSize = parseInt(cfg.mode[0], 10) || 1;
   combatants = [];
 
-  const p1Build = playerState.builds[playerState.selectedClass];
-  const p1Stats = computeCombatStats(playerState.selectedClass, playerState.equipped, playerState.attrAlloc, p1Build.passive, playerState.accountLevel, statOpts);
+  const p1ClassId = cfg.isOnline && CLASSES[cfg.hostClassId] ? cfg.hostClassId : playerState.selectedClass;
+  const p1Build = playerState.builds[p1ClassId] || playerState.builds[playerState.selectedClass];
+  const p1Stats = computeCombatStats(p1ClassId, playerState.equipped, playerState.attrAlloc, p1Build.passive, playerState.accountLevel, statOpts);
   combatants.push(createCombatant({
     id: 'human_p1',
-    name: `VOCÊ (${CLASSES[playerState.selectedClass].name})`,
+    name: `VOCÊ (${CLASSES[p1ClassId].name})`,
     team: 0,
     isHuman: true,
-    classId: playerState.selectedClass,
+    classId: p1ClassId,
     spawnX: 180,
     stats: p1Stats,
     equipped: { ...playerState.equipped },
@@ -3388,7 +3389,7 @@ function startMatch(cfg) {
     }));
   }
 
-  const cls1 = CLASSES[playerState.selectedClass];
+  const cls1 = CLASSES[p1ClassId];
   $('p1-name').textContent = `AZUL · ${cls1.name.toUpperCase()} (${cfg.mode})`;
   $('p2-name').textContent = `VERMELHO (${cfg.mode})`;
   $('p1-avatar').innerHTML = renderItemIcon(cls1.icon, '🗡️');
@@ -5556,6 +5557,7 @@ function startOnlineMatch(config, localUserId) {
   startMatch({
     roomName: config.roomName || 'ARENA ONLINE 1v1',
     mode: '1v1', matchType: config.matchType || 'normal',
+    hostClassId: host.classId,
     balanceMode: config.balanceMode || 'standard',
     mapType: config.mapType || 'classic',
     difficulty: 'normal', isOnline: true,
