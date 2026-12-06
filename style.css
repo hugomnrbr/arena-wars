@@ -2058,3 +2058,24 @@ body.editing-hud-mode .aw-hud-selected {
     justify-content: center;
   }
 }
+
+
+/* Editor de personagens personalizados */
+.character-editor-panel{margin-top:18px;padding:16px;border:2px solid var(--line,#344054);border-radius:16px;background:rgba(12,20,35,.72)}
+.character-editor-layout{display:grid;grid-template-columns:minmax(220px, .75fr) minmax(0,2fr);gap:16px}
+.character-editor-library,.character-editor-form{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.035)}
+.character-editor-library{display:flex;flex-direction:column;gap:9px}
+.character-editor-library h3{margin:0 0 5px}
+.character-editor-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(0,0,0,.18);color:inherit;text-align:left;cursor:pointer}
+.character-editor-item.active{border-color:#ffd43b;background:rgba(255,212,59,.12)}
+.character-editor-item img{width:48px;height:48px;object-fit:contain;background:rgba(0,0,0,.2);border-radius:7px}
+.character-editor-item span{display:flex;flex-direction:column;min-width:0}
+.character-editor-item small{opacity:.65;overflow-wrap:anywhere}
+.character-editor-preview{height:180px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:12px;flex-direction:column;background:repeating-conic-gradient(#263247 0% 25%,#1b2638 0% 50%) 50%/24px 24px;border-radius:10px;overflow:hidden}
+.character-editor-preview img{max-width:90%;max-height:140px;object-fit:contain}
+.character-editor-preview img:not([src]),.character-editor-preview img[src=""]{display:none}
+.character-editor-preview span{font-size:12px;opacity:.7}
+.character-editor-form .admin-stats-grid{margin:10px 0}
+.character-editor-form .admin-stat-field{min-width:0}
+.character-editor-form input,.character-editor-form select,.character-editor-form textarea{max-width:100%;width:100%;box-sizing:border-box}
+@media(max-width:760px){.character-editor-layout{grid-template-columns:1fr}.character-editor-library{order:2}.character-editor-form{order:1}.character-editor-panel{padding:9px}}
