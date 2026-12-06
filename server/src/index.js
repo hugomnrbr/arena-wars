@@ -179,7 +179,10 @@ server.on("upgrade", async (req, socket, head) => {
         if (message.type === "action") {
           const payload = message.payload && typeof message.payload === "object" ? message.payload : {};
           if (payload.type === "player_setup") {
-            const setup = { activeBar: Array.isArray(payload.activeBar) ? payload.activeBar : [] };
+            const setup = {
+              activeBar: Array.isArray(payload.activeBar) ? payload.activeBar : [],
+              stats: payload.stats && typeof payload.stats === "object" ? payload.stats : {}
+            };
             activeRoom.playerSetups.set(identity.userId, setup);
             if (activeRoom.battle) configurePlayer(activeRoom.battle, identity.userId, setup);
             return;
