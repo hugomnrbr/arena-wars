@@ -1,60 +1,158 @@
 {
   "id": "class-assassin",
-  "name": "Assassino",
+  "name": "Assassino Ciano",
   "classId": "assassin",
-  "description": "Sprite animado original da classe Assassino.",
-  "sprite": "sprite.png",
+  "description": "Assassino de armadura azul-ciano com poses de espera, corrida, cortes, avanço e queda.",
+  "sprite": "assasssino.png",
   "portrait": "portrait.png",
-  "frameWidth": 170,
-  "frameHeight": 190,
+  "frameWidth": 320,
+  "frameHeight": 250,
   "displayWidth": 111,
   "displayHeight": 124,
   "scale": 1,
+  "anchor": "feet",
+  "footInset": 0.06,
+  "preCleaned": true,
   "animations": {
     "idle": {
       "row": 0,
-      "frames": 6,
-      "fps": 7,
-      "loop": true
+      "frames": 5,
+      "fps": 5,
+      "loop": true,
+      "frameRects": [
+        {
+          "x": 58,
+          "y": 68,
+          "width": 189,
+          "height": 232
+        },
+        {
+          "x": 401,
+          "y": 68,
+          "width": 187,
+          "height": 231
+        },
+        {
+          "x": 741,
+          "y": 68,
+          "width": 186,
+          "height": 232
+        },
+        {
+          "x": 1115,
+          "y": 67,
+          "width": 155,
+          "height": 233
+        },
+        {
+          "x": 1422,
+          "y": 67,
+          "width": 190,
+          "height": 233
+        }
+      ]
     },
     "run": {
       "row": 1,
-      "frames": 8,
-      "fps": 12,
-      "loop": true
+      "frames": 2,
+      "fps": 9,
+      "loop": true,
+      "frameRects": [
+        {
+          "x": 1436,
+          "y": 474,
+          "width": 192,
+          "height": 179
+        },
+        {
+          "x": 679,
+          "y": 810,
+          "width": 171,
+          "height": 217
+        }
+      ]
     },
     "attack": {
-      "row": 2,
-      "frames": 6,
-      "fps": 24,
-      "loop": false
-    },
-    "jump": {
-      "row": 3,
-      "frames": 6,
-      "fps": 10,
-      "loop": false
+      "row": 1,
+      "frames": 3,
+      "fps": 18,
+      "loop": false,
+      "frameRects": [
+        {
+          "x": 88,
+          "y": 480,
+          "width": 186,
+          "height": 173
+        },
+        {
+          "x": 432,
+          "y": 444,
+          "width": 172,
+          "height": 209
+        },
+        {
+          "x": 738,
+          "y": 480,
+          "width": 228,
+          "height": 166
+        }
+      ]
     },
     "dash": {
-      "row": 4,
-      "frames": 6,
+      "row": 1,
+      "frames": 1,
       "fps": 18,
-      "loop": true
+      "loop": false,
+      "frameRects": [
+        {
+          "x": 1052,
+          "y": 457,
+          "width": 265,
+          "height": 176
+        }
+      ]
+    },
+    "jump": {
+      "row": 2,
+      "frames": 1,
+      "fps": 10,
+      "loop": false,
+      "frameRects": [
+        {
+          "x": 679,
+          "y": 810,
+          "width": 171,
+          "height": 217
+        }
+      ]
     },
     "hurt": {
-      "row": 5,
-      "frames": 4,
-      "fps": 16,
-      "loop": false
+      "row": 2,
+      "frames": 1,
+      "fps": 8,
+      "loop": false,
+      "frameRects": [
+        {
+          "x": 141,
+          "y": 810,
+          "width": 201,
+          "height": 210
+        }
+      ]
     },
     "death": {
-      "row": 6,
-      "frames": 8,
+      "row": 2,
+      "frames": 1,
       "fps": 8,
-      "loop": false
+      "loop": false,
+      "frameRects": [
+        {
+          "x": 1626,
+          "y": 900,
+          "width": 307,
+          "height": 108
+        }
+      ]
     }
-  },
-  "anchor": "feet",
-  "footInset": 0.063,
-  "preCleaned": true
+  }
 }
