@@ -30,7 +30,7 @@ function drawCharacter(ctx, p) {
   if (!c || !c.spriteData) return false;
   const img = imageFromData(c.spriteData);
   if (!img || !img.complete || !img.naturalWidth) return false;
-  const anim = p.hp <= 0 ? 'hurt' : (p.isDashing ? 'dash' : (p.isAttacking || p.attackAnim ? 'attack' : (!p.onGround ? 'jump' : (Math.abs(p.vx || 0) > 8 ? 'run' : 'idle'))));
+  const anim = p.hp <= 0 ? 'hurt' : (p.dashTime > 0 ? 'dash' : (p.recoil > 0 ? 'attack' : (!p.onGround ? 'jump' : (Math.abs(p.vx || 0) > 8 ? 'run' : 'idle'))));
   const cfg = c.animations?.[anim] || c.animations?.idle || {row:0,frames:1,fps:1};
   const fw = Math.max(1, Number(c.frameWidth) || img.naturalWidth);
   const fh = Math.max(1, Number(c.frameHeight) || img.naturalHeight);
