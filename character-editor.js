@@ -205,10 +205,12 @@ function bind() {
     const c = characters.find(x => x.id === selectedId);
     if (!c) return alert('Selecione um personagem para exportar.');
     const {spriteData,portraitData,...meta} = c;
+    meta.sprite = 'sprite.png'; meta.portrait = 'portrait.png';
     download('character.json', JSON.stringify(meta,null,2));
-    download(c.id + '-sprite.txt', spriteData, 'text/plain');
-    if (portraitData) download(c.id + '-portrait.txt', portraitData, 'text/plain');
-    alert('Configuração e imagens exportadas separadamente em formato de dados. Para publicar na pasta do projeto, salve as imagens como PNG e ajuste os caminhos no character.json.');
+    downloadDataUrl('sprite.png', spriteData);
+    if (portraitData) downloadDataUrl('portrait.png', portraitData);
+    download('manifest.json', JSON.stringify({version:1,characters:characters.map(item=>item.id),activeByClass},null,2));
+    alert('Pacote exportado: character.json, sprite.png, portrait.png e manifest.json. Coloque os arquivos em assets/characters/' + c.id + '/ e substitua assets/characters/manifest.json pelo manifest exportado.');
   };
   $('character-import-folder').onchange = e => importFolder(e.target.files).catch(err => alert(err.message));
   $('character-import-json').onchange = async e => {
