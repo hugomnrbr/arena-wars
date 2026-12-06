@@ -5472,11 +5472,18 @@ function applyAuthoritativeState(state) {
     for (const snapshot of state.combatants) {
       const target = combatants.find(c => c.id === snapshot.id);
       if (!target) continue;
-      Object.assign(target, snapshot);
+      const { activeBar: serverBar, ...dynamicState } = snapshot;
+      Object.assign(target, dynamicState);
+      if (Array.isArray(serverBar) && Array.isArray(target.activeBar)) {
+        for (const skillState of serverBar) {
+          const localSkill = target.activeBar.find(skill => skill.id === skillState.id);
+          if (localSkill && Number.isFinite(skillState.cdRemaining)) localSkill.cdRemaining = skillState.cdRemaining;
+        }
+      }
       target.ghostHp = Math.min(target.ghostHp ?? target.hp, target.hp);
     }
   }
-  if (Array.isArray(state.projectiles)) projectiles = state.projectiles.map(p => ({ ...p, trail: p.trail || [] }));
+  if (Array.isArray(state.projectiles)) projectiles = state.projectiles.map(p => ({ ...p, color: p.color || '#ffe066', isHumanOwner: p.ownerId === localCombatantId, trail: p.trail || [] }));
   if (Number.isFinite(state.wind)) wind = state.wind;
   if (Number.isFinite(state.windTimer)) windTimer = state.windTimer;
   if (Array.isArray(state.terrainEvents)) {
