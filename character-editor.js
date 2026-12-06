@@ -67,7 +67,7 @@ function download(name, content, type='application/json') {
   a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function renderList() {
+function downloadDataUrl(name, dataUrl) {\n  const a=document.createElement('a'); a.href=dataUrl; a.download=name; a.click();\n}\nfunction renderList() {
   const list = $('character-editor-list');
   if (!list) return;
   list.innerHTML = characters.length ? characters.map(c => `
