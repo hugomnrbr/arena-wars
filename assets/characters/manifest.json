@@ -1,9 +1,16 @@
 {
-  "version": 1,
+  "version": 2,
   "characters": [
+    "class-assassin",
+    "class-fighter",
+    "class-tank",
+    "class-mage",
     "volt"
   ],
   "activeByClass": {
-    "fighter": "volt"
+    "assassin": "class-assassin",
+    "fighter": "class-fighter",
+    "tank": "class-tank",
+    "mage": "class-mage"
   }
 }
