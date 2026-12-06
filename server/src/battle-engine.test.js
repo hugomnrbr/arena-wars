@@ -58,6 +58,7 @@ test("atributos recebidos são limitados pelo servidor",()=>{
  const b=makeBattle({roomId:"r",players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});
  configurePlayer(b,"u1",{stats:{hp:9999,atk:9999,def:-50,actualShotCdMs:1,actualPxSpeed:9999}});
  const p=b.combatants[0];
+ assert.equal(Number.isFinite(p.shotCdMs),true);
  assert.equal(p.maxHp,600);
  assert.equal(p.stats.atk,220);
  assert.equal(p.stats.def,0);
