@@ -3,289 +3,58 @@
   "name": "Volt",
   "classId": "fighter",
   "description": "Unit V-8 Volt — animações integradas da folha de movimentos em meu-personagem/personagem.jpg.",
-  "sprite": "../../../meu-personagem/personagem.jpg",
-  "portrait": "../../../meu-personagem/personagem.jpg",
-  "frameWidth": 192,
-  "frameHeight": 192,
-  "displayWidth": 78,
-  "displayHeight": 92,
+  "sprite": "sprite.png",
+  "portrait": "portrait.png",
+  "frameWidth": 170,
+  "frameHeight": 190,
+  "displayWidth": 111,
+  "displayHeight": 124,
   "scale": 1,
   "animations": {
     "idle": {
-      "frameRects": [
-        {
-          "x": 26,
-          "y": 84,
-          "width": 94,
-          "height": 130
-        },
-        {
-          "x": 137,
-          "y": 84,
-          "width": 94,
-          "height": 130
-        },
-        {
-          "x": 248,
-          "y": 84,
-          "width": 94,
-          "height": 130
-        },
-        {
-          "x": 359,
-          "y": 84,
-          "width": 94,
-          "height": 130
-        },
-        {
-          "x": 470,
-          "y": 84,
-          "width": 94,
-          "height": 130
-        },
-        {
-          "x": 581,
-          "y": 84,
-          "width": 94,
-          "height": 130
-        }
-      ],
-      "fps": 6,
+      "row": 0,
+      "frames": 6,
+      "fps": 7,
       "loop": true
     },
     "run": {
-      "frameRects": [
-        {
-          "x": 700,
-          "y": 84,
-          "width": 86,
-          "height": 132
-        },
-        {
-          "x": 786,
-          "y": 84,
-          "width": 86,
-          "height": 132
-        },
-        {
-          "x": 872,
-          "y": 84,
-          "width": 86,
-          "height": 132
-        },
-        {
-          "x": 958,
-          "y": 84,
-          "width": 86,
-          "height": 132
-        },
-        {
-          "x": 1044,
-          "y": 84,
-          "width": 86,
-          "height": 132
-        },
-        {
-          "x": 1130,
-          "y": 84,
-          "width": 86,
-          "height": 132
-        },
-        {
-          "x": 1216,
-          "y": 84,
-          "width": 86,
-          "height": 132
-        },
-        {
-          "x": 1302,
-          "y": 84,
-          "width": 86,
-          "height": 132
-        }
-      ],
+      "row": 1,
+      "frames": 8,
       "fps": 12,
       "loop": true
     },
     "attack": {
-      "frameRects": [
-        {
-          "x": 25,
-          "y": 350,
-          "width": 105,
-          "height": 145
-        },
-        {
-          "x": 143,
-          "y": 350,
-          "width": 105,
-          "height": 145
-        },
-        {
-          "x": 261,
-          "y": 350,
-          "width": 105,
-          "height": 145
-        },
-        {
-          "x": 379,
-          "y": 350,
-          "width": 105,
-          "height": 145
-        },
-        {
-          "x": 497,
-          "y": 350,
-          "width": 105,
-          "height": 145
-        },
-        {
-          "x": 615,
-          "y": 350,
-          "width": 105,
-          "height": 145
-        }
-      ],
-      "fps": 12,
-      "loop": true
+      "row": 2,
+      "frames": 6,
+      "fps": 24,
+      "loop": false
     },
     "jump": {
-      "frameRects": [
-        {
-          "x": 760,
-          "y": 315,
-          "width": 100,
-          "height": 190
-        },
-        {
-          "x": 865,
-          "y": 315,
-          "width": 100,
-          "height": 190
-        },
-        {
-          "x": 970,
-          "y": 315,
-          "width": 100,
-          "height": 190
-        },
-        {
-          "x": 1075,
-          "y": 315,
-          "width": 100,
-          "height": 190
-        },
-        {
-          "x": 1180,
-          "y": 315,
-          "width": 100,
-          "height": 190
-        },
-        {
-          "x": 1285,
-          "y": 315,
-          "width": 100,
-          "height": 190
-        }
-      ],
+      "row": 3,
+      "frames": 6,
       "fps": 10,
       "loop": false
     },
     "dash": {
-      "frameRects": [
-        {
-          "x": 25,
-          "y": 635,
-          "width": 130,
-          "height": 150
-        },
-        {
-          "x": 165,
-          "y": 635,
-          "width": 130,
-          "height": 150
-        },
-        {
-          "x": 305,
-          "y": 635,
-          "width": 130,
-          "height": 150
-        },
-        {
-          "x": 445,
-          "y": 635,
-          "width": 130,
-          "height": 150
-        },
-        {
-          "x": 585,
-          "y": 635,
-          "width": 130,
-          "height": 150
-        },
-        {
-          "x": 725,
-          "y": 635,
-          "width": 130,
-          "height": 150
-        }
-      ],
-      "fps": 16,
+      "row": 4,
+      "frames": 6,
+      "fps": 18,
       "loop": true
     },
     "hurt": {
-      "frameRects": [
-        {
-          "x": 25,
-          "y": 865,
-          "width": 145,
-          "height": 165
-        },
-        {
-          "x": 190,
-          "y": 865,
-          "width": 145,
-          "height": 165
-        },
-        {
-          "x": 355,
-          "y": 865,
-          "width": 145,
-          "height": 165
-        },
-        {
-          "x": 520,
-          "y": 865,
-          "width": 145,
-          "height": 165
-        },
-        {
-          "x": 685,
-          "y": 865,
-          "width": 145,
-          "height": 165
-        },
-        {
-          "x": 850,
-          "y": 865,
-          "width": 145,
-          "height": 165
-        },
-        {
-          "x": 1015,
-          "y": 865,
-          "width": 145,
-          "height": 165
-        },
-        {
-          "x": 1180,
-          "y": 865,
-          "width": 145,
-          "height": 165
-        }
-      ],
-      "fps": 7,
+      "row": 5,
+      "frames": 4,
+      "fps": 16,
+      "loop": false
+    },
+    "death": {
+      "row": 6,
+      "frames": 8,
+      "fps": 8,
       "loop": false
     }
-  }
+  },
+  "anchor": "feet",
+  "footInset": 0.063,
+  "preCleaned": true
 }

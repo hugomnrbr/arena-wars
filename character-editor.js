@@ -31,8 +31,16 @@ function drawCharacter(ctx, p) {
   if (!c || !c.spriteData) return false;
   const img = imageFromData(c.spriteData);
   if (!img || !img.complete || !img.naturalWidth) return false;
-  const anim = p.hp <= 0 ? 'hurt' : (p.dashTime > 0 ? 'dash' : (p.recoil > 0 ? 'attack' : (!p.onGround ? 'jump' : (Math.abs(p.vx || 0) > 8 ? 'run' : 'idle'))));
-  const cfg = c.animations?.[anim] || c.animations?.idle || {row:0,frames:1,fps:1};
+  const wanted = p.hp <= 0 ? 'death'
+    : (p.hurtFlash > 0 ? 'hurt'
+    : (p.dashTime > 0 ? 'dash'
+    : (p.recoil > 0 ? 'attack'
+    : (!p.onGround ? 'jump'
+    : (Math.abs(p.vx || 0) > 8 ? 'run' : 'idle')))));
+  // se o personagem não tiver a animação pedida, cai para a mais parecida
+  const FALLBACK = { death:['hurt','idle'], hurt:['idle'], dash:['run','idle'], attack:['idle'], jump:['idle'], run:['idle'], idle:[] };
+  const anim = [wanted, ...(FALLBACK[wanted] || [])].find(n => c.animations?.[n]) || 'idle';
+  const cfg = c.animations?.[anim] || {row:0,frames:1,fps:1};
   const fw = Math.max(1, Number(c.frameWidth) || img.naturalWidth);
   const fh = Math.max(1, Number(c.frameHeight) || img.naturalHeight);
   const frameRects = Array.isArray(cfg.frameRects) ? cfg.frameRects : null;
@@ -41,7 +49,10 @@ function drawCharacter(ctx, p) {
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
   let clock = animationClocks.get(p);
   if (!clock || clock.name !== anim) { clock = {name:anim, startedAt:now}; animationClocks.set(p, clock); }
-  const rawFrame = Math.floor(Math.max(0, now - clock.startedAt) * fps);
+  // idle usa o relógio do próprio jogo (idleAnim avança 3.8/s): estável também na prévia do inventário, que recria o objeto a cada quadro
+  const rawFrame = (anim === 'idle' && Number.isFinite(p.idleAnim))
+    ? Math.floor(Math.max(0, p.idleAnim) / 3.8 * fps)
+    : Math.floor(Math.max(0, now - clock.startedAt) * fps);
   const frame = cfg.loop === false ? Math.min(frames - 1, rawFrame) : rawFrame % frames;
   const rect = frameRects ? frameRects[frame] : null;
   const staticImage = c.staticImage === true;
@@ -59,9 +70,18 @@ function drawCharacter(ctx, p) {
     dh = sh * fit;
   }
   ctx.save();
-  ctx.translate(p.x, p.y);
-  if ((p.facing || 1) < 0) ctx.scale(-1,1);
-  ctx.drawImage(img, sx, sy, sw, sh, -dw/2, -dh/2, dw, dh);
+  if (c.anchor === 'feet' && !staticImage) {
+    // pés do sprite alinhados à base da hitbox (p.h = 50 por padrão); footInset = folga entre os pés e a borda inferior do quadro
+    const feetY = p.y + (Number(p.h) || 50) / 2;
+    const inset = Math.max(0, Math.min(.4, Number(c.footInset) || 0));
+    ctx.translate(p.x, feetY);
+    if ((p.facing || 1) < 0) ctx.scale(-1,1);
+    ctx.drawImage(img, sx, sy, sw, sh, -dw/2, -dh * (1 - inset), dw, dh);
+  } else {
+    ctx.translate(p.x, p.y);
+    if ((p.facing || 1) < 0) ctx.scale(-1,1);
+    ctx.drawImage(img, sx, sy, sw, sh, -dw/2, -dh/2, dw, dh);
+  }
   ctx.restore();
   return true;
 }
@@ -91,6 +111,7 @@ function downloadDataUrl(name, dataUrl) {
   const a=document.createElement('a'); a.href=dataUrl; a.download=name; a.click();
 }
 function renderList() {
+  if (!$('character-editor-list')) return;
   const list = $('character-editor-list');
   if (!list) return;
   list.innerHTML = characters.length ? characters.map(c => `
@@ -204,7 +225,7 @@ async function loadProjectCharacters() {
       if (!spriteResponse.ok) continue;
       const spriteBlob = await spriteResponse.blob();
       const rawSpriteData = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(spriteBlob); });
-      const spriteData = config.staticImage ? rawSpriteData : await cleanSpriteSheet(rawSpriteData);
+      const spriteData = (config.staticImage || config.preCleaned) ? rawSpriteData : await cleanSpriteSheet(rawSpriteData);
       let portraitData = spriteData;
       if (config.portrait) {
         const portraitUrl = new URL(config.portrait, new URL(base, document.baseURI)).href;
@@ -236,6 +257,7 @@ async function cleanSpriteSheet(dataUrl) {
   return canvas.toDataURL('image/png');
 }
 function bind() {
+  loadProjectCharacters();   // carrega os personagens do projeto mesmo sem o painel do editor (ex.: teste-sprites.html)
   if (!$('character-editor-list')) return;
   $('character-save').onclick = () => saveForm().catch(e => alert(e.message));
   $('character-use').onclick = () => { const c=characters.find(x=>x.id===selectedId); if(!c)return alert('Selecione um personagem.'); window.ArenaCharacters.setActive(c.classId,c.id); alert(c.name + ' definido como visual ativo da classe.'); };
@@ -266,7 +288,6 @@ function bind() {
     e.target.value='';
   };
   renderList(); resetForm();
-  loadProjectCharacters();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 })();

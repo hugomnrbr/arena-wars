@@ -1,0 +1,66 @@
+{
+  "id": "curandeiro",
+  "name": "Curandeiro",
+  "classId": "mage",
+  "description": "Curandeiro de armadura esmeralda — visual alternativo (selecione em Admin Assets > Usar na classe).",
+  "stats": {
+    "hp": 250,
+    "atk": 80,
+    "def": 90,
+    "moveSpeed": 100
+  },
+  "sprite": "sprite.png",
+  "portrait": "portrait.png",
+  "frameWidth": 170,
+  "frameHeight": 190,
+  "displayWidth": 111,
+  "displayHeight": 124,
+  "scale": 1,
+  "anchor": "feet",
+  "footInset": 0.063,
+  "preCleaned": true,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 7,
+      "loop": true
+    },
+    "run": {
+      "row": 1,
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "attack": {
+      "row": 2,
+      "frames": 6,
+      "fps": 24,
+      "loop": false
+    },
+    "jump": {
+      "row": 3,
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    "dash": {
+      "row": 4,
+      "frames": 6,
+      "fps": 18,
+      "loop": true
+    },
+    "hurt": {
+      "row": 5,
+      "frames": 4,
+      "fps": 16,
+      "loop": false
+    },
+    "death": {
+      "row": 6,
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    }
+  }
+}

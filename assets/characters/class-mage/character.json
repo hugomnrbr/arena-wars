@@ -3,56 +3,58 @@
   "name": "Mago",
   "classId": "mage",
   "description": "Sprite animado original da classe Mago.",
-  "sprite": "../../../meu-personagem/mago.jpg",
-  "portrait": "../../../meu-personagem/mago.jpg",
-  "staticImage": false,
-  "frameWidth": 150,
-  "frameHeight": 224,
-  "displayWidth": 96,
-  "displayHeight": 144,
+  "sprite": "sprite.png",
+  "portrait": "portrait.png",
+  "frameWidth": 170,
+  "frameHeight": 190,
+  "displayWidth": 111,
+  "displayHeight": 124,
   "scale": 1,
   "animations": {
     "idle": {
-      "x": 0,
       "row": 0,
       "frames": 6,
       "fps": 7,
       "loop": true
     },
     "run": {
-      "x": 1200,
-      "row": 0,
+      "row": 1,
       "frames": 8,
       "fps": 12,
       "loop": true
     },
     "attack": {
-      "x": 0,
       "row": 2,
       "frames": 6,
-      "fps": 12,
+      "fps": 24,
       "loop": false
     },
     "jump": {
-      "x": 1200,
-      "row": 2,
+      "row": 3,
       "frames": 6,
       "fps": 10,
       "loop": false
     },
     "dash": {
-      "x": 0,
       "row": 4,
       "frames": 6,
-      "fps": 14,
-      "loop": false
+      "fps": 18,
+      "loop": true
     },
     "hurt": {
-      "x": 1200,
-      "row": 4,
+      "row": 5,
       "frames": 4,
+      "fps": 16,
+      "loop": false
+    },
+    "death": {
+      "row": 6,
+      "frames": 8,
       "fps": 8,
       "loop": false
     }
-  }
+  },
+  "anchor": "feet",
+  "footInset": 0.063,
+  "preCleaned": true
 }

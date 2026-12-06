@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Teste de sprites — Arena Wars</title>
+<style>
+body{margin:0;background:#111a2e;color:#fff;font:14px system-ui,sans-serif;padding:16px}
+h1{font-size:18px;margin:0 0 12px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+button{background:#2b3a5c;color:#fff;border:1px solid #4a5f92;border-radius:8px;padding:8px 12px;cursor:pointer}
+button.on{background:#ffd43b;color:#111;border-color:#ffd43b}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:#1b2742;border-radius:12px;padding:8px;text-align:center}
+canvas{width:100%;background:linear-gradient(#27385f,#16203a);border-radius:8px}
+small{opacity:.7}
+</style></head><body>
+<h1>Teste de sprites — todas as classes e animações</h1>
+<div class="bar" id="bar"></div>
+<div class="bar"><button id="flip">↔ Virar</button><small>Estados simulam o jogo: parado, correndo, pulando, atirando, dash, dano e morte.</small></div>
+<div class="grid" id="grid"></div>
+<script src="character-editor.js"></script>
+<script>
+const STATES={
+  idle:  {onGround:true,vx:0},
+  run:   {onGround:true,vx:200},
+  jump:  {onGround:false,vx:0},
+  attack:{onGround:true,vx:0,recoil:9},
+  dash:  {onGround:true,vx:0,dashTime:300},
+  hurt:  {onGround:true,vx:0,hurtFlash:1},
+  death: {onGround:true,vx:0,hp:0}
+};
+const NAMES={idle:'Parado',run:'Correr',jump:'Pular',attack:'Atirar',dash:'Dash',hurt:'Dano',death:'Morte'};
+const CLASSES=['fighter','assassin','tank','mage'];
+let state='idle', facing=1; const t0=performance.now();
+const bar=document.getElementById('bar'), grid=document.getElementById('grid');
+Object.keys(STATES).forEach(k=>{const b=document.createElement('button');b.textContent=NAMES[k];b.onclick=()=>{state=k;[...bar.children].forEach(x=>x.classList.toggle('on',x===b));};if(k==='idle')b.classList.add('on');bar.appendChild(b);});
+document.getElementById('flip').onclick=()=>facing*=-1;
+const cvs=CLASSES.map(c=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<canvas width="230" height="200"></canvas><div>${c}</div>`;grid.appendChild(d);return {c,ctx:d.querySelector('canvas').getContext('2d')};});
+const objs=Object.fromEntries(CLASSES.map(c=>[c,{}]));
+function frame(){
+  const now=(performance.now()-t0)/1000;
+  for(const {c,ctx} of cvs){
+    ctx.clearRect(0,0,230,200);
+    ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(0,150,230,2);          // chão
+    ctx.strokeStyle='rgba(255,80,80,.7)';ctx.strokeRect(115-18,125,36,50);    // hitbox 36x50 (referência)
+    const s=STATES[state];
+    // jump/death precisam de um objeto persistente para o relógio da animação
+    const p=Object.assign(objs[c],{classId:c,x:115,y:state==='jump'?105:150,w:36,h:50,facing,hp:1,recoil:0,dashTime:0,hurtFlash:0,idleAnim:now*3.8},s);
+    // reinicia animações de ação periodicamente para vê-las de novo
+    if(['attack','hurt','death','jump'].includes(state)){const period={attack:1.2,hurt:1.0,death:2.4,jump:1.4}[state];p._cycle=Math.floor(now/period);if(p._last!==p._cycle){p._last=p._cycle;objs[c]={};}}
+    ctx.fillStyle='rgba(13,21,38,.5)';ctx.beginPath();ctx.ellipse(115,176,26,6,0,0,7);ctx.fill();
+    window.ArenaCharacters.drawForCombatant(ctx,p);
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+</script></body></html>
