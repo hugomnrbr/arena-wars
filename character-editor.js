@@ -183,10 +183,10 @@ async function loadProjectCharacters() {
       const id = typeof entry === 'string' ? entry : entry.id;
       if (!id) continue;
       const base = 'assets/characters/' + encodeURIComponent(id) + '/';
-      const configResponse = await fetch(base + 'character.json');
+      const configResponse = await fetch(base + 'character.json', {cache:'no-store'});
       if (!configResponse.ok) continue;
       const config = await configResponse.json();
-      const spriteResponse = await fetch(base + (config.sprite || 'sprite.png'));
+      const spriteResponse = await fetch(base + (config.sprite || 'sprite.png'), {cache:'no-store'});
       if (!spriteResponse.ok) continue;
       const spriteBlob = await spriteResponse.blob();
       const rawSpriteData = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=reject; reader.readAsDataURL(spriteBlob); });
