@@ -192,6 +192,7 @@ server.on("upgrade", async (req, socket, head) => {
             if (activeRoom.battle) return send(ws, "error", { message: "Esta sala já possui uma batalha ativa." });
             const config = payload.config && typeof payload.config === "object" ? payload.config : {};
             const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+              realtime: { transport: WebSocket },
               global: { headers: { Authorization: "Bearer " + identity.accessToken } },
               auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
             });
