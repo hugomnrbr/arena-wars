@@ -3475,7 +3475,7 @@ function renderArenaHotbar() {
     };
     el.onclick = () => {
       hideSkillPopover();
-      if (onlineMatch && !onlineMatch.isHost) onlinePendingActions.skillSlot = slotIdx;
+      if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.skillSlot = slotIdx;
       else castSkillSlot(getLocalCombatant(), slotIdx);
     };
   });
@@ -4985,7 +4985,7 @@ function finishAimPointer(e) {
   dragAim.power = getDragPower();
   dragging = false;
   activeAimPointerId = null;
-  if (onlineMatch && !onlineMatch.isHost) onlinePendingActions.shootOnce = true;
+  if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.shootOnce = true;
   else fire(getLocalCombatant());
 }
 canvas.addEventListener('pointerup', finishAimPointer);
@@ -5058,11 +5058,11 @@ function performDash(p, direction = 0) {
   sfx.play('dash');
 }
 function jump() {
-  if (onlineMatch && !onlineMatch.isHost) { onlinePendingActions.jump = true; return; }
+  if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) { onlinePendingActions.jump = true; return; }
   performJump(getLocalCombatant());
 }
 function dash() {
-  if (onlineMatch && !onlineMatch.isHost) { onlinePendingActions.dash = true; return; }
+  if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) { onlinePendingActions.dash = true; return; }
   const p = getLocalCombatant();
   performDash(p);
 }
@@ -5072,11 +5072,11 @@ window.addEventListener('keydown', e => {
   if (!inArena || gameOver) return;
   if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); if (!e.repeat) jump(); }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!e.repeat) dash(); }
-  if (e.code === 'Digit1') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 0 : castSkillSlot(getLocalCombatant(), 0);
-  if (e.code === 'Digit2') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 1 : castSkillSlot(getLocalCombatant(), 1);
-  if (e.code === 'Digit3') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 2 : castSkillSlot(getLocalCombatant(), 2);
-  if (e.code === 'Digit4') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 3 : castSkillSlot(getLocalCombatant(), 3);
-  if (e.code === 'Digit5') onlineMatch && !onlineMatch.isHost ? onlinePendingActions.skillSlot = 4 : castSkillSlot(getLocalCombatant(), 4);
+  if (e.code === 'Digit1') onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative) ? onlinePendingActions.skillSlot = 0 : castSkillSlot(getLocalCombatant(), 0);
+  if (e.code === 'Digit2') onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative) ? onlinePendingActions.skillSlot = 1 : castSkillSlot(getLocalCombatant(), 1);
+  if (e.code === 'Digit3') onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative) ? onlinePendingActions.skillSlot = 2 : castSkillSlot(getLocalCombatant(), 2);
+  if (e.code === 'Digit4') onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative) ? onlinePendingActions.skillSlot = 3 : castSkillSlot(getLocalCombatant(), 3);
+  if (e.code === 'Digit5') onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative) ? onlinePendingActions.skillSlot = 4 : castSkillSlot(getLocalCombatant(), 4);
   if (e.code === 'KeyQ') usePotionSlot(0);
   if (e.code === 'KeyE') usePotionSlot(1);
 });
@@ -5552,7 +5552,14 @@ function startOnlineMatch(config, localUserId) {
   $('p2-name').textContent = guest.name;
   $('p1-avatar').innerHTML = renderItemIcon(CLASSES[host.classId]?.icon || '🗡️', '🗡️');
   $('p2-avatar').innerHTML = renderItemIcon(CLASSES[guest.classId]?.icon || '⚔️', '⚔️');
-  showToast(isHost ? 'Você é o anfitrião: sua partida controla a arena.' : 'Conectado! Seus comandos serão enviados ao anfitrião.');
+  showToast(isHost ? 'Conectando ao servidor oficial da arena...' : 'Conectando ao servidor oficial da arena...');
+  const setupBar = (me?.activeBar || []).slice(0, 5).map(sk => ({
+    id: sk.id, kind: sk.kind, cd: sk.cd, maxCdMs: sk.maxCdMs,
+    mult: sk.mult, rad: sk.rad, dur: sk.dur, amount: sk.amount
+  }));
+  window.arenaBattleSync?.broadcastAction({ type: 'player_setup', activeBar: setupBar }).catch(error => {
+    console.warn('[Arena Wars] Não foi possível enviar habilidades ao servidor:', error);
+  });
 }
 window.arenaGame = {
   startOnlineMatch,
