@@ -5031,7 +5031,7 @@ function loop(now) {
       if (onlineMatch?.authoritative) {
         updateEffects(dt);
         updateCamera(dt);
-        if (now - onlineLastInputAt >= 50) {
+        if (now - onlineLastInputAt >= 33) {
           onlineLastInputAt = now;
           const packet = {
             move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX,
@@ -5811,7 +5811,8 @@ function startOnlineMatch(config, localUserId) {
   }));
   const setupStats = me?.stats ? {
     hp: me.stats.hp, atk: me.stats.atk, def: me.stats.def,
-    actualPxSpeed: me.stats.actualPxSpeed, 
+    actualPxSpeed: me.stats.actualPxSpeed,
+    actualShotCdMs: me.stats.actualShotCdMs,
     blastRadius: me.stats.blastRadius, critChancePct: me.stats.critChancePct,
     critDmgMult: me.stats.critDmgMult, windResistMult: me.stats.windResistMult
   } : {};
