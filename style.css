@@ -2170,3 +2170,42 @@ body.editing-hud-mode .aw-hud-fire { display:flex !important;outline:2.5px dashe
 }
 .arena-kill-feed.visible {opacity:1;transform:translateX(0)}
 @media(max-width:700px){.arena-live-stats{font-size:8px;bottom:4px}.arena-kill-feed{top:46px;right:6px;font-size:9px;max-width:48%}}
+
+
+/* Correções mobile: placar rolável, fechamento e disparo por joystick */
+.end-modal {
+  position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:12px 10px max(12px, env(safe-area-inset-bottom));
+  box-sizing:border-box;-webkit-overflow-scrolling:touch;
+}
+.end-card {
+  position:relative;flex:0 0 auto;width:min(100%,490px);max-width:490px;
+  max-height:calc(100dvh - 24px);overflow-y:auto;overflow-x:hidden;
+  box-sizing:border-box;margin:auto;padding:18px 16px 16px;
+  overscroll-behavior:contain;
+}
+.end-close-btn {
+  position:sticky;top:0;float:right;z-index:5;
+  width:34px;height:34px;margin:-8px -6px 0 8px;
+  border:2px solid rgba(255,255,255,.5);border-radius:50%;
+  background:#a92332;color:#fff;font-size:18px;font-weight:1000;
+  line-height:1;cursor:pointer;box-shadow:0 2px 0 #071126;
+}
+.end-match-stats {clear:both}
+@media(max-width:700px){
+  .end-modal {padding:8px 7px max(8px,env(safe-area-inset-bottom));}
+  .end-card {width:100%;max-height:calc(100dvh - 16px);padding:12px 10px;border-width:3px;border-radius:16px;}
+  .end-trophy {font-size:30px;margin:0}
+  .end-card h1 {font-size:clamp(17px,5vw,23px);letter-spacing:1px;}
+  .end-card p {font-size:11px;margin:4px 0 8px;}
+  .match-mvp-banner {padding:6px 8px;font-size:10px;border-width:1.5px}
+  .match-mvp-banner b {font-size:14px}
+  .match-stats-table {font-size:9px}
+  .match-stats-head,.match-stats-row {grid-template-columns:minmax(0,1fr) 19px 19px 19px 43px;gap:3px;padding:5px 5px}
+  .end-rewards {gap:4px;margin-bottom:8px}
+  .reward-pill {padding:4px 6px;font-size:9px}
+  .end-actions {gap:5px}
+  .end-actions button {min-width:0;padding:7px 5px;font-size:10px}
+  .end-close-btn {width:30px;height:30px;font-size:16px}
+}
