@@ -188,6 +188,10 @@ server.on("upgrade", async (req, socket, head) => {
           roomId: room.id, hostId: room.hostId,
           players: battlePlayers.map(player => ({ userId: player.userId, id: player.id }))
         });
+        // Publica o primeiro quadro imediatamente: os dois clientes não precisam
+        // esperar o próximo intervalo do loop para receber o estado inicial.
+        const initialState = stepBattle(room.battle, 0, Date.now());
+        broadcast(room, "authoritative_state", initialState);
         console.log(`[Arena Server] Sessão privada ${room.id} iniciada com dois jogadores.`);
       }
 
@@ -209,10 +213,15 @@ server.on("upgrade", async (req, socket, head) => {
         // do Supabase Realtime para cada snapshot da partida.
         if (message.type === "input") {
           const payload = message.payload && typeof message.payload === "object" ? message.payload : {};
-          if (activeRoom.battle && !applyInput(activeRoom.battle, identity.userId, payload)) {
+          if (!activeRoom.battle) {
+            return send(ws, "error", { message: "A batalha ainda não foi iniciada pelo servidor." });
+          }
+          if (!applyInput(activeRoom.battle, identity.userId, payload)) {
             return send(ws, "error", { message: "Jogador não pertence à batalha ativa." });
           }
-          broadcast(activeRoom, "player_input", { userId: identity.userId, payload, receivedAt: Date.now() }, ws);
+          // Os comandos são consumidos somente pelo motor autoritativo.
+          // Não retransmitimos inputs crus ao adversário: ele recebe snapshots
+          // oficiais, evitando tráfego duplicado e simulações concorrentes.
           return;
         }
 
