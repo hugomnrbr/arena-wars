@@ -5386,19 +5386,24 @@ function bindAwFireJoystick() {
   };
   const release = e => {
     if (e && pid !== null && e.pointerId !== pid) return;
-    pid = null; awVirtualFire = false; awVirtualAimActive = false;
+    const hadAimPress = pid !== null;
+    pid = null;
+    awVirtualFire = false;
+    awVirtualAimActive = false;
     knob.style.transform = 'translate(0px, 0px)';
     root.classList.remove('pressed');
+    // O joystick apenas mira enquanto pressionado. O tiro acontece uma única vez ao soltar.
+    if (hadAimPress && !awEditorActive && inArena && !gameOver) {
+      if (onlineMatch) onlinePendingActions.shootOnce = true;
+      else fire(getLocalCombatant());
+    }
   };
   pad.addEventListener('pointerdown', e => {
     if (awEditorActive || !inArena || gameOver) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-    pid = e.pointerId; awVirtualFire = true; awVirtualAimActive = true; root.classList.add('pressed');
+    pid = e.pointerId; awVirtualFire = false; awVirtualAimActive = true; root.classList.add('pressed');
     try { pad.setPointerCapture(e.pointerId); } catch (_) {}
     update(e.clientX, e.clientY);
-    // Force first shot on press; subsequent shots follow weapon cooldown while held.
-    const player = getLocalCombatant();
-    if (player) player.lastShotTime = 0;
   });
   pad.addEventListener('pointermove', e => {
     if (pid === null || e.pointerId !== pid) return;
