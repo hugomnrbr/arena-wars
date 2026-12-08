@@ -241,7 +241,7 @@ const CLASSES = {
     color: '#38d9a9',
     dark: '#135c47',
     desc: 'Atirador ágil com boa mobilidade e golpes críticos.',
-    growthLabel: '+2,8% Crítico & +2,2% Vel. Disparo/Mov.',
+    growthLabel: '+2,8% Crítico & +2,2% Mobilidade',
     growthPct: { hp: 0, atk: 0.012, def: 0, fireRate: 0.022, moveSpeed: 0.022, crit: 0.028 },
     base: { hp: 220, atk: 85, def: 45, fireRate: 110, moveSpeed: 120, crit: 95 }
   },
@@ -924,8 +924,6 @@ function computeCombatStats(classId = playerState.selectedClass, equippedIds = p
     };
   }
 
-  const rateBonus = Math.max(0.32, 100 / Math.max(50, stats.fireRate));
-  stats.actualShotCdMs = Math.max(360, Math.round(cls.shotCdBase * 1000 * rateBonus));
   stats.actualPxSpeed = Math.max(160, Math.round(stats.moveSpeed * 2.2));
   stats.critChancePct = Math.min(65, Math.round(stats.crit * 0.25));
 
@@ -1227,7 +1225,7 @@ function refreshLobbyUI() {
   if (availPts > 0) $('attr-alert').classList.add('visible');
   else $('attr-alert').classList.remove('visible');
 
-  $('lobby-class-tag').textContent = `RECARGA TIRO: ${(stats.actualShotCdMs / 1000).toFixed(2)}s`;
+  $('lobby-class-tag').textContent = 'CARREGADOR: 5 BALAS';
   $('lobby-class-lvl-tag').textContent = `CLASSE NV. ${cp.level}/20`;
   $('lobby-class-name').innerHTML = `${renderItemIcon(cls.icon, '🗡️', 'inline-badge-icon')} ${cls.name}`;
 
@@ -2569,7 +2567,6 @@ function renderAdminAssetsTab() {
                 <label class="admin-stat-field"><span>⚡ Vel. Disparo</span><input type="number" step="1" data-class-base="fireRate" data-id="${cls.id}" value="${cls.base.fireRate}"></label>
                 <label class="admin-stat-field"><span>👟 Vel. Mov.</span><input type="number" step="1" data-class-base="moveSpeed" data-id="${cls.id}" value="${cls.base.moveSpeed}"></label>
                 <label class="admin-stat-field"><span>💥 Crítico Base</span><input type="number" step="1" data-class-base="crit" data-id="${cls.id}" value="${cls.base.crit}"></label>
-                <label class="admin-stat-field"><span>⏱️ Recarga Tiro (s)</span><input type="number" step="0.05" data-class-meta="shotCdBase" data-id="${cls.id}" value="${cls.shotCdBase}"></label>
               </div>
               <input type="text" class="admin-desc-input" data-class-meta="desc" data-id="${cls.id}" value="${cls.desc}" placeholder="Descrição da classe...">
             </div>
@@ -5800,7 +5797,7 @@ function startOnlineMatch(config, localUserId) {
   }));
   const setupStats = me?.stats ? {
     hp: me.stats.hp, atk: me.stats.atk, def: me.stats.def,
-    actualPxSpeed: me.stats.actualPxSpeed, actualShotCdMs: me.stats.actualShotCdMs,
+    actualPxSpeed: me.stats.actualPxSpeed, 
     blastRadius: me.stats.blastRadius, critChancePct: me.stats.critChancePct,
     critDmgMult: me.stats.critDmgMult, windResistMult: me.stats.windResistMult
   } : {};
