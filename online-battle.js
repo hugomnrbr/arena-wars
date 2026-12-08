@@ -20,6 +20,7 @@
   }
   let handlers = {};
   let lastEventId = 0;
+  let heartbeatTimer = null;
 
   const emit = (name, value) => {
     try { if (typeof handlers[name] === "function") handlers[name](value); }
@@ -82,8 +83,14 @@
     // O WebSocket do Render é o canal único da partida. Não aguardamos
     // Supabase Realtime aqui: isso duplicava a conexão e podia prender a fila.
     emit("status", "SERVER_CONNECTED");
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = setInterval(() => {
+      if (socket?.readyState === WebSocket.OPEN) {
+        try { sendServerMessage("ping", { clientTime: Date.now() }); } catch {}
+      }
+    }, 15000);
 
-    return { room, isHost: room.host_id === window.arenaOnlineUser?.id };
+    return { room, isHost: false, authoritative: true };
   }
 
   async function broadcastState(state, revision) {
@@ -147,6 +154,8 @@
     if (socket) {
       try { socket.close(1000, "Saindo da batalha"); } catch {}
     }
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
     socket = null;
     room = null;
     handlers = {};
