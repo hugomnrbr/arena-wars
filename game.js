@@ -5638,7 +5638,7 @@ function applyAuthoritativeState(state) {
   }
 }
 function applyAuthoritativeResult(result) {
-  if (!onlineMatch?.authoritative || result?.roomId !== onlineMatch.roomId) return;
+  if (!onlineMatch?.authoritative || result?.roomId !== onlineMatch.roomId || gameOver) return;
   const me = getLocalCombatant();
   gameOver = true;
   showEndScreen(!!me && me.hp > 0);
