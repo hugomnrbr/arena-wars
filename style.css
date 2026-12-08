@@ -2354,3 +2354,8 @@ body.in-match-fullscreen .aw-hud-fire{z-index:11!important}
  body.in-match-fullscreen .hotbar-overlay{right:7px!important;gap:2px!important;padding:2px!important}
  body.in-match-fullscreen .hotbar-overlay .hb-slot{width:27px!important;height:27px!important;min-width:27px!important}
 }
+
+
+/* Indicador do carregador de 5 balas */
+.ammo-res .ammo-bar{background:rgba(255,255,255,.18);overflow:hidden}
+.ammo-res .ammo-bar i{background:linear-gradient(90deg,#51cf66,#ffd43b);transition:width .12s linear}
