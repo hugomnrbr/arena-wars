@@ -88,6 +88,7 @@ function makeBattle({roomId,mapType="classic",players,wind=0}) {
     facing:i===0?1:-1,aimAngle:i===0?.55:Math.PI-.55,aimPower:72,onGround:false,coyoteTime:0,jumpsLeft:2,
     dashTime:0,dashCooldown:0,invuln:0,shieldTimer:0,damageMult:1,bonusRadius:0,guaranteedCrit:false,
     lastShotAt:0,shotCdMs:Math.max(320,Number(p.stats?.actualShotCdMs)||1000),activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
+    recoil:0,hurtFlash:0,idleAnim:Math.random()*6,walkAnim:0,
     alive:true,
     lastHitBy:null,
     matchStats:{kills:0,deaths:0,assists:0,damageDealt:0,damageReceived:0,damageContributors:{}}
@@ -147,8 +148,9 @@ function movePlayer(b,p,input,dt,now) {
   for(const sk of p.activeBar)sk.cdRemaining=Math.max(0,(sk.cdRemaining||0)-dt*1000);
   if(input){p.aimAngle=input.aimAngle;p.aimPower=input.power;if(input.jumpPressed)jump(p);if(input.dashPressed)dash(p,input.move);if(input.skillPressed&&input.skillSlot!==null)useSkill(p,input.skillSlot,b,now);}
   if(p.dashTime>0)p.dashTime=Math.max(0,p.dashTime-dt*1000);
-  else if(input?.move){p.vx+=(input.move*p.stats.actualPxSpeed-p.vx)*Math.min(1,dt*15);p.facing=Math.sign(input.move);}
+  else if(input?.move){p.vx+=(input.move*p.stats.actualPxSpeed-p.vx)*Math.min(1,dt*15);p.facing=Math.sign(input.move);p.walkAnim+=dt*12;}
   else p.vx*=Math.pow(.001,dt);
+  p.idleAnim+=dt*3.8;
   if(input?.aimAngle!==undefined)p.facing=Math.cos(p.aimAngle)>=0?1:-1;
   resolvePhysics(b,p,dt);
 }
@@ -192,7 +194,7 @@ function spawnProjectile(b,p,angleOffset=0,dmgScale=1,now=Date.now()) {
   let damage=p.stats.atk*(p.damageMult||1)*dmgScale;if(crit)damage*=p.stats.critDmgMult;
   const speed=p.aimPower*6.8;
   b.projectiles.push({x:p.x+Math.cos(a)*26,y:p.y-4-Math.sin(a)*26,vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,windResist:p.stats.windResistMult});
-  p.lastShotAt=now;
+  p.recoil=9;p.lastShotAt=now;
 }
 function fire(b,p,input,now) {
   if(!input?.fire||p.hp<=0||now-p.lastShotAt<p.shotCdMs)return;
@@ -209,7 +211,7 @@ function explode(b,shot,directId) {
     if(!same&&p.invuln<=0){
       const def=200/(200+p.stats.def),shield=p.shieldTimer>0?.25:1;
       const damage=Math.min(p.hp,Math.max(5,Math.round(shot.damage*falloff*def*shield)));
-      p.hp=Math.max(0,p.hp-damage);p.lastHitBy=shot.ownerId;
+      p.hp=Math.max(0,p.hp-damage);p.lastHitBy=shot.ownerId;p.hurtFlash=1;
       p.matchStats.damageReceived+=damage;
       p.matchStats.damageContributors[shot.ownerId]=(p.matchStats.damageContributors[shot.ownerId]||0)+damage;
       const shooter=b.combatants.find(c=>c.id===shot.ownerId);
@@ -223,6 +225,8 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
   b.windTimer-=dt;
   if(b.windTimer<=0){b.wind=(Math.random()*2-1)*95;b.windTimer=8+Math.random()*5;}
   for(const p of b.combatants){
+    p.recoil=Math.max(0,(p.recoil||0)-dt*38);
+    p.hurtFlash=Math.max(0,(p.hurtFlash||0)-dt*4);
     const latest=b.inputs.get(p.userId);
     const input=latest&&now-latest.receivedAt<=500?latest:(latest?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:null);
     movePlayer(b,p,input,dt,now);fire(b,p,input,now);
@@ -248,6 +252,6 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
 function snapshot(b){
   const ranked=b.combatants.map(p=>({p,score:p.matchStats.kills*100+p.matchStats.assists*35+p.matchStats.damageDealt*.1})).sort((a,c)=>c.score-a.score);
   const best=ranked[0];
-  return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,mvp:b.gameOver&&best?{id:best.p.id,userId:best.p.userId,name:best.p.name,score:Math.round(best.score)}:null,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,matchStats:{kills:p.matchStats.kills,deaths:p.matchStats.deaths,assists:p.matchStats.assists,damageDealt:p.matchStats.damageDealt,damageReceived:p.matchStats.damageReceived},activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};
+  return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,mvp:b.gameOver&&best?{id:best.p.id,userId:best.p.userId,name:best.p.name,score:Math.round(best.score)}:null,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,recoil:p.recoil,hurtFlash:p.hurtFlash,idleAnim:p.idleAnim,walkAnim:p.walkAnim,matchStats:{kills:p.matchStats.kills,deaths:p.matchStats.deaths,assists:p.matchStats.assists,damageDealt:p.matchStats.damageDealt,damageReceived:p.matchStats.damageReceived},activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};
 }
 module.exports={WORLD_W,WORLD_H,createTerrain,makeBattle,configurePlayer,applyInput,stepBattle,snapshot,carveCrater};
