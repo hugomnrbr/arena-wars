@@ -5202,7 +5202,7 @@ const AW_HUD_KEY = 'arena_wars_hud_v2';
 const AW_DEFAULT_HUD_CFG = {
   moveStyle: 'joystick',
   move:   { xPct: 6,  yPct: 72, scale: 1.0, alpha: 0.88 },
-  fire:   { xPct: 84, yPct: 72, scale: 1.0, alpha: 0.88 },
+  fire:   { xPct: 83, yPct: 62, scale: 1.0, alpha: 0.88 },
   jump:   { xPct: 74, yPct: 76, scale: 1.0, alpha: 0.88 },
   dash:   { xPct: 77, yPct: 54, scale: 1.0, alpha: 0.88 },
   hotbar: { xPct: 2,  yPct: 12, scale: 1.0, alpha: 0.88 }
