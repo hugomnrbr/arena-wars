@@ -2305,3 +2305,52 @@ body.in-match-fullscreen .arena-kill-feed{z-index:15}
  .arena-settings-gear{width:32px;height:32px;font-size:19px}
  .arena-settings-menu{min-width:132px}
 }
+
+
+/* HUD compacto mobile: habilidades em coluna acima do joystick de tiro */
+body.in-match-fullscreen #p1-team-alive,
+body.in-match-fullscreen #p2-team-alive{display:none!important}
+body.in-match-fullscreen .arena-player-health-list{
+ max-width:none;width:100%;font-size:7px;gap:0;
+}
+body.in-match-fullscreen .arena-alive-strip{
+ top:2px;gap:5px;padding:2px 4px;border:0;background:rgba(5,12,30,.38);border-radius:5px;
+}
+body.in-match-fullscreen .arena-alive-team{gap:0}
+body.in-match-fullscreen .arena-alive-squares{gap:2px}
+body.in-match-fullscreen .arena-alive-squares i{width:8px;height:5px;box-shadow:none}
+body.in-match-fullscreen .arena-health-teams section{
+ top:8px;width:min(23vw,170px);padding:3px 4px;gap:2px;
+ background:rgba(7,16,38,.48);border:1px solid rgba(255,255,255,.12);border-radius:5px;
+}
+body.in-match-fullscreen .arena-health-teams section:first-child{left:5px}
+body.in-match-fullscreen .arena-health-teams section:last-child{right:5px}
+body.in-match-fullscreen .arena-player-health-list section strong{font-size:6px;letter-spacing:.35px}
+body.in-match-fullscreen .arena-player-hp-row{grid-template-columns:minmax(0,1fr) auto;gap:2px}
+body.in-match-fullscreen .arena-player-hp-row span{max-width:58px;font-size:6px;font-weight:800}
+body.in-match-fullscreen .arena-player-hp-row b{font-size:6px}
+body.in-match-fullscreen .arena-player-hp-row i{height:2px}
+body.in-match-fullscreen .hotbar-overlay{
+ position:fixed!important;left:auto!important;right:9px!important;
+ top:calc(72% - 9px)!important;bottom:auto!important;
+ transform:translateY(-100%)!important;transform-origin:bottom right!important;
+ display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;
+ gap:3px!important;padding:3px!important;width:max-content!important;
+ max-height:calc(72vh - 70px);overflow-y:auto!important;overflow-x:hidden!important;
+ z-index:10!important;opacity:.88;
+}
+body.in-match-fullscreen .hotbar-overlay .hb-slot{
+ width:30px!important;height:30px!important;min-width:30px!important;
+ border-width:1px!important;border-radius:6px!important;
+}
+body.in-match-fullscreen .hotbar-overlay .hb-slot .hb-icon{font-size:14px!important}
+body.in-match-fullscreen .hotbar-overlay .hb-slot .hb-key,
+body.in-match-fullscreen .hotbar-overlay .hb-slot .hb-qty{font-size:6px!important}
+body.in-match-fullscreen .aw-hud-fire{z-index:11!important}
+@media(max-width:700px){
+ body.in-match-fullscreen .arena-health-teams section{top:8px;width:min(23vw,145px);padding:2px 3px}
+ body.in-match-fullscreen .arena-player-hp-row span{max-width:48px;font-size:5.5px}
+ body.in-match-fullscreen .arena-player-hp-row b{font-size:5.5px}
+ body.in-match-fullscreen .hotbar-overlay{right:7px!important;gap:2px!important;padding:2px!important}
+ body.in-match-fullscreen .hotbar-overlay .hb-slot{width:27px!important;height:27px!important;min-width:27px!important}
+}
