@@ -5422,7 +5422,7 @@ function bindAwFireJoystick() {
     knob.style.transform = 'translate(0px, 0px)';
     root.classList.remove('pressed');
     // O joystick apenas mira enquanto pressionado. O tiro acontece uma única vez ao soltar.
-    if (hadAimPress && !awEditorActive && inArena && !gameOver) {
+    if (hadAimPress && (!e || e.type === 'pointerup') && !awEditorActive && inArena && !gameOver) {
       if (onlineMatch) onlinePendingActions.shootOnce = true;
       else fire(getLocalCombatant());
     }
