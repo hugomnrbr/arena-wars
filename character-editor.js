@@ -50,7 +50,7 @@ function drawCharacter(ctx, p) {
   let clock = animationClocks.get(p);
   if (!clock || clock.name !== anim) { clock = {name:anim, startedAt:now}; animationClocks.set(p, clock); }
   // idle usa o relógio do próprio jogo (idleAnim avança 3.8/s): estável também na prévia do inventário, que recria o objeto a cada quadro
-  const rawFrame = (anim === 'idle' && Number.isFinite(p.idleAnim))
+  const rawFrame = (anim === 'idle' && !p.id && Number.isFinite(p.idleAnim))
     ? Math.floor(Math.max(0, p.idleAnim) / 3.8 * fps)
     : Math.floor(Math.max(0, now - clock.startedAt) * fps);
   const frame = cfg.loop === false ? Math.min(frames - 1, rawFrame) : rawFrame % frames;
