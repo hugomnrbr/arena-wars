@@ -4811,8 +4811,8 @@ function renderPlayerHealthList(blueTeam, redTeam) {
     const name = String(p.name || 'Jogador').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     return `<div class="arena-player-hp-row"><span>${name}</span><b>${Math.ceil(Math.max(0,p.hp))}/${p.maxHp}</b><i><em style="width:${pct}%;background:${color}"></em></i></div>`;
   }).join('');
-  const renderAlive = (team, color, label) => `<div class="arena-alive-team"><b>${label}</b><span class="arena-alive-squares">${team.map(p=>`<i class="${p.hp > 0 ? 'alive' : 'dead'}" style="--team-color:${color}" title="${String(p.name || 'Jogador').replace(/[&<>"]/g,'')}"></i>`).join('')}</span><small>${team.filter(p=>p.hp>0).length}/${team.length}</small></div>`;
-  el.innerHTML = `<div class="arena-alive-strip">${renderAlive(blueTeam,'#3198ff','AZUL')}${renderAlive(redTeam,'#ff4545','VERMELHO')}</div><div class="arena-health-teams"><section><strong>AZUL</strong>${renderTeam(blueTeam, '#4dabf7')}</section><section><strong>VERMELHO</strong>${renderTeam(redTeam, '#ff6b6b')}</section></div>`;
+  const renderAlive = (team, color) => `<div class="arena-alive-team"><span class="arena-alive-squares">${team.map(p=>`<i class="${p.hp > 0 ? 'alive' : 'dead'}" style="--team-color:${color}" title="${String(p.name || 'Jogador').replace(/[&<>"]/g,'')}"></i>`).join('')}</span></div>`;
+  el.innerHTML = `<div class="arena-alive-strip">${renderAlive(blueTeam,'#3198ff')}${renderAlive(redTeam,'#ff4545')}</div><div class="arena-health-teams"><section><strong>AZUL</strong>${renderTeam(blueTeam, '#4dabf7')}</section><section><strong>VERMELHO</strong>${renderTeam(redTeam, '#ff6b6b')}</section></div>`;
 }
 function closeEndScreen() {
   $('end-modal')?.classList.add('hidden');
