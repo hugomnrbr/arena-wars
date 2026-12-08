@@ -2296,6 +2296,7 @@ body.in-match-fullscreen .arena-kill-feed{z-index:15}
 .arena-settings-menu.hidden{display:none}
 .arena-settings-menu button{border:1px solid rgba(255,255,255,.18);border-radius:7px;background:#1b3768;color:#fff;padding:9px 11px;text-align:left;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
 .arena-settings-menu button:last-child{background:#8e2631}
+.arena-settings-menu button:first-child{background:#176b83}
 @media(max-width:700px){
  body.in-match-fullscreen .arena-health-teams section{top:30px;width:min(31vw,190px);padding:4px}
  body.in-match-fullscreen .arena-player-health-list section strong{font-size:7px}
