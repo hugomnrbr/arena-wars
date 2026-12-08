@@ -2209,3 +2209,28 @@ body.editing-hud-mode .aw-hud-fire { display:flex !important;outline:2.5px dashe
   .end-actions button {min-width:0;padding:7px 5px;font-size:10px}
   .end-close-btn {width:30px;height:30px;font-size:16px}
 }
+
+
+/* Placar final dividido por equipes */
+.match-teams-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px;align-items:start}
+.match-team-column{min-width:0;padding:7px;border-radius:10px;background:rgba(8,20,48,.58);border:1px solid rgba(165,216,255,.2)}
+.match-team-column.friendly{border-top:3px solid #258cff}
+.match-team-column.enemy{border-top:3px solid #ed4545}
+.match-team-column h3{display:flex;flex-direction:column;gap:2px;margin:0 0 7px;font-size:11px;font-weight:1000;color:#fff}
+.match-team-column h3 small{font-size:8px;opacity:.7;letter-spacing:.5px}
+.match-team-stats-head,.match-team-player{display:grid;grid-template-columns:minmax(0,1fr) 18px 18px 38px;gap:3px;align-items:center;padding:5px 3px;border-radius:5px}
+.match-team-stats-head{font-size:8px;font-weight:900;color:#a5d8ff;background:rgba(8,20,48,.85)}
+.match-team-player{margin-top:3px;background:rgba(8,20,48,.75);font-size:10px;color:#fff}
+.match-team-player b{text-align:right;font-variant-numeric:tabular-nums}
+.match-player-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match-team-player.is-mvp{outline:1px solid #ffd43b;background:rgba(92,67,16,.42)}
+.match-team-empty{padding:10px 3px;font-size:9px;opacity:.65}
+@media(max-width:700px){
+ .match-teams-columns{gap:5px}
+ .match-team-column{padding:5px 4px;border-radius:8px}
+ .match-team-column h3{font-size:9px}
+ .match-team-column h3 small{font-size:7px}
+ .match-team-stats-head,.match-team-player{grid-template-columns:minmax(0,1fr) 14px 14px 31px;gap:2px;padding:5px 2px}
+ .match-team-stats-head{font-size:7px}
+ .match-team-player{font-size:8px}
+}
