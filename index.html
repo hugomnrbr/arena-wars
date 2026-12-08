@@ -546,8 +546,7 @@
             <span>🎯 <b id="cooldown-label">PRONTO</b></span>
             <div class="cooldown"><i id="cooldown-fill"></i></div>
           </div>
-          <button id="btn-arena-fullscreen" class="cartoon-btn blue-btn small-btn" type="button" title="Ativar tela cheia e orientação horizontal">⛶ Tela Cheia</button>
-          <button id="btn-arena-exit" class="cartoon-btn danger-btn small-btn" title="Sair da Partida">🚪 Sair</button>
+
         </div>
       </div>
 
@@ -569,6 +568,13 @@
 
     <div class="canvas-wrap fullscreen-canvas-wrap">
       <canvas id="game" width="1280" height="640" aria-label="Arena de combate"></canvas>
+      <div class="arena-settings">
+        <button type="button" id="btn-arena-settings" class="arena-settings-gear" aria-label="Configurações da partida" aria-expanded="false">⚙</button>
+        <div id="arena-settings-menu" class="arena-settings-menu hidden">
+          <button type="button" id="btn-arena-menu-fullscreen">⛶ Tela cheia</button>
+          <button type="button" id="btn-arena-menu-exit">🚪 Sair da partida</button>
+        </div>
+      </div>
 
       <!-- BARRA FLUTUANTE DE HABILIDADES + POÇÕES (EDITÁVEL) -->
       <div class="hotbar-overlay aw-hud-item" id="arena-hotbar" data-hud-key="hotbar"></div>
