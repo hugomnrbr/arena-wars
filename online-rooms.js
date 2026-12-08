@@ -194,7 +194,7 @@
       <strong style="color:#ffd43b">🌐 PARTIDAS AUTOMÁTICAS</strong>
       <span style="font-size:11px;color:#a5b9da">MATCHMAKING PRIVADO</span>
     </div>
-    <div id="arena-online-status" style="font-size:12px;color:#c5dcff;margin:8px 0">Entre na sua conta para criar ou entrar em salas online.</div>
+    <div id="arena-online-status" style="font-size:12px;color:#c5dcff;margin:8px 0">Entre na sua conta para procurar uma partida automática.</div>
     <div id="arena-online-current" style="display:none;margin:8px 0;padding:10px;background:#102754;border-radius:9px"></div>
     <div id="arena-online-list" style="display:none"></div>
     <div style="font-size:10px;color:#a5b9da;margin-top:9px">As partidas rápidas são criadas pelo servidor quando dois jogadores compatíveis são encontrados. Nenhum jogador cria ou controla a sala.</div>
@@ -435,7 +435,7 @@
     event.stopImmediatePropagation();
     joinRoom($("join-room-code").value.trim().toUpperCase());
   }, true);
-  $("arena-refresh-rooms").addEventListener("click", loadRooms);
+  $("arena-refresh-rooms")?.addEventListener("click", loadRooms);
   document.querySelectorAll('[data-open-modal="modal-join-room"]').forEach(button => {
     button.addEventListener("click", () => setTimeout(loadRooms, 0));
   });
