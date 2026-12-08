@@ -4801,8 +4801,23 @@ function renderMatchStats(won) {
   });
   const mvp = rows.filter(r => r.team === winnerTeam).sort((a,b) => b.score-a.score)[0];
   if (mvp) mvp.isMvp = true;
-  rows.sort((a,b) => Number(b.isMvp)-Number(a.isMvp) || b.score-a.score);
-  el.innerHTML = `<div class="match-mvp-banner">👑 MVP DA PARTIDA <b>${mvp ? mvp.name : '—'}</b></div><div class="match-stats-table"><div class="match-stats-head"><span>JOGADOR</span><span>K</span><span>M</span><span>A</span><span>DANO</span></div>${rows.map(r=>`<div class="match-stats-row ${r.isMvp?'is-mvp':''}"><span>${r.team===0?'🔵':'🔴'} ${r.name}</span><b>${r.kills}</b><b>${r.deaths}</b><b>${r.assists}</b><b>${Math.round(r.damage)}</b></div>`).join('')}</div>`;
+  const localTeamRows = rows.filter(r => r.team === (local?.team ?? 0)).sort((a,b) => b.score-a.score);
+  const enemyRows = rows.filter(r => r.team !== (local?.team ?? 0)).sort((a,b) => b.score-a.score);
+  const renderTeam = (teamRows, title, side) => `
+    <section class="match-team-column ${side}">
+      <h3>${title}<small>${teamRows.length} JOGADORES</small></h3>
+      <div class="match-team-stats-head"><span>JOGADOR</span><span>K</span><span>M</span><span>DANO</span></div>
+      ${teamRows.map(r=>`<div class="match-team-player ${r.isMvp?'is-mvp':''}">
+        <span class="match-player-name">${r.isMvp?'👑 ':''}${r.name}</span>
+        <b>${r.kills}</b><b>${r.deaths}</b><b>${Math.round(r.damage)}</b>
+      </div>`).join('') || '<div class="match-team-empty">Sem jogadores</div>'}
+    </section>`;
+  el.innerHTML = `
+    <div class="match-mvp-banner">👑 MVP DA PARTIDA <b>${mvp ? mvp.name : '—'}</b></div>
+    <div class="match-teams-columns">
+      ${renderTeam(localTeamRows, '🔵 SEU TIME', 'friendly')}
+      ${renderTeam(enemyRows, '🔴 TIME INIMIGO', 'enemy')}
+    </div>`;
 }
 
 function showEndScreen(won) {
