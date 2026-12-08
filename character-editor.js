@@ -60,6 +60,10 @@ function drawCharacter(ctx, p) {
   const sh = staticImage ? img.naturalHeight : Math.max(1, Number(rect?.height ?? cfg.height) || fh);
   const sx = staticImage ? 0 : (Number.isFinite(Number(rect?.x ?? cfg.x)) ? Number(rect?.x ?? cfg.x) + (frameRects ? 0 : frame * sw) : frame * fw);
   const sy = staticImage ? 0 : (Number.isFinite(Number(rect?.y ?? cfg.y)) ? Number(rect?.y ?? cfg.y) : Math.max(0, Number(cfg.row) || 0) * fh);
+  if (!staticImage && (sx < 0 || sy < 0 || sw <= 0 || sh <= 0 || sx + sw > img.naturalWidth || sy + sh > img.naturalHeight)) {
+    console.warn('[Arena Wars] Frame fora dos limites do sprite:', c.id, anim, {sx,sy,sw,sh,width:img.naturalWidth,height:img.naturalHeight});
+    return false;
+  }
   const scale = Math.max(.25, Math.min(3, Number(c.scale) || 1));
   let dw = (Number(c.displayWidth) || 76) * scale;
   let dh = (Number(c.displayHeight) || 76) * scale;
@@ -87,6 +91,7 @@ function drawCharacter(ctx, p) {
 }
 window.ArenaCharacters = {
   getAll: () => characters.slice(),
+  getDisplayHeight: classId => { const c = currentCharacter(classId); return c ? (Number(c.displayHeight) || 76) * (Number(c.scale) || 1) : 50; },
   setActive: (classId, id) => { activeByClass[classId] = id; localStorage.setItem('arena_wars_active_custom_characters', JSON.stringify(activeByClass)); },
   refresh: () => { imageCache.clear(); },
   drawForCombatant: drawCharacter
