@@ -191,16 +191,19 @@
   ui.style.cssText = "margin:12px 0;padding:12px;border:2px solid #18315c;border-radius:12px;background:rgba(5,17,43,.92);color:#fff";
   ui.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <strong style="color:#ffd43b">🌐 SALAS ONLINE</strong>
-      <button type="button" id="arena-refresh-rooms" class="cartoon-btn small-btn blue-btn">↻ Atualizar</button>
+      <strong style="color:#ffd43b">🌐 PARTIDAS AUTOMÁTICAS</strong>
+      <span style="font-size:11px;color:#a5b9da">MATCHMAKING PRIVADO</span>
     </div>
     <div id="arena-online-status" style="font-size:12px;color:#c5dcff;margin:8px 0">Entre na sua conta para criar ou entrar em salas online.</div>
     <div id="arena-online-current" style="display:none;margin:8px 0;padding:10px;background:#102754;border-radius:9px"></div>
-    <div id="arena-online-list" style="display:grid;gap:7px;margin-top:8px"></div>
-    <div style="font-size:10px;color:#a5b9da;margin-top:9px">As salas são públicas nesta versão. Os participantes entram em salas online; o combate 1v1 já pode ser iniciado pelo anfitrião.</div>
+    <div id="arena-online-list" style="display:none"></div>
+    <div style="font-size:10px;color:#a5b9da;margin-top:9px">As partidas rápidas são criadas pelo servidor quando dois jogadores compatíveis são encontrados. Nenhum jogador cria ou controla a sala.</div>
   `;
   // Monta a lista online dentro do modal aberto pelo botão "Salas".
   card.replaceChildren(ui);
+  // O modo online usa somente sessões privadas criadas pelo servidor.
+  // Oculta a criação manual de salas e a listagem pública para evitar hosts.
+  if (form) form.style.display = "none";
   const passField = $("create-room-pass");
   if (passField) { passField.disabled = true; passField.placeholder = "Senha ainda não disponível em salas online"; }
   if (originalPanel) originalPanel.style.display = "none";
