@@ -5331,9 +5331,10 @@ function bindAwJoystickEvents() {
 let awVirtualFire = false;
 let awVirtualAimActive = false;
 function bindAwFireJoystick() {
-  const pad = $('aw-fire-joystick');
+  const root = $('aw-fire-joystick');
+  const pad = root?.querySelector('.aw-fire-joystick-pad');
   const knob = $('aw-fire-joystick-knob');
-  if (!pad || !knob) return;
+  if (!root || !pad || !knob) return;
   let pid = null;
   const maxR = 43;
   const update = (cx, cy) => {
@@ -5352,12 +5353,12 @@ function bindAwFireJoystick() {
     if (e && pid !== null && e.pointerId !== pid) return;
     pid = null; awVirtualFire = false; awVirtualAimActive = false;
     knob.style.transform = 'translate(0px, 0px)';
-    pad.classList.remove('pressed');
+    root.classList.remove('pressed');
   };
   pad.addEventListener('pointerdown', e => {
     if (awEditorActive || !inArena || gameOver) return;
     e.preventDefault(); e.stopPropagation();
-    pid = e.pointerId; awVirtualFire = true; pad.classList.add('pressed');
+    pid = e.pointerId; awVirtualFire = true; root.classList.add('pressed');
     try { pad.setPointerCapture(e.pointerId); } catch (_) {}
     update(e.clientX, e.clientY);
   });
