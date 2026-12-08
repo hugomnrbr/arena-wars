@@ -2360,3 +2360,160 @@ body.in-match-fullscreen .aw-hud-fire{z-index:11!important}
 /* Indicador do carregador de 5 balas */
 .ammo-res .ammo-bar{background:rgba(255,255,255,.18);overflow:hidden}
 .ammo-res .ammo-bar i{background:linear-gradient(90deg,#51cf66,#ffd43b);transition:width .12s linear}
+
+
+/* ================= LOBBY 1 JANELA: SEM ROLAGEM DA TELA ================= */
+@media (max-width: 600px) and (orientation: portrait) {
+  html, body {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden !important;
+  }
+  body:not(.in-match-fullscreen) {
+    width: 100%;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: max(3px, env(safe-area-inset-top)) 4px max(3px, env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box;
+  }
+  body:not(.in-match-fullscreen) #game-shell {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  body:not(.in-match-fullscreen) .topbar {
+    flex: 0 0 auto;
+    gap: 4px;
+    padding: 4px 6px;
+    border-width: 2px;
+    border-radius: 10px 10px 0 0;
+  }
+  body:not(.in-match-fullscreen) .brand { gap: 5px; }
+  body:not(.in-match-fullscreen) .brand-badge { width: 25px; height: 25px; font-size: 13px; }
+  body:not(.in-match-fullscreen) .brand strong { font-size: 11px; }
+  body:not(.in-match-fullscreen) .player-summary { gap: 3px; flex-wrap: nowrap; }
+  body:not(.in-match-fullscreen) .player-summary .pill-cartoon { padding: 2px 4px; font-size: 8px; }
+  body:not(.in-match-fullscreen) .top-actions { gap: 3px; flex-wrap: nowrap; }
+  body:not(.in-match-fullscreen) .top-actions .small-btn { padding: 4px 5px; font-size: 8px; min-height: 24px; }
+  body:not(.in-match-fullscreen) .lobby-container {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 5px;
+    border-width: 2px;
+    border-radius: 0 0 10px 10px;
+  }
+  body:not(.in-match-fullscreen) .lobby-tabs {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0 0 5px;
+    padding: 0;
+    overflow: hidden;
+  }
+  body:not(.in-match-fullscreen) .tab-btn {
+    min-width: 0;
+    padding: 5px 2px;
+    border-width: 1px;
+    border-radius: 6px;
+    font-size: 8px;
+    line-height: 1.1;
+    white-space: normal;
+    box-shadow: 0 1px 0 var(--ink);
+  }
+  body:not(.in-match-fullscreen) .tab-panel,
+  body:not(.in-match-fullscreen) .tab-panel.active {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden !important;
+  }
+  body:not(.in-match-fullscreen) #tab-play.active {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+  body:not(.in-match-fullscreen) #tab-play .play-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+    gap: 5px;
+    align-items: stretch;
+  }
+  body:not(.in-match-fullscreen) .hero-stage-card {
+    min-width: 0;
+    min-height: 0;
+    padding: 5px 3px;
+    border-width: 2px;
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  body:not(.in-match-fullscreen) .stage-banner { gap: 2px; margin: 0; }
+  body:not(.in-match-fullscreen) .stage-banner span:first-child,
+  body:not(.in-match-fullscreen) .lvl-badge { padding: 2px 3px; font-size: 6px; border-width: 1px; }
+  body:not(.in-match-fullscreen) .cartoon-stage {
+    flex: 1 1 auto;
+    min-height: 65px;
+    height: auto;
+    margin: 0;
+    border-radius: 7px;
+  }
+  body:not(.in-match-fullscreen) #preview-canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+  body:not(.in-match-fullscreen) .hero-stage-card h2 { margin: 1px 0; font-size: 11px; }
+  body:not(.in-match-fullscreen) .hero-title-row { gap: 2px; }
+  body:not(.in-match-fullscreen) .hero-title-row .small-btn { padding: 3px 4px; font-size: 7px; }
+  body:not(.in-match-fullscreen) .class-xp-wrap { padding: 3px 4px; margin: 1px 0; }
+  body:not(.in-match-fullscreen) .class-xp-wrap small { font-size: 7px; }
+  body:not(.in-match-fullscreen) .mini-build-strip { gap: 2px; margin: 1px 0 0; }
+  body:not(.in-match-fullscreen) .mini-skill-chip { padding: 2px 3px; font-size: 7px; border-width: 1px; }
+  body:not(.in-match-fullscreen) .matchmaking-panel { min-width: 0; min-height: 0; }
+  body:not(.in-match-fullscreen) .matchmaking-panel .mode-card.hero-mode {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 6px;
+    border-width: 2px;
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  body:not(.in-match-fullscreen) .mode-body { min-width: 0; }
+  body:not(.in-match-fullscreen) .mode-header-compact h3 { font-size: 12px; }
+  body:not(.in-match-fullscreen) .lobby-window-triggers .small-btn { padding: 3px 5px; font-size: 8px; }
+  body:not(.in-match-fullscreen) .mode-selector-grid { gap: 3px; margin: 4px 0; }
+  body:not(.in-match-fullscreen) .mode-pill-btn { min-width: 0; padding: 4px 2px; border-width: 1px; }
+  body:not(.in-match-fullscreen) .mode-pill-btn strong { font-size: 11px; }
+  body:not(.in-match-fullscreen) .mode-pill-btn small { font-size: 7px; }
+  body:not(.in-match-fullscreen) .compact-selects { gap: 3px; margin: 3px 0; }
+  body:not(.in-match-fullscreen) .compact-selects select { min-width: 0; padding: 5px 2px; font-size: 8px; }
+  body:not(.in-match-fullscreen) .queue-opponent-title { font-size: 8px; }
+  body:not(.in-match-fullscreen) .queue-opponent-options { gap: 3px; }
+  body:not(.in-match-fullscreen) .queue-opponent-btn { min-width: 0; padding: 5px 3px; font-size: 8px; }
+  body:not(.in-match-fullscreen) #queue-opponent-help { font-size: 7px; }
+  body:not(.in-match-fullscreen) .rank-banner-box { padding: 3px 5px; margin: 3px 0; font-size: 8px; }
+  body:not(.in-match-fullscreen) .big-jogar-btn { padding: 8px 4px; font-size: 10px; }
+  body:not(.in-match-fullscreen) .queue-box { padding: 5px; font-size: 8px; }
+  body:not(.in-match-fullscreen) #main-footer { display: none !important; }
+}
+
+/* Telas baixas e celulares deitados: mantém o lobby dentro do viewport */
+@media (max-height: 650px) and (orientation: landscape) {
+  body:not(.in-match-fullscreen) { height: 100dvh; overflow: hidden !important; }
+  body:not(.in-match-fullscreen) #game-shell { height: 100%; min-height: 0; overflow: hidden; }
+  body:not(.in-match-fullscreen) .lobby-container { min-height: 0; overflow: hidden; }
+  body:not(.in-match-fullscreen) .lobby-tabs { margin-bottom: 4px; }
+  body:not(.in-match-fullscreen) #tab-play.active { overflow: hidden; }
+  body:not(.in-match-fullscreen) #tab-play .play-grid { min-height: 0; }
+}
