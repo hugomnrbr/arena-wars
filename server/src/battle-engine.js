@@ -88,7 +88,9 @@ function makeBattle({roomId,mapType="classic",players,wind=0}) {
     facing:i===0?1:-1,aimAngle:i===0?.55:Math.PI-.55,aimPower:72,onGround:false,coyoteTime:0,jumpsLeft:2,
     dashTime:0,dashCooldown:0,invuln:0,shieldTimer:0,damageMult:1,bonusRadius:0,guaranteedCrit:false,
     lastShotAt:0,shotCdMs:Math.max(320,Number(p.stats?.actualShotCdMs)||1000),activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
-    alive:true
+    alive:true,
+    lastHitBy:null,
+    matchStats:{kills:0,deaths:0,assists:0,damageDealt:0,damageReceived:0,damageContributors:{}}
   }));
   return {roomId,mapType,terrain:map.terrain,traps:map.traps,combatants,projectiles:[],wind:Number(wind)||0,windTimer:8,startedAt:Date.now(),tick:0,revision:0,terrainEventId:0,terrainEvents:[],gameOver:false,winner:null,inputs:new Map()};
 }
@@ -204,7 +206,15 @@ function explode(b,shot,directId) {
   for(const p of b.combatants){if(p.hp<=0)continue;const d=Math.hypot(p.x-shot.x,p.y-shot.y),range=shot.radius*1.85;if(d>=range)continue;
     const falloff=p.id===directId||d<=22?1:Math.max(.45,1-d/range*.65),knock=(210+Math.min(420,shot.damage*.55))*falloff,angle=Math.atan2(p.y-shot.y,p.x-shot.x),same=p.team===shot.ownerTeam,mult=same?.35:1;
     p.vx+=Math.cos(angle)*knock*mult;p.vy+=(Math.sin(angle)*knock-160*falloff)*mult;p.onGround=false;
-    if(!same&&p.invuln<=0){const def=200/(200+p.stats.def),shield=p.shieldTimer>0?.25:1;p.hp=Math.max(0,p.hp-Math.max(5,Math.round(shot.damage*falloff*def*shield)));}
+    if(!same&&p.invuln<=0){
+      const def=200/(200+p.stats.def),shield=p.shieldTimer>0?.25:1;
+      const damage=Math.min(p.hp,Math.max(5,Math.round(shot.damage*falloff*def*shield)));
+      p.hp=Math.max(0,p.hp-damage);p.lastHitBy=shot.ownerId;
+      p.matchStats.damageReceived+=damage;
+      p.matchStats.damageContributors[shot.ownerId]=(p.matchStats.damageContributors[shot.ownerId]||0)+damage;
+      const shooter=b.combatants.find(c=>c.id===shot.ownerId);
+      if(shooter)shooter.matchStats.damageDealt+=damage;
+    }
   }
 }
 function stepBattle(b,dt=1/30,now=Date.now()) {
@@ -222,8 +232,22 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
     for(const p of b.combatants)if(p.hp>0&&p.team!==s.ownerTeam&&Math.abs(s.x-p.x)<p.w*.5+8&&Math.abs(s.y-p.y)<p.h*.5+8){hit=true;direct=p.id;}
     if(hit||s.life<=0){explode(b,s,direct);b.projectiles.splice(i,1);}
   }
+  for(const p of b.combatants){
+    if(p.alive&&p.hp<=0){
+      p.alive=false;p.matchStats.deaths++;
+      const killer=b.combatants.find(c=>c.id===p.lastHitBy);
+      if(killer)killer.matchStats.kills++;
+      for(const [attackerId,amount] of Object.entries(p.matchStats.damageContributors)){
+        if(attackerId!==p.lastHitBy&&amount>=15){const assister=b.combatants.find(c=>c.id===attackerId);if(assister)assister.matchStats.assists++;}
+      }
+    }
+  }
   const alive=b.combatants.filter(p=>p.hp>0);if(alive.length<=1){b.gameOver=true;b.winner=alive[0]?.userId||null;}
   b.tick++;b.revision++;return snapshot(b);
 }
-function snapshot(b){return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};}
+function snapshot(b){
+  const ranked=b.combatants.map(p=>({p,score:p.matchStats.kills*100+p.matchStats.assists*35+p.matchStats.damageDealt*.1})).sort((a,c)=>c.score-a.score);
+  const best=ranked[0];
+  return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,mvp:b.gameOver&&best?{id:best.p.id,userId:best.p.userId,name:best.p.name,score:Math.round(best.score)}:null,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,matchStats:{kills:p.matchStats.kills,deaths:p.matchStats.deaths,assists:p.matchStats.assists,damageDealt:p.matchStats.damageDealt,damageReceived:p.matchStats.damageReceived},activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};
+}
 module.exports={WORLD_W,WORLD_H,createTerrain,makeBattle,configurePlayer,applyInput,stepBattle,snapshot,carveCrater};
