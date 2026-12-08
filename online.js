@@ -161,9 +161,13 @@
     const { data, error } = await client.functions.invoke("arena-login-by-username", {
       body: { username, password }
     });
-    if (error) return message("Não foi possível entrar. Confira nome e senha ou tente novamente.", true);
+    if (error) {
+      console.error("[Arena Wars] Falha no login por nome:", error, data);
+      const detail = data?.error || error.message || "Falha ao chamar a função de login.";
+      return message("Erro no login: " + detail + ". Se a função ainda não foi publicada no Supabase, é necessário implantá-la.", true);
+    }
     if (!data?.session?.access_token || !data?.session?.refresh_token) {
-      return message(data?.error || "Login por nome ainda não está configurado no servidor.", true);
+      return message(data?.error || "A função de login respondeu sem uma sessão. Verifique a publicação no Supabase.", true);
     }
     const { data: sessionData, error: sessionError } = await client.auth.setSession(data.session);
     if (sessionError) return message(sessionError.message, true);
