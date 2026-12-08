@@ -2234,3 +2234,34 @@ body.editing-hud-mode .aw-hud-fire { display:flex !important;outline:2.5px dashe
  .match-team-stats-head{font-size:7px}
  .match-team-player{font-size:8px}
 }
+
+
+/* HUD superior com jogadores vivos/mortos e placar final estilo FPS */
+.arena-player-health-list{max-width:min(90vw,760px);display:flex;flex-direction:column;gap:4px}
+.arena-alive-strip{display:flex;justify-content:center;gap:8px;padding:4px 7px;border-radius:8px;background:rgba(5,12,30,.88);border:1px solid rgba(255,255,255,.18)}
+.arena-alive-team{display:flex;align-items:center;gap:5px;font-size:8px;color:#fff}
+.arena-alive-team b{font-size:8px;letter-spacing:.5px}
+.arena-alive-team small{font-size:8px;color:#d7e7ff;font-weight:900}
+.arena-alive-squares{display:flex;gap:3px}
+.arena-alive-squares i{display:block;width:12px;height:7px;border-radius:2px;background:var(--team-color);box-shadow:0 0 5px var(--team-color)}
+.arena-alive-squares i.dead{background:#777d89;box-shadow:none;opacity:.65}
+.arena-health-teams{display:flex;justify-content:center;gap:6px}
+.arena-health-teams section{min-width:90px}
+.match-versus-header{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);align-items:center;gap:5px;margin:8px 0 5px;border-radius:9px;overflow:hidden;background:#101c39}
+.match-versus-team{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 9px;color:white;font-size:10px;font-weight:1000}
+.match-versus-team.blue{background:linear-gradient(90deg,#0878e8,#164c9b)}
+.match-versus-team.red{background:linear-gradient(90deg,#a82a20,#e36b1e)}
+.match-versus-team strong{font-size:18px}
+.match-versus-mark{text-align:center;font-size:16px;font-weight:1000;color:#fff;text-shadow:0 2px 3px #000}
+@media(max-width:700px){
+ .arena-player-health-list{max-width:96vw;top:3px;gap:3px}
+ .arena-alive-strip{gap:6px;padding:3px 5px}
+ .arena-alive-squares{gap:2px}
+ .arena-alive-squares i{width:9px;height:6px}
+ .arena-health-teams{gap:3px}
+ .arena-player-health-list section{min-width:72px;padding:3px 4px}
+ .match-versus-header{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);gap:2px}
+ .match-versus-team{font-size:8px;padding:6px 5px}
+ .match-versus-team strong{font-size:14px}
+ .match-versus-mark{font-size:12px}
+}
