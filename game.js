@@ -3253,6 +3253,7 @@ function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, class
     hp: Math.round(stats.hp),
     ghostHp: Math.round(stats.hp),
     maxHp: Math.round(stats.hp),
+    matchStats: { kills: 0, deaths: 0, assists: 0, damageDealt: 0, damageReceived: 0, damageContributors: {} },
     color: cls.color,
     facing: team === 0 ? 1 : -1,
     aimAngle: team === 0 ? 0.55 : Math.PI - 0.55,
@@ -4210,7 +4211,26 @@ function explode(x, y, b, directHitId = null) {
         const shieldMult = p.shieldTimer > 0 ? 0.25 : 1.0;
         const finalDmg = Math.max(5, Math.round(b.damage * falloff * defenseFactor * shieldMult));
 
+        const previousHp = p.hp;
         p.hp = Math.max(0, p.hp - finalDmg);
+        const appliedDamage = previousHp - p.hp;
+        p.matchStats = p.matchStats || { kills: 0, deaths: 0, assists: 0, damageDealt: 0, damageReceived: 0, damageContributors: {} };
+        p.matchStats.damageReceived += appliedDamage;
+        p.matchStats.damageContributors[b.ownerId] = (p.matchStats.damageContributors[b.ownerId] || 0) + appliedDamage;
+        if (shooter) {
+          shooter.matchStats = shooter.matchStats || { kills: 0, deaths: 0, assists: 0, damageDealt: 0, damageReceived: 0, damageContributors: {} };
+          shooter.matchStats.damageDealt += appliedDamage;
+        }
+        if (previousHp > 0 && p.hp <= 0) {
+          p.matchStats.deaths++;
+          if (shooter) shooter.matchStats.kills++;
+          Object.entries(p.matchStats.damageContributors).forEach(([attackerId, amount]) => {
+            if (attackerId !== b.ownerId && amount >= 15) {
+              const assister = combatants.find(c => c.id === attackerId);
+              if (assister) assister.matchStats.assists++;
+            }
+          });
+        }
         p.hurtFlash = 1.0;
         p.squashX = 1.32;
         p.squashY = 0.72;
@@ -4394,7 +4414,7 @@ function drawTerrain() {
 }
 
 function drawArenaCombatant(p) {
-  if (p.hp <= 0) return;
+  const dead = p.hp <= 0;
 
   const shadowY = findSurfaceY(p.x, p.y + p.h / 2 - 4, 16, 140);
   if (shadowY !== null) {
@@ -4426,6 +4446,8 @@ function drawArenaCombatant(p) {
     atkBuff: p.atkPotionTimer > 0,
     spdBuff: p.spdPotionTimer > 0
   });
+
+  if (dead) return;
 
   const barW = 46;
   const bx = p.x - barW / 2;
@@ -4669,14 +4691,17 @@ function updateHud() {
   const blueTeam = combatants.filter(c => c.team === 0);
   const redTeam = combatants.filter(c => c.team === 1);
 
-  const blueHp = blueTeam.reduce((s, c) => s + Math.max(0, c.hp), 0);
-  const blueMax = blueTeam.reduce((s, c) => s + c.maxHp, 0);
-  const blueGhost = blueTeam.reduce((s, c) => s + Math.max(0, c.ghostHp), 0);
+  const me = getLocalCombatant();
+  const blueDisplay = me || blueTeam[0];
+  const blueHp = Math.max(0, blueDisplay?.hp || 0);
+  const blueMax = blueDisplay?.maxHp || 1;
+  const blueGhost = Math.max(0, blueDisplay?.ghostHp ?? blueHp);
   const blueAlive = blueTeam.filter(c => c.hp > 0).length;
 
-  const redHp = redTeam.reduce((s, c) => s + Math.max(0, c.hp), 0);
-  const redMax = redTeam.reduce((s, c) => s + c.maxHp, 0);
-  const redGhost = redTeam.reduce((s, c) => s + Math.max(0, c.ghostHp), 0);
+  const enemyDisplay = redTeam.find(c => c.hp > 0) || redTeam[0];
+  const redHp = Math.max(0, enemyDisplay?.hp || 0);
+  const redMax = enemyDisplay?.maxHp || 1;
+  const redGhost = Math.max(0, enemyDisplay?.ghostHp ?? redHp);
   const redAlive = redTeam.filter(c => c.hp > 0).length;
 
   $('p1-health').style.width = (blueHp / Math.max(1, blueMax)) * 100 + '%';
@@ -4689,7 +4714,7 @@ function updateHud() {
   $('p2-hp').textContent = `${Math.ceil(redHp)} / ${redMax} HP`;
   $('p2-team-alive').textContent = `VERMELHO: ${redAlive}/${redTeam.length}`;
 
-  const me = getLocalCombatant();
+  renderPlayerHealthList(blueTeam, redTeam);
   const badge = $('p1-combo');
   if (me.combo > 1) { badge.textContent = `${me.combo}× COMBO`; badge.classList.add('active'); }
   else badge.classList.remove('active');
@@ -4733,6 +4758,28 @@ function updateHud() {
   $('terrain-integrity').textContent = `${activeMapTheme.name} · ${integrity}%`;
 }
 
+function renderPlayerHealthList(blueTeam, redTeam) {
+  const el = $('arena-player-health-list');
+  if (!el) return;
+  const renderTeam = (team, color) => team.map(p => {
+    const pct = Math.max(0, Math.min(100, (p.hp / Math.max(1, p.maxHp)) * 100));
+    const name = String(p.name || 'Jogador').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    return `<div class="arena-player-hp-row"><span>${name}</span><b>${Math.ceil(Math.max(0,p.hp))}/${p.maxHp}</b><i><em style="width:${pct}%;background:${color}"></em></i></div>`;
+  }).join('');
+  el.innerHTML = `<section><strong>AZUL</strong>${renderTeam(blueTeam, '#4dabf7')}</section><section><strong>VERMELHO</strong>${renderTeam(redTeam, '#ff6b6b')}</section>`;
+}
+function renderMatchStats() {
+  const el = $('end-match-stats');
+  if (!el) return;
+  const rows = combatants.map(p => {
+    const st = p.matchStats || {};
+    const score = (Number(st.kills)||0)*100 + (Number(st.assists)||0)*35 + (Number(st.damageDealt)||0)*0.1;
+    return { name:p.name, team:p.team, kills:Number(st.kills)||0, deaths:Number(st.deaths)||0, assists:Number(st.assists)||0, damage:Number(st.damageDealt)||0, score };
+  }).sort((a,b) => b.score-a.score);
+  const mvp = rows[0];
+  el.innerHTML = `<div class="match-mvp-banner">👑 MVP DA PARTIDA <b>${mvp ? mvp.name : '—'}</b></div><div class="match-stats-table"><div class="match-stats-head"><span>JOGADOR</span><span>K</span><span>M</span><span>A</span><span>DANO</span></div>${rows.map((r,i)=>`<div class="match-stats-row ${i===0?'is-mvp':''}"><span>${r.team===0?'🔵':'🔴'} ${r.name}</span><b>${r.kills}</b><b>${r.deaths}</b><b>${r.assists}</b><b>${Math.round(r.damage)}</b></div>`).join('')}</div>`;
+}
+
 function showEndScreen(won) {
   const isRanked = matchConfig.matchType === 'ranked';
   const modeBonus = matchConfig.mode === '4v4' ? 1.5 : matchConfig.mode === '3v3' ? 1.35 : matchConfig.mode === '2v2' ? 1.2 : 1.0;
@@ -4770,7 +4817,8 @@ function showEndScreen(won) {
   $('end-xp').textContent = `+${accXp} XP Conta`;
   $('end-cxp').textContent = `+${clsXp} XP Classe`;
   $('end-gold').textContent = `+${goldReward} Ouro`;
-  $('end-dmg').textContent = `${totalDamageDealt} Dano`;
+  $('end-dmg').textContent = `${Math.round(getLocalCombatant()?.matchStats?.damageDealt ?? totalDamageDealt)} Dano`;
+  renderMatchStats();
 
   const enemyName = matchConfig.mainEnemyName || 'Rival_1';
   const alreadyFriend = playerState.friends.includes(enemyName);
@@ -4907,7 +4955,7 @@ function loop(now) {
           const packet = {
             move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX,
             aimAngle: dragAim.angle, power: dragAim.power,
-            fire: !!onlinePendingActions.shootOnce,
+            fire: !!onlinePendingActions.shootOnce || awVirtualFire,
             jump: !!onlinePendingActions.jump, dash: !!onlinePendingActions.dash,
             skillSlot: onlinePendingActions.skillSlot
           };
@@ -4924,7 +4972,7 @@ function loop(now) {
             const packet = {
               move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX,
               aimAngle: dragAim.angle, power: dragAim.power,
-              fire: !!onlinePendingActions.shootOnce,
+              fire: !!onlinePendingActions.shootOnce || awVirtualFire,
               jump: !!onlinePendingActions.jump, dash: !!onlinePendingActions.dash,
               skillSlot: onlinePendingActions.skillSlot
             };
@@ -4941,6 +4989,7 @@ function loop(now) {
           if (remote && Date.now() - onlineLastRemoteInputAt < 300 && onlineRemoteInput.fire) fire(remote);
           if (Date.now() - onlineLastRemoteInputAt >= 300) onlineRemoteInput.move = 0;
         }
+        if (awVirtualFire && (!onlineMatch || (onlineMatch.isHost && !onlineMatch.authoritative))) fire(getLocalCombatant());
         combatants.forEach(c => updateCombatant(c, dt));
         updateProjectiles(dt);
         updateEffects(dt);
@@ -5134,8 +5183,9 @@ document.querySelectorAll('.lobby-modal-backdrop').forEach(backdrop => {
 // ================= CONTROLES JOYSTICK / SETAS, ATIRAR & EDITOR ESTILO FREE FIRE (5 BOTÕES LIVRES) =================
 const AW_HUD_KEY = 'arena_wars_hud_v2';
 const AW_DEFAULT_HUD_CFG = {
-  moveStyle: 'joystick', // 'joystick' | 'arrows'
+  moveStyle: 'joystick',
   move:   { xPct: 6,  yPct: 72, scale: 1.0, alpha: 0.88 },
+  fire:   { xPct: 84, yPct: 72, scale: 1.0, alpha: 0.88 },
   jump:   { xPct: 74, yPct: 76, scale: 1.0, alpha: 0.88 },
   dash:   { xPct: 77, yPct: 54, scale: 1.0, alpha: 0.88 },
   hotbar: { xPct: 2,  yPct: 12, scale: 1.0, alpha: 0.88 }
@@ -5145,7 +5195,8 @@ const AW_HUD_NAMES = {
   move: 'Andar',
   jump: 'Pular',
   dash: 'Dash',
-  hotbar: 'Habilidades & Poções'
+  hotbar: 'Habilidades & Poções',
+  fire: 'Mira & Disparo'
 };
 
 let awHudCfg = loadAwHudCfg();
@@ -5162,6 +5213,7 @@ function loadAwHudCfg() {
     return {
       moveStyle: p.moveStyle === 'arrows' ? 'arrows' : 'joystick',
       move:   { ...AW_DEFAULT_HUD_CFG.move,   ...(p.move || {}) },
+      fire:   { ...AW_DEFAULT_HUD_CFG.fire,   ...(p.fire || {}) },
       jump:   { ...AW_DEFAULT_HUD_CFG.jump,   ...(p.jump || {}) },
       dash:   { ...AW_DEFAULT_HUD_CFG.dash,   ...(p.dash || {}) },
       hotbar: { ...AW_DEFAULT_HUD_CFG.hotbar, ...(p.hotbar || {}) }
@@ -5193,12 +5245,14 @@ function applyAwHudVisuals() {
   const jumpBtn = $('btn-touch-jump');
   const dashBtn = $('btn-touch-dash');
   const hotbarEl = $('arena-hotbar');
+  const fireEl = $('aw-fire-joystick');
 
   const isArrows = awHudCfg.moveStyle === 'arrows';
   if (joy) joy.style.display = isArrows ? 'none' : 'flex';
   if (arrows) arrows.style.display = isArrows ? 'flex' : 'none';
 
   applySingleHudItem(moveEl,   awHudCfg.move,   awEditorActive && awEditorTarget === 'move');
+  applySingleHudItem(fireEl,   awHudCfg.fire,   awEditorActive && awEditorTarget === 'fire');
   applySingleHudItem(jumpBtn,  awHudCfg.jump,   awEditorActive && awEditorTarget === 'jump');
   applySingleHudItem(dashBtn,  awHudCfg.dash,   awEditorActive && awEditorTarget === 'dash');
   applySingleHudItem(hotbarEl, awHudCfg.hotbar, awEditorActive && awEditorTarget === 'hotbar');
@@ -5255,6 +5309,46 @@ function bindAwJoystickEvents() {
   });
   pad.addEventListener('pointerup', e => { if (e.pointerId === pid) resetKnob(); });
   pad.addEventListener('pointercancel', resetKnob);
+}
+
+let awVirtualFire = false;
+let awVirtualAimActive = false;
+function bindAwFireJoystick() {
+  const pad = $('aw-fire-joystick');
+  const knob = $('aw-fire-joystick-knob');
+  if (!pad || !knob) return;
+  let pid = null;
+  const maxR = 43;
+  const update = (cx, cy) => {
+    const r = pad.getBoundingClientRect();
+    let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) { dx *= maxR / dist; dy *= maxR / dist; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    if (Math.hypot(dx, dy) > 7) {
+      dragAim.angle = Math.atan2(-dy, dx);
+      dragAim.power = Math.max(22, Math.min(100, 22 + (Math.hypot(dx, dy) / maxR) * 78));
+      awVirtualAimActive = true;
+    }
+  };
+  const release = e => {
+    if (e && pid !== null && e.pointerId !== pid) return;
+    pid = null; awVirtualFire = false; awVirtualAimActive = false;
+    knob.style.transform = 'translate(0px, 0px)';
+    pad.classList.remove('pressed');
+  };
+  pad.addEventListener('pointerdown', e => {
+    if (awEditorActive || !inArena || gameOver) return;
+    e.preventDefault(); e.stopPropagation();
+    pid = e.pointerId; awVirtualFire = true; pad.classList.add('pressed');
+    try { pad.setPointerCapture(e.pointerId); } catch (_) {}
+    update(e.clientX, e.clientY);
+  });
+  pad.addEventListener('pointermove', e => {
+    if (pid === null || e.pointerId !== pid) return;
+    e.preventDefault(); e.stopPropagation(); update(e.clientX, e.clientY);
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(type => pad.addEventListener(type, release));
 }
 
 function bindAwHudDrag(el, key) {
