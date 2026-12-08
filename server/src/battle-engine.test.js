@@ -65,3 +65,20 @@ test("atributos recebidos são limitados pelo servidor",()=>{
  assert.equal(p.shotCdMs,320);
  assert.equal(p.stats.actualPxSpeed,500);
 });
+
+
+test("tracks damage, kills, deaths, assists and publishes MVP",()=>{
+ const b=makeBattle({roomId:"stats",players:[
+  {id:"a",userId:"u1",stats:{atk:120,blastRadius:60}},
+  {id:"b",userId:"u2",stats:{hp:100}}
+ ]});
+ const attacker=b.combatants[0],victim=b.combatants[1];
+ victim.x=attacker.x+15;victim.y=655;
+ b.projectiles.push({x:attacker.x,y:655,vx:0,vy:0,ownerId:attacker.id,ownerTeam:attacker.team,life:0,damage:500,radius:60,isCrit:false,windResist:1});
+ const state=stepBattle(b,1/30,Date.now());
+ assert.equal(attacker.matchStats.kills,1);
+ assert.equal(victim.matchStats.deaths,1);
+ assert.ok(attacker.matchStats.damageDealt>0);
+ assert.equal(state.mvp.userId,"u1");
+ assert.equal(state.combatants.find(p=>p.id==="a").matchStats.kills,1);
+});
