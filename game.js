@@ -4782,7 +4782,8 @@ function renderPlayerHealthList(blueTeam, redTeam) {
     const name = String(p.name || 'Jogador').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     return `<div class="arena-player-hp-row"><span>${name}</span><b>${Math.ceil(Math.max(0,p.hp))}/${p.maxHp}</b><i><em style="width:${pct}%;background:${color}"></em></i></div>`;
   }).join('');
-  el.innerHTML = `<section><strong>AZUL</strong>${renderTeam(blueTeam, '#4dabf7')}</section><section><strong>VERMELHO</strong>${renderTeam(redTeam, '#ff6b6b')}</section>`;
+  const renderAlive = (team, color, label) => `<div class="arena-alive-team"><b>${label}</b><span class="arena-alive-squares">${team.map(p=>`<i class="${p.hp > 0 ? 'alive' : 'dead'}" style="--team-color:${color}" title="${String(p.name || 'Jogador').replace(/[&<>"]/g,'')}"></i>`).join('')}</span><small>${team.filter(p=>p.hp>0).length}/${team.length}</small></div>`;
+  el.innerHTML = `<div class="arena-alive-strip">${renderAlive(blueTeam,'#3198ff','AZUL')}${renderAlive(redTeam,'#ff4545','VERMELHO')}</div><div class="arena-health-teams"><section><strong>AZUL</strong>${renderTeam(blueTeam, '#4dabf7')}</section><section><strong>VERMELHO</strong>${renderTeam(redTeam, '#ff6b6b')}</section></div>`;
 }
 function closeEndScreen() {
   $('end-modal')?.classList.add('hidden');
@@ -4803,10 +4804,11 @@ function renderMatchStats(won) {
   if (mvp) mvp.isMvp = true;
   const localTeamRows = rows.filter(r => r.team === (local?.team ?? 0)).sort((a,b) => b.score-a.score);
   const enemyRows = rows.filter(r => r.team !== (local?.team ?? 0)).sort((a,b) => b.score-a.score);
+  const teamKills = teamRows => teamRows.reduce((sum,r)=>sum+r.kills,0);
   const renderTeam = (teamRows, title, side) => `
     <section class="match-team-column ${side}">
       <h3>${title}<small>${teamRows.length} JOGADORES</small></h3>
-      <div class="match-team-stats-head"><span>JOGADOR</span><span>K</span><span>M</span><span>DANO</span></div>
+      <div class="match-team-stats-head"><span>JOGADOR</span><span>K</span><span>M</span><span>DMG</span></div>
       ${teamRows.map(r=>`<div class="match-team-player ${r.isMvp?'is-mvp':''}">
         <span class="match-player-name">${r.isMvp?'👑 ':''}${r.name}</span>
         <b>${r.kills}</b><b>${r.deaths}</b><b>${Math.round(r.damage)}</b>
@@ -4814,6 +4816,11 @@ function renderMatchStats(won) {
     </section>`;
   el.innerHTML = `
     <div class="match-mvp-banner">👑 MVP DA PARTIDA <b>${mvp ? mvp.name : '—'}</b></div>
+    <div class="match-versus-header">
+      <div class="match-versus-team blue"><b>SEU TIME</b><strong>${teamKills(localTeamRows)}</strong></div>
+      <div class="match-versus-mark">VS</div>
+      <div class="match-versus-team red"><b>TIME INIMIGO</b><strong>${teamKills(enemyRows)}</strong></div>
+    </div>
     <div class="match-teams-columns">
       ${renderTeam(localTeamRows, '🔵 SEU TIME', 'friendly')}
       ${renderTeam(enemyRows, '🔴 TIME INIMIGO', 'enemy')}
