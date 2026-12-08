@@ -14,7 +14,12 @@
   const style = document.createElement("style");
   style.textContent = `
     #arena-account-button{white-space:nowrap}
-    #arena-auth-overlay{position:fixed;inset:0;z-index:10020;background:rgba(3,10,28,.82);display:none;align-items:center;justify-content:center;padding:16px}
+    #arena-auth-overlay{position:fixed;inset:0;z-index:10020;background:rgba(3,10,28,.94);display:none;align-items:center;justify-content:center;padding:16px}
+    html.auth-required #game-shell{visibility:hidden!important;pointer-events:none!important}
+    html.auth-required #arena-auth-overlay{display:flex!important}
+    html.auth-required #arena-auth-close{display:none!important}
+    #arena-auth-card{max-height:94vh;overflow:auto}
+    #arena-auth-card .auth-required-note{font-weight:900;color:#ffd43b;margin:0 0 12px}
     #arena-auth-overlay.open{display:flex}
     #arena-auth-card{width:min(430px,100%);background:linear-gradient(180deg,#21458f,#102454);border:3px solid #0d1526;border-radius:18px;padding:20px;box-shadow:0 8px 0 #0d1526;color:#fff;font-family:'Trebuchet MS','Segoe UI',Arial,sans-serif}
     #arena-auth-card h2{margin:0 0 6px;color:#ffd43b}
@@ -33,8 +38,9 @@
   overlay.innerHTML = `
     <section id="arena-auth-card" role="dialog" aria-modal="true" aria-labelledby="arena-auth-title">
       <button id="arena-auth-close" class="cartoon-btn small-btn danger-btn" type="button">Fechar</button>
-      <h2 id="arena-auth-title">⚔️ Conta Arena Wars</h2>
-      <p>Entre ou crie sua conta para identificar seu jogador no sistema online.</p>
+      <h2 id="arena-auth-title">⚔️ Bem-vindo ao Arena Wars</h2>
+      <p class="auth-required-note">🔒 Entre ou crie sua conta para liberar o acesso ao jogo.</p>
+      <p>Faça login ou cadastre-se gratuitamente. O lobby será liberado depois da autenticação.</p>
       <div id="arena-account-status">Você ainda não entrou.</div>
       <label for="arena-auth-username">Nome de jogador (para cadastro)</label>
       <input id="arena-auth-username" maxlength="20" autocomplete="nickname" placeholder="Ex.: Guerreiro123">
@@ -56,8 +62,25 @@
     $("arena-auth-message").textContent = text;
     $("arena-auth-message").style.color = isError ? "#ff8787" : "#63e6be";
   };
+  const isAuthenticated = () => !!window.arenaOnlineUser;
   const open = () => overlay.classList.add("open");
-  const close = () => overlay.classList.remove("open");
+  const close = () => {
+    if (!isAuthenticated()) {
+      open();
+      return;
+    }
+    overlay.classList.remove("open");
+  };
+  function applyAccess(user) {
+    document.documentElement.classList.toggle("auth-required", !user);
+    if (user) {
+      overlay.classList.remove("open");
+    } else {
+      open();
+    }
+  }
+  // A página começa bloqueada no próprio HTML. Só uma sessão Supabase válida
+  // libera o lobby; não existe acesso como visitante.
 
   const topActions = document.querySelector(".top-actions");
   if (topActions) {
@@ -71,10 +94,13 @@
   }
 
   $("arena-auth-close").addEventListener("click", close);
-  overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) close();
+  });
 
   function showUser(user, profile) {
     window.arenaOnlineUser = user || null;
+    applyAccess(window.arenaOnlineUser);
     const accountButton = $("arena-account-button");
     if (accountButton) accountButton.textContent = user ? "👤 " + (profile?.username || user.email || "Minha conta") : "👤 Conta online";
     $("arena-account-status").textContent = user
@@ -128,7 +154,7 @@
       await refreshProfile(data.user);
       message("Conta criada! Bem-vindo ao Arena Wars.");
     } else {
-      message("Cadastro recebido! Confira seu e-mail para confirmar a conta e depois faça login.");
+      message("Conta criada! Confirme seu e-mail pelo link enviado. Depois volte e faça login para liberar o lobby.");
     }
   });
 
@@ -136,7 +162,7 @@
     const { error } = await client.auth.signOut();
     if (error) return message(error.message, true);
     showUser(null, null);
-    message("Você saiu da sua conta.");
+    message("Você saiu da sua conta. Faça login novamente para acessar o jogo.");
   });
 
   client.auth.getSession().then(({ data, error }) => {
