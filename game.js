@@ -4784,6 +4784,10 @@ function renderPlayerHealthList(blueTeam, redTeam) {
   }).join('');
   el.innerHTML = `<section><strong>AZUL</strong>${renderTeam(blueTeam, '#4dabf7')}</section><section><strong>VERMELHO</strong>${renderTeam(redTeam, '#ff6b6b')}</section>`;
 }
+function closeEndScreen() {
+  $('end-modal')?.classList.add('hidden');
+}
+
 function renderMatchStats(won) {
   const el = $('end-match-stats');
   if (!el) return;
@@ -4802,6 +4806,7 @@ function renderMatchStats(won) {
 }
 
 function showEndScreen(won) {
+  $('end-modal')?.classList.remove('hidden');
   const isRanked = matchConfig.matchType === 'ranked';
   const modeBonus = matchConfig.mode === '4v4' ? 1.5 : matchConfig.mode === '3v3' ? 1.35 : matchConfig.mode === '2v2' ? 1.2 : 1.0;
   const diffBonus = (matchConfig.difficulty === 'hard' || isRanked) ? 1.3 : 1.0;
@@ -5059,6 +5064,8 @@ canvas.addEventListener('pointermove', e => {
   mouse = screenPos(e);
 });
 canvas.addEventListener('pointerdown', e => {
+  // No celular, mirar e disparar exclusivamente pelo joystick direito.
+  if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
   if (awEditorActive) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (gameOver || !inArena || activeAimPointerId !== null) return;
@@ -5068,6 +5075,7 @@ canvas.addEventListener('pointerdown', e => {
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 });
 function finishAimPointer(e) {
+  if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
   if (!dragging || (activeAimPointerId !== null && e.pointerId !== activeAimPointerId)) return;
   mouse = screenPos(e);
   dragAim.angle = getAim();
@@ -5361,10 +5369,13 @@ function bindAwFireJoystick() {
   };
   pad.addEventListener('pointerdown', e => {
     if (awEditorActive || !inArena || gameOver) return;
-    e.preventDefault(); e.stopPropagation();
-    pid = e.pointerId; awVirtualFire = true; root.classList.add('pressed');
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    pid = e.pointerId; awVirtualFire = true; awVirtualAimActive = true; root.classList.add('pressed');
     try { pad.setPointerCapture(e.pointerId); } catch (_) {}
     update(e.clientX, e.clientY);
+    // Force first shot on press; subsequent shots follow weapon cooldown while held.
+    const player = getLocalCombatant();
+    if (player) player.lastShotAt = 0;
   });
   pad.addEventListener('pointermove', e => {
     if (pid === null || e.pointerId !== pid) return;
