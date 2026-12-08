@@ -4784,17 +4784,21 @@ function renderPlayerHealthList(blueTeam, redTeam) {
   }).join('');
   el.innerHTML = `<section><strong>AZUL</strong>${renderTeam(blueTeam, '#4dabf7')}</section><section><strong>VERMELHO</strong>${renderTeam(redTeam, '#ff6b6b')}</section>`;
 }
-function renderMatchStats() {
+function renderMatchStats(won) {
   const el = $('end-match-stats');
   if (!el) return;
+  const local = getLocalCombatant();
+  const winnerTeam = won ? (local?.team ?? 0) : 1 - (local?.team ?? 0);
   const rows = combatants.map(p => {
     const st = p.matchStats || {};
     const score = (Number(st.kills)||0)*100 + (Number(st.assists)||0)*35 + (Number(st.damageDealt)||0)*0.1;
     const safeName = String(p.name || 'Jogador').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
-    return { name:safeName, team:p.team, kills:Number(st.kills)||0, deaths:Number(st.deaths)||0, assists:Number(st.assists)||0, damage:Number(st.damageDealt)||0, score };
-  }).sort((a,b) => b.score-a.score);
-  const mvp = rows[0];
-  el.innerHTML = `<div class="match-mvp-banner">👑 MVP DA PARTIDA <b>${mvp ? mvp.name : '—'}</b></div><div class="match-stats-table"><div class="match-stats-head"><span>JOGADOR</span><span>K</span><span>M</span><span>A</span><span>DANO</span></div>${rows.map((r,i)=>`<div class="match-stats-row ${i===0?'is-mvp':''}"><span>${r.team===0?'🔵':'🔴'} ${r.name}</span><b>${r.kills}</b><b>${r.deaths}</b><b>${r.assists}</b><b>${Math.round(r.damage)}</b></div>`).join('')}</div>`;
+    return { name:safeName, team:p.team, kills:Number(st.kills)||0, deaths:Number(st.deaths)||0, assists:Number(st.assists)||0, damage:Number(st.damageDealt)||0, score, isMvp:false };
+  });
+  const mvp = rows.filter(r => r.team === winnerTeam).sort((a,b) => b.score-a.score)[0];
+  if (mvp) mvp.isMvp = true;
+  rows.sort((a,b) => Number(b.isMvp)-Number(a.isMvp) || b.score-a.score);
+  el.innerHTML = `<div class="match-mvp-banner">👑 MVP DA PARTIDA <b>${mvp ? mvp.name : '—'}</b></div><div class="match-stats-table"><div class="match-stats-head"><span>JOGADOR</span><span>K</span><span>M</span><span>A</span><span>DANO</span></div>${rows.map(r=>`<div class="match-stats-row ${r.isMvp?'is-mvp':''}"><span>${r.team===0?'🔵':'🔴'} ${r.name}</span><b>${r.kills}</b><b>${r.deaths}</b><b>${r.assists}</b><b>${Math.round(r.damage)}</b></div>`).join('')}</div>`;
 }
 
 function showEndScreen(won) {
@@ -4835,7 +4839,7 @@ function showEndScreen(won) {
   $('end-cxp').textContent = `+${clsXp} XP Classe`;
   $('end-gold').textContent = `+${goldReward} Ouro`;
   $('end-dmg').textContent = `${Math.round(getLocalCombatant()?.matchStats?.damageDealt ?? totalDamageDealt)} Dano`;
-  renderMatchStats();
+  renderMatchStats(won);
 
   const enemyName = matchConfig.mainEnemyName || 'Rival_1';
   const alreadyFriend = playerState.friends.includes(enemyName);
