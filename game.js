@@ -3155,6 +3155,12 @@ arenaSettingsButton?.addEventListener('click', () => {
   arenaSettingsMenu?.classList.toggle('hidden', !opening);
   arenaSettingsButton.setAttribute('aria-expanded', String(!!opening));
 });
+$('btn-arena-menu-hud')?.addEventListener('click', () => {
+  sfx.play('click');
+  arenaSettingsMenu?.classList.add('hidden');
+  arenaSettingsButton?.setAttribute('aria-expanded', 'false');
+  openAwHudEditor();
+});
 $('btn-arena-menu-fullscreen')?.addEventListener('click', async () => {
   sfx.play('click');
   arenaSettingsMenu?.classList.add('hidden');
@@ -5265,7 +5271,7 @@ document.querySelectorAll('.lobby-modal-backdrop').forEach(backdrop => {
 const AW_HUD_KEY = 'arena_wars_hud_v2';
 const AW_DEFAULT_HUD_CFG = {
   moveStyle: 'joystick',
-  move:   { xPct: 6,  yPct: 72, scale: 1.0, alpha: 0.88 },
+  move:   { xPct: 6,  yPct: 62, scale: 1.0, alpha: 0.88 },
   fire:   { xPct: 83, yPct: 62, scale: 1.0, alpha: 0.88 },
   jump:   { xPct: 74, yPct: 76, scale: 1.0, alpha: 0.88 },
   dash:   { xPct: 77, yPct: 54, scale: 1.0, alpha: 0.88 },
@@ -5281,6 +5287,14 @@ const AW_HUD_NAMES = {
 };
 
 let awHudCfg = loadAwHudCfg();
+// Migração única: elevar o joystick esquerdo para alinhar com o joystick de tiro.
+try {
+  if (!localStorage.getItem('arena_wars_hud_move_aligned_v1')) {
+    if (Math.abs((awHudCfg.move?.yPct ?? 62) - 72) < 0.1) awHudCfg.move.yPct = 62;
+    saveAwHudCfg();
+    localStorage.setItem('arena_wars_hud_move_aligned_v1', '1');
+  }
+} catch (_) {}
 let awEditorActive = false;
 let awEditorTarget = 'move';
 let awEditorWasInArena = false;
