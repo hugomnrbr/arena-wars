@@ -4223,7 +4223,10 @@ function explode(x, y, b, directHitId = null) {
         }
         if (previousHp > 0 && p.hp <= 0) {
           p.matchStats.deaths++;
-          if (shooter) shooter.matchStats.kills++;
+          if (shooter) {
+            shooter.matchStats.kills++;
+            showKillFeed(`${shooter.name} eliminou ${p.name}`);
+          }
           Object.entries(p.matchStats.damageContributors).forEach(([attackerId, amount]) => {
             if (attackerId !== b.ownerId && amount >= 15) {
               const assister = combatants.find(c => c.id === attackerId);
@@ -4716,6 +4719,8 @@ function updateHud() {
   $('p2-team-alive').textContent = `VERMELHO: ${redAlive}/${redTeam.length}`;
 
   renderPlayerHealthList(blueTeam, redTeam);
+  const liveStats = $('arena-live-stats');
+  if (liveStats) liveStats.textContent = `K ${me.matchStats?.kills || 0}  ·  A ${me.matchStats?.assists || 0}  ·  DANO ${Math.round(me.matchStats?.damageDealt || 0)}`;
   const badge = $('p1-combo');
   if (me.combo > 1) { badge.textContent = `${me.combo}× COMBO`; badge.classList.add('active'); }
   else badge.classList.remove('active');
@@ -4757,6 +4762,16 @@ function updateHud() {
 
   const integrity = Math.max(0, Math.round((currentTerrainPixels / Math.max(1, initialTerrainPixels)) * 100));
   $('terrain-integrity').textContent = `${activeMapTheme.name} · ${integrity}%`;
+}
+
+let killFeedTimer = null;
+function showKillFeed(message) {
+  const el = $('arena-kill-feed');
+  if (!el) return;
+  el.textContent = `☠ ${message}`;
+  el.classList.add('visible');
+  if (killFeedTimer) clearTimeout(killFeedTimer);
+  killFeedTimer = setTimeout(() => el.classList.remove('visible'), 2600);
 }
 
 function renderPlayerHealthList(blueTeam, redTeam) {
@@ -5586,8 +5601,10 @@ function applyAuthoritativeState(state) {
     for (const snapshot of state.combatants) {
       const target = combatants.find(c => c.id === snapshot.id);
       if (!target) continue;
+      const previousKills = target.matchStats?.kills || 0;
       const { activeBar: serverBar, ...dynamicState } = snapshot;
       Object.assign(target, dynamicState);
+      if ((target.matchStats?.kills || 0) > previousKills) showKillFeed(`${target.name} conseguiu uma eliminação`);
       if (Array.isArray(serverBar) && Array.isArray(target.activeBar)) {
         for (const skillState of serverBar) {
           const localSkill = target.activeBar.find(skill => skill.id === skillState.id);
