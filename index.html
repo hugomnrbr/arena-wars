@@ -573,6 +573,8 @@
       <!-- BARRA FLUTUANTE DE HABILIDADES + POÇÕES (EDITÁVEL) -->
       <div class="hotbar-overlay aw-hud-item" id="arena-hotbar" data-hud-key="hotbar"></div>
 
+      <div id="arena-player-health-list" class="arena-player-health-list" aria-live="polite"></div>
+
       <!-- CONTROLE DE ANDAR (JOYSTICK OU SETAS - INDEPENDENTE) -->
       <div class="aw-hud-move aw-hud-item" id="aw-hud-move" data-hud-key="move" aria-label="Controle de Andar">
         <div id="aw-joystick-pad" class="aw-joystick-pad">
@@ -582,6 +584,12 @@
           <button type="button" class="touch-btn" id="btn-touch-left" aria-label="Mover para esquerda">◀</button>
           <button type="button" class="touch-btn" id="btn-touch-right" aria-label="Mover para direita">▶</button>
         </div>
+      </div>
+
+      <!-- JOYSTICK DIREITO: MIRA E DISPARO CONTÍNUO -->
+      <div id="aw-fire-joystick" class="aw-hud-fire aw-hud-item" data-hud-key="fire" aria-label="Joystick de mira e disparo">
+        <div class="aw-fire-joystick-pad"><div id="aw-fire-joystick-knob" class="aw-fire-joystick-knob"></div></div>
+        <span>ATIRAR</span>
       </div>
 
       <!-- BOTÃO PULAR INDEPENDENTE -->
@@ -596,6 +604,7 @@
           <span>🎯 HUD Personalizado — Toque e arraste qualquer botão na tela!</span>
           <div class="aw-editor-pick">
             <button type="button" class="filter-btn active" data-editor-pick="move">🕹️ Andar</button>
+            <button type="button" class="filter-btn" data-editor-pick="fire">🎯 Mira/Tiro</button>
             <button type="button" class="filter-btn" data-editor-pick="jump">⬆️ Pular</button>
             <button type="button" class="filter-btn" data-editor-pick="dash">💨 Dash</button>
             <button type="button" class="filter-btn" data-editor-pick="hotbar">⚡ Skills</button>
@@ -628,6 +637,8 @@
           <h1 id="end-title">VITÓRIA!</h1>
           <p id="end-subtitle">Seu time venceu a batalha!</p>
 
+          <div id="end-match-stats" class="end-match-stats"></div>
+
           <div class="end-rewards">
             <div class="reward-pill">⭐ <b id="end-xp">+90 XP Conta</b></div>
             <div class="reward-pill">🎭 <b id="end-cxp">+65 XP Classe</b></div>
@@ -651,7 +662,7 @@
   <footer id="main-footer">ARENA WARS · VERSÃO 1.0 · EMBLEMAS DE HABILIDADE · ESCALA DE CLASSES · INVENTÁRIO COM HERÓI AO VIVO</footer>
 </div>
 <script src="character-editor.js?v=20261206-sprites-v3"></script>
-<script src="game.js?v=20261206-sprites-v3"></script>
+<script src="game.js?v=20261207-controls-stats-v1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="online.js"></script>
