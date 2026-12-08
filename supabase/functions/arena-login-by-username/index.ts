@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
     const { username, password } = await req.json();
     const cleanUsername = String(username || "").trim();
     const cleanPassword = String(password || "");
-    if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(cleanUsername) || !cleanPassword) {
+    if (cleanUsername.length < 3 || cleanUsername.length > 20 || !cleanPassword) {
       return reply(400, { error: "Nome ou senha inválidos." });
     }
 
@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select("id")
-      .ilike("username", cleanUsername)
+      .eq("username", cleanUsername)
       .maybeSingle();
 
     if (profileError || !profile?.id) {
