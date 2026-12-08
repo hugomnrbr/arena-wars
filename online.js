@@ -163,8 +163,27 @@
     });
     if (error) {
       console.error("[Arena Wars] Falha no login por nome:", error, data);
-      const detail = data?.error || error.message || "Falha ao chamar a função de login.";
-      return message("Erro no login: " + detail + ". Se a função ainda não foi publicada no Supabase, é necessário implantá-la.", true);
+      let detail = data?.error || "";
+      let status = "";
+      try {
+        const response = error.context;
+        if (response && typeof response.status === "number") {
+          status = " (HTTP " + response.status + ")";
+          const raw = await response.clone().text();
+          if (raw) {
+            try {
+              const parsed = JSON.parse(raw);
+              detail = parsed.error || parsed.message || parsed.msg || raw;
+            } catch {
+              detail = raw;
+            }
+          }
+        }
+      } catch (readError) {
+        console.warn("[Arena Wars] Não foi possível ler a resposta detalhada da função:", readError);
+      }
+      detail = detail || error.message || "Falha ao chamar a função de login.";
+      return message("Erro no login" + status + ": " + detail, true);
     }
     if (!data?.session?.access_token || !data?.session?.refresh_token) {
       return message(data?.error || "A função de login respondeu sem uma sessão. Verifique a publicação no Supabase.", true);
