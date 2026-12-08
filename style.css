@@ -2154,3 +2154,19 @@ body.editing-hud-mode .aw-hud-fire { display:flex !important;outline:2.5px dashe
   .aw-fire-joystick-pad {width:96px;height:96px}
   .aw-fire-joystick-knob {width:42px;height:42px}
 }
+
+.arena-live-stats {
+  position:absolute;z-index:18;left:50%;bottom:8px;transform:translateX(-50%);
+  padding:5px 9px;border-radius:8px;background:rgba(7,16,38,.78);
+  border:1px solid rgba(255,212,59,.5);color:#fff;font-size:10px;font-weight:1000;
+  white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #071126;
+}
+.arena-kill-feed {
+  position:absolute;z-index:19;right:12px;top:62px;max-width:44%;
+  padding:7px 11px;border-radius:8px;background:rgba(120,20,20,.9);
+  border:1px solid #ff8787;color:#fff;font-size:11px;font-weight:1000;
+  opacity:0;transform:translateX(12px);transition:opacity .18s ease,transform .18s ease;
+  pointer-events:none;text-align:right;
+}
+.arena-kill-feed.visible {opacity:1;transform:translateX(0)}
+@media(max-width:700px){.arena-live-stats{font-size:8px;bottom:4px}.arena-kill-feed{top:46px;right:6px;font-size:9px;max-width:48%}}
