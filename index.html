@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="auth-required">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Arena Wars 1.1 — Habilidades em Grade, Crescimento de Classes & Inventário 3D/Cartoon</title>
 <link rel="stylesheet" href="style.css?v=20261208-compact-hud2">
+<style>html.auth-required #game-shell{visibility:hidden!important;pointer-events:none!important}</style>
 </head>
 <body>
 <!-- AVISO AUTOMÁTICO CASO O CELULAR ESTEJA EM PÉ (RETRATO) -->
@@ -673,7 +674,7 @@
 <script src="game.js?v=20261208-server-authority1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
-<script src="online.js"></script>
+<script src="online.js?v=20261208-login-gate1"></script>
 <script src="online-rooms.js?v=20261208-server-rooms1"></script>
 <script src="online-battle.js?v=20261208-server-ws1"></script>
 </body>
