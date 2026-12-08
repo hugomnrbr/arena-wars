@@ -240,7 +240,7 @@ const CLASSES = {
     shotCdBase: 1.05,
     color: '#38d9a9',
     dark: '#135c47',
-    desc: 'Atirador ágil com recarga veloz (1.05s), alta mobilidade e golpes críticos.',
+    desc: 'Atirador ágil com boa mobilidade e golpes críticos.',
     growthLabel: '+2,8% Crítico & +2,2% Vel. Disparo/Mov.',
     growthPct: { hp: 0, atk: 0.012, def: 0, fireRate: 0.022, moveSpeed: 0.022, crit: 0.028 },
     base: { hp: 220, atk: 85, def: 45, fireRate: 110, moveSpeed: 120, crit: 95 }
@@ -253,7 +253,7 @@ const CLASSES = {
     shotCdBase: 1.35,
     color: '#4dabf7',
     dark: '#1864ab',
-    desc: 'Combatente versátil com recarga equilibrada (1.35s) e excelente ataque e defesa.',
+    desc: 'Combatente versátil com excelente ataque e defesa.',
     growthLabel: '+1,8% Ataque, +1,8% Defesa & +1,5% Vida',
     growthPct: { hp: 0.015, atk: 0.018, def: 0.018, fireRate: 0.01, moveSpeed: 0.01, crit: 0.01 },
     base: { hp: 270, atk: 100, def: 85, fireRate: 95, moveSpeed: 100, crit: 70 }
@@ -266,7 +266,7 @@ const CLASSES = {
     shotCdBase: 1.85,
     color: '#fcc419',
     dark: '#8f5d00',
-    desc: 'Colosso blindado com recarga pesada (1.85s), muita vida e defesa monumental.',
+    desc: 'Colosso blindado com muita vida e defesa monumental.',
     growthLabel: '+2,3% Defesa & +2,3% Vida sobre atributos',
     growthPct: { hp: 0.023, atk: 0, def: 0.023, fireRate: 0, moveSpeed: 0, crit: 0 },
     base: { hp: 360, atk: 80, def: 135, fireRate: 75, moveSpeed: 78, crit: 45 }
@@ -279,7 +279,7 @@ const CLASSES = {
     shotCdBase: 1.60,
     color: '#b197fc',
     dark: '#5f3dc4',
-    desc: 'Conjurador arcano (1.60s) com alto ataque explosivo e magias de controle e cura.',
+    desc: 'Conjurador arcano com alto ataque explosivo e magias de controle e cura.',
     growthLabel: '+2,6% Ataque & +2,0% Crítico sobre atributos',
     growthPct: { hp: 0.008, atk: 0.026, def: 0, fireRate: 0.014, moveSpeed: 0, crit: 0.02 },
     base: { hp: 235, atk: 120, def: 55, fireRate: 88, moveSpeed: 85, crit: 85 }
@@ -1248,7 +1248,6 @@ function refreshLobbyUI() {
   $('lobby-stats-grid').innerHTML = `
     <div class="stat-item"><span>⚔️ ATAQUE</span><b>${stats.atk}</b></div>
     <div class="stat-item"><span>🛡️ DEFESA</span><b>${stats.def}</b></div>
-    <div class="stat-item"><span>⚡ VEL. DISPARO</span><b>${stats.fireRate} (${(stats.actualShotCdMs / 1000).toFixed(2)}s)</b></div>
     <div class="stat-item"><span>👟 VEL. MOVIMENTO</span><b>${stats.moveSpeed}</b></div>
     <div class="stat-item"><span>💥 CRÍTICO</span><b>${stats.crit} (${stats.critChancePct}%)</b></div>
     <div class="stat-item"><span>❤️ VIDA MÁXIMA</span><b>${stats.hp} HP</b></div>
@@ -1275,7 +1274,6 @@ function renderAttributesTab() {
   const attrDefs = [
     { key: 'atk',       icon: '⚔️', name: 'Ataque',                 desc: 'Aumenta o dano dos tiros e habilidades (+1 por ponto).' },
     { key: 'def',       icon: '🛡️', name: 'Defesa',                 desc: 'Reduz o dano recebido pela curva 200 / (200 + Defesa) (+1 por ponto).' },
-    { key: 'fireRate',  icon: '⚡', name: 'Velocidade de Disparo',  desc: 'Diminui o tempo de recarga entre tiros da classe (+1 por ponto).' },
     { key: 'moveSpeed', icon: '👟', name: 'Velocidade de Movimento',desc: 'Aumenta a velocidade ao correr na arena (+1 por ponto).' },
     { key: 'crit',      icon: '💥', name: 'Crítico',                desc: 'Eleva a chance de crítico (1,5x de dano, limite máximo de 65%) (+1 por ponto).' }
   ];
@@ -1666,7 +1664,6 @@ function renderClassesTab() {
             <p class="brawl-card-desc">${cls.desc}</p>
             <div class="class-growth-banner">📈 Escala da Classe: ${cls.growthLabel}</div>
             <div class="class-stat-list">
-              <div><span>⏱️ Recarga Tiro</span><b>${cls.shotCdBase.toFixed(2)}s</b></div>
               ${formatRow('❤️ Vida', 'hp', ' HP')}
               ${formatRow('⚔️ Ataque', 'atk')}
               ${formatRow('🛡️ Defesa', 'def')}
@@ -3292,7 +3289,8 @@ function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, class
     jumpsLeft: 2,
     slopeAngle: 0,
     lastShotTime: -5000,
-    shotCdMs: stats.actualShotCdMs,
+    ammo: 5,
+    reloadTimer: 0,
     dashTime: 0,
     dashCooldown: 0,
     dashMaxCd: stats.dashCdOverride || DASH_COOLDOWN,
@@ -3934,20 +3932,14 @@ function resolveCombatantPhysics(p, dt) {
   }
 }
 
-function getEffectiveShotCdMs(p) {
-  if (p.spdPotionTimer > 0) {
-    const boostedRate = p.stats.fireRate + 65;
-    const cls = CLASSES[p.classId];
-    const rateBonus = Math.max(0.30, 100 / Math.max(50, boostedRate));
-    return Math.max(320, Math.round(cls.shotCdBase * 1000 * rateBonus));
-  }
-  return p.shotCdMs;
-}
-
 function updateCombatant(p, dt) {
   if (p.hp <= 0) return;
 
   p.idleAnim += dt * 3.8;
+  if (p.reloadTimer > 0) {
+    p.reloadTimer = Math.max(0, p.reloadTimer - dt * 1000);
+    if (p.reloadTimer === 0) p.ammo = 5;
+  }
   if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt * 1000);
   if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt * 1000);
   if (p.hurtFlash > 0) p.hurtFlash = Math.max(0, p.hurtFlash - dt * 4);
@@ -4132,11 +4124,16 @@ function castSkillSlot(caster, slotIdx) {
 function fire(shooter, opts = {}) {
   if (gameOver || !shooter || shooter.hp <= 0) return;
   const now = performance.now();
-  const effectiveCd = getEffectiveShotCdMs(shooter);
-
-  if (shooter.isHuman && !opts.ignoreWeaponCd && now - shooter.lastShotTime < effectiveCd) {
-    showToast(`Arma recarregando (${((effectiveCd - (now - shooter.lastShotTime)) / 1000).toFixed(1)}s)...`);
-    return;
+  if (!opts.ignoreWeaponCd) {
+    shooter.ammo = Number.isFinite(shooter.ammo) ? shooter.ammo : 5;
+    shooter.reloadTimer = Number.isFinite(shooter.reloadTimer) ? shooter.reloadTimer : 0;
+    if (shooter.reloadTimer > 0 || shooter.ammo <= 0) {
+      if (shooter.isHuman && shooter.id === localCombatantId) {
+        const seconds = Math.max(0, shooter.reloadTimer / 1000).toFixed(1);
+        showToast(shooter.reloadTimer > 0 ? `Recarregando... ${seconds}s` : 'Carregador vazio!');
+      }
+      return;
+    }
   }
 
   const isLocalShooter = shooter.id === localCombatantId;
@@ -4186,9 +4183,13 @@ function fire(shooter, opts = {}) {
     trail: []
   });
 
+  if (!opts.ignoreWeaponCd) {
+    shooter.ammo = Math.max(0, shooter.ammo - 1);
+    if (shooter.ammo === 0) shooter.reloadTimer = 500;
+  }
   if (shooter.isHuman && !opts.ignoreWeaponCd) {
     shooter.lastShotTime = now;
-    $('status').textContent = `● Tiro disparado · Dano base: ${Math.round(baseDamage)}${isCrit ? ' (CRÍTICO!)' : ''}`;
+    $('status').textContent = `● Tiro disparado · ${shooter.ammo}/5 balas · Dano base: ${Math.round(baseDamage)}${isCrit ? ' (CRÍTICO!)' : ''}`;
   }
 }
 
@@ -4277,7 +4278,6 @@ function explode(x, y, b, directHitId = null) {
   });
 
   if (hitEnemy && b.isHumanOwner && shooter) {
-    shooter.lastShotTime -= 250;
     hitstop = 0.025;
   } else if (!hitEnemy && shooter) {
     shooter.combo = 0;
@@ -4754,10 +4754,10 @@ function updateHud() {
   if (me.combo > 1) { badge.textContent = `${me.combo}× COMBO`; badge.classList.add('active'); }
   else badge.classList.remove('active');
 
-  const effCd = getEffectiveShotCdMs(me);
-  const rem = Math.max(0, effCd - (performance.now() - me.lastShotTime));
-  $('cooldown-fill').style.width = (1 - rem / effCd) * 100 + '%';
-  $('cooldown-label').textContent = rem === 0 ? 'PRONTO' : (rem / 1000).toFixed(2) + 's';
+  const ammo = Number.isFinite(me.ammo) ? me.ammo : 5;
+  const reloadLeft = Math.max(0, me.reloadTimer || 0);
+  $('ammo-fill').style.width = (reloadLeft > 0 ? (1 - reloadLeft / 500) : ammo / 5) * 100 + '%';
+  $('ammo-label').textContent = reloadLeft > 0 ? `REC ${(reloadLeft / 1000).toFixed(1)}s` : `${ammo}/5`;
 
   $('dash-fill').style.width = (1 - me.dashCooldown / me.dashMaxCd) * 100 + '%';
   $('dash-label').textContent = me.dashCooldown <= 0 ? 'PRONTO' : (me.dashCooldown / 1000).toFixed(1) + 's';
@@ -5064,8 +5064,11 @@ function loop(now) {
       } else {
         if (onlineMatch?.isHost) {
           const remote = combatants.find(c => c.id === onlineMatch.remoteCombatantId);
-          if (remote && Date.now() - onlineLastRemoteInputAt < 300 && onlineRemoteInput.fire) fire(remote);
-          if (Date.now() - onlineLastRemoteInputAt >= 300) onlineRemoteInput.move = 0;
+          if (Date.now() - onlineLastRemoteInputAt >= 300) {
+            onlineRemoteInput.move = 0;
+            onlineRemoteInput.fire = false;
+            onlineRemoteInput._previousFire = false;
+          }
         }
         if (awVirtualFire && (!onlineMatch || (onlineMatch.isHost && !onlineMatch.authoritative))) fire(getLocalCombatant());
         combatants.forEach(c => updateCombatant(c, dt));
@@ -5578,7 +5581,7 @@ function serializeOnlineState() {
   const dynamicKeys = [
     'id', 'x', 'y', 'vx', 'vy', 'hp', 'ghostHp', 'maxHp', 'facing',
     'aimAngle', 'aimPower', 'onGround', 'wasOnGround', 'coyoteTime',
-    'jumpsLeft', 'slopeAngle', 'lastShotTime', 'dashTime', 'dashCooldown',
+    'jumpsLeft', 'slopeAngle', 'lastShotTime', 'ammo', 'reloadTimer', 'dashTime', 'dashCooldown',
     'dashMaxCd', 'invuln', 'walkAnim', 'idleAnim', 'squashX', 'squashY',
     'recoil', 'hurtFlash', 'tilt', 'combo', 'guaranteedCrit', 'damageMult',
     'bonusRadius', 'shieldTimer', 'atkPotionTimer', 'spdPotionTimer',
@@ -5719,10 +5722,13 @@ function receiveOnlineInput(packet) {
     move: Math.max(-1, Math.min(1, Number(data.move) || 0)),
     aimAngle: Number.isFinite(data.aimAngle) ? data.aimAngle : onlineRemoteInput.aimAngle,
     power: Math.max(20, Math.min(100, Number(data.power) || 72)),
-    fire: !!data.fire
+    fire: !!data.fire,
+    _previousFire: !!onlineRemoteInput._previousFire
   };
   const remote = combatants.find(c => c.id === onlineMatch.remoteCombatantId);
   if (!remote) return;
+  if (data.fire && !onlineRemoteInput._previousFire) fire(remote);
+  onlineRemoteInput._previousFire = !!data.fire;
   if (data.jump) performJump(remote);
   if (data.dash) performDash(remote, onlineRemoteInput.move);
   if (Number.isInteger(data.skillSlot) && data.skillSlot >= 0 && data.skillSlot <= 4) castSkillSlot(remote, data.skillSlot);
