@@ -4451,7 +4451,8 @@ function drawArenaCombatant(p) {
 
   const barW = 46;
   const bx = p.x - barW / 2;
-  const by = p.y - p.h / 2 - 22;
+  const visualHeight = window.ArenaCharacters?.getDisplayHeight?.(p.classId) || p.h;
+  const by = p.y - Math.max(p.h, visualHeight) / 2 - 20;
   ctx.fillStyle = '#0d1526';
   ctx.fillRect(bx - 1, by - 1, barW + 2, 7);
   ctx.fillStyle = p.team === 0 ? '#51cf66' : '#ff6b6b';
@@ -4484,7 +4485,7 @@ function drawAim() {
   dragAim.angle = a;
   dragAim.power = pow;
 
-  if (dragging) {
+  if (dragging || awVirtualAimActive) {
     let sx = p.x + Math.cos(a) * 24;
     let sy = p.y - 4 - Math.sin(a) * 24;
     const pWpn = ITEMS.find(i => i.id === p.equipped?.weapon);
@@ -4774,7 +4775,8 @@ function renderMatchStats() {
   const rows = combatants.map(p => {
     const st = p.matchStats || {};
     const score = (Number(st.kills)||0)*100 + (Number(st.assists)||0)*35 + (Number(st.damageDealt)||0)*0.1;
-    return { name:p.name, team:p.team, kills:Number(st.kills)||0, deaths:Number(st.deaths)||0, assists:Number(st.assists)||0, damage:Number(st.damageDealt)||0, score };
+    const safeName = String(p.name || 'Jogador').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
+    return { name:safeName, team:p.team, kills:Number(st.kills)||0, deaths:Number(st.deaths)||0, assists:Number(st.assists)||0, damage:Number(st.damageDealt)||0, score };
   }).sort((a,b) => b.score-a.score);
   const mvp = rows[0];
   el.innerHTML = `<div class="match-mvp-banner">👑 MVP DA PARTIDA <b>${mvp ? mvp.name : '—'}</b></div><div class="match-stats-table"><div class="match-stats-head"><span>JOGADOR</span><span>K</span><span>M</span><span>A</span><span>DANO</span></div>${rows.map((r,i)=>`<div class="match-stats-row ${i===0?'is-mvp':''}"><span>${r.team===0?'🔵':'🔴'} ${r.name}</span><b>${r.kills}</b><b>${r.deaths}</b><b>${r.assists}</b><b>${Math.round(r.damage)}</b></div>`).join('')}</div>`;
