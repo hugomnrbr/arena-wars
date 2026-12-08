@@ -4862,6 +4862,7 @@ function showEndScreen(won) {
   $('end-modal').classList.remove('hidden');
 }
 
+$('btn-end-close').onclick = () => { sfx.play('click'); closeEndScreen(); };
 $('btn-end-rematch').onclick = () => { sfx.play('click'); startMatch(matchConfig); };
 $('btn-end-add-friend').onclick = () => {
   const enemyName = matchConfig.mainEnemyName || 'Rival_1';
