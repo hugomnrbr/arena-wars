@@ -5491,7 +5491,9 @@ if ($('aw-editor-reset')) {
 if ($('aw-editor-save')) $('aw-editor-save').onclick = () => { sfx.play('victory'); closeAwHudEditor(true); showToast('✓ HUD estilo Free Fire salvo!'); };
 
 bindAwJoystickEvents();
+bindAwFireJoystick();
 bindAwHudDrag($('aw-hud-move'), 'move');
+bindAwHudDrag($('aw-fire-joystick'), 'fire');
 bindAwHudDrag($('btn-touch-jump'), 'jump');
 bindAwHudDrag($('btn-touch-dash'), 'dash');
 bindAwHudDrag($('arena-hotbar'), 'hotbar');
