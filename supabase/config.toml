@@ -1,0 +1,2 @@
+[functions.arena-login-by-username]
+verify_jwt = false
