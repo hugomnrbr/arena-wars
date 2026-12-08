@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Arena Wars 1.1 — Habilidades em Grade, Crescimento de Classes & Inventário 3D/Cartoon</title>
-<link rel="stylesheet" href="style.css?v=20261207-hud-stats2">
+<link rel="stylesheet" href="style.css?v=20261207-mobile-fixes-v1">
 </head>
 <body>
 <!-- AVISO AUTOMÁTICO CASO O CELULAR ESTEJA EM PÉ (RETRATO) -->
@@ -635,6 +635,7 @@
       <!-- MODAL DE VITÓRIA / DERROTA -->
       <div id="end-modal" class="end-modal hidden">
         <div class="end-card" id="end-card-box">
+          <button type="button" id="btn-end-close" class="end-close-btn" aria-label="Fechar estatísticas">✕</button>
           <div class="end-trophy" id="end-trophy">🏆</div>
           <h1 id="end-title">VITÓRIA!</h1>
           <p id="end-subtitle">Seu time venceu a batalha!</p>
@@ -664,7 +665,7 @@
   <footer id="main-footer">ARENA WARS · VERSÃO 1.0 · EMBLEMAS DE HABILIDADE · ESCALA DE CLASSES · INVENTÁRIO COM HERÓI AO VIVO</footer>
 </div>
 <script src="character-editor.js?v=20261207-sprite-animation2"></script>
-<script src="game.js?v=20261207-controls-stats-v4"></script>
+<script src="game.js?v=20261207-mobile-fixes-v1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="online.js"></script>
