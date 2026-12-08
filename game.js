@@ -198,13 +198,13 @@ async function handleMobileFullscreenRequest() {
   }
 }
 $('btn-force-landscape').onclick = handleMobileFullscreenRequest;
-$('btn-arena-fullscreen').onclick = async () => {
+$('btn-arena-fullscreen')?.addEventListener('click', async () => {
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     exitFullscreenIfNeeded();
     return;
   }
   await handleMobileFullscreenRequest();
-};
+});
 function refreshArenaFullscreenButton() {
   const button = $('btn-arena-fullscreen');
   if (!button) return;
@@ -3151,7 +3151,36 @@ function returnToLobby() {
   refreshLobbyUI();
 }
 $('btn-to-lobby').onclick = returnToLobby;
-$('btn-arena-exit').onclick = returnToLobby;
+$('btn-arena-exit')?.addEventListener('click', returnToLobby);
+
+const arenaSettingsButton = $('btn-arena-settings');
+const arenaSettingsMenu = $('arena-settings-menu');
+arenaSettingsButton?.addEventListener('click', () => {
+  sfx.play('click');
+  const opening = arenaSettingsMenu?.classList.contains('hidden');
+  arenaSettingsMenu?.classList.toggle('hidden', !opening);
+  arenaSettingsButton.setAttribute('aria-expanded', String(!!opening));
+});
+$('btn-arena-menu-fullscreen')?.addEventListener('click', async () => {
+  sfx.play('click');
+  arenaSettingsMenu?.classList.add('hidden');
+  arenaSettingsButton?.setAttribute('aria-expanded', 'false');
+  if (document.fullscreenElement || document.webkitFullscreenElement) exitFullscreenIfNeeded();
+  else await handleMobileFullscreenRequest();
+});
+$('btn-arena-menu-exit')?.addEventListener('click', () => {
+  sfx.play('click');
+  arenaSettingsMenu?.classList.add('hidden');
+  arenaSettingsButton?.setAttribute('aria-expanded', 'false');
+  returnToLobby();
+});
+document.addEventListener('pointerdown', e => {
+  if (!arenaSettingsMenu || arenaSettingsMenu.classList.contains('hidden')) return;
+  if (!e.target.closest('.arena-settings')) {
+    arenaSettingsMenu.classList.add('hidden');
+    arenaSettingsButton?.setAttribute('aria-expanded', 'false');
+  }
+});
 
 // ================= MOTOR DA ARENA GIGANTE (2300x820) + OBSTÁCULOS INDESTRUTÍVEIS + ARMADILHAS + POÇÕES =================
 let inArena = false;
