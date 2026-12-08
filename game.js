@@ -4983,7 +4983,7 @@ function loop(now) {
         updateEffects(dt);
         updateCamera(dt);
         if (onlinePendingActions.jump || onlinePendingActions.dash || onlinePendingActions.shootOnce || onlinePendingActions.skillSlot !== null ||
-            Math.abs(awVirtualMoveX) > 0.01 || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight || dragging) {
+            Math.abs(awVirtualMoveX) > 0.01 || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight || dragging || awVirtualFire) {
           if (now - onlineLastInputAt >= 80) {
             onlineLastInputAt = now;
             const packet = {
