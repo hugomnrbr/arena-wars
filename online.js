@@ -53,8 +53,8 @@
         <button id="arena-auth-tab-signup" class="cartoon-btn play-btn" type="button" aria-selected="false">Criar conta</button>
       </div>
       <div id="arena-auth-login-panel">
-        <label for="arena-auth-login-name">Nome de jogador</label>
-        <input id="arena-auth-login-name" maxlength="20" autocomplete="username" placeholder="Seu nome de jogador">
+        <label for="arena-auth-login-name">E-mail</label>
+        <input id="arena-auth-login-name" type="email" autocomplete="email" placeholder="voce@email.com">
         <label for="arena-auth-login-password">Senha</label>
         <input id="arena-auth-login-password" type="password" autocomplete="current-password" placeholder="Sua senha">
         <button id="arena-auth-login" class="cartoon-btn blue-btn" type="button">Entrar no jogo</button>
@@ -148,49 +148,22 @@
     $("arena-auth-signup-panel").hidden = isLogin;
     $("arena-auth-tab-login").setAttribute("aria-selected", String(isLogin));
     $("arena-auth-tab-signup").setAttribute("aria-selected", String(!isLogin));
-    message(isLogin ? "Entre com seu nome de jogador e senha." : "Para criar sua conta, informe nome, e-mail e senha.");
+    message(isLogin ? "Entre com seu e-mail e senha." : "Para criar sua conta, informe nome, e-mail e senha.");
   }
   $("arena-auth-tab-login").addEventListener("click", () => setAuthMode("login"));
   $("arena-auth-tab-signup").addEventListener("click", () => setAuthMode("signup"));
 
   $("arena-auth-login").addEventListener("click", async () => {
-    const username = $("arena-auth-login-name").value.trim();
+    const email = $("arena-auth-login-name").value.trim();
     const password = $("arena-auth-login-password").value;
-    if (!username || !password) return message("Informe seu nome de jogador e senha.", true);
+    if (!email || !password) return message("Informe seu e-mail e senha.", true);
     message("Entrando...");
-    const { data, error } = await client.functions.invoke("arena-login-by-username", {
-      body: { username, password }
-    });
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
     if (error) {
-      console.error("[Arena Wars] Falha no login por nome:", error, data);
-      let detail = data?.error || "";
-      let status = "";
-      try {
-        const response = error.context;
-        if (response && typeof response.status === "number") {
-          status = " (HTTP " + response.status + ")";
-          const raw = await response.clone().text();
-          if (raw) {
-            try {
-              const parsed = JSON.parse(raw);
-              detail = parsed.error || parsed.message || parsed.msg || raw;
-            } catch {
-              detail = raw;
-            }
-          }
-        }
-      } catch (readError) {
-        console.warn("[Arena Wars] Não foi possível ler a resposta detalhada da função:", readError);
-      }
-      detail = detail || error.message || "Falha ao chamar a função de login.";
-      return message("Erro no login" + status + ": " + detail, true);
+      console.error("[Arena Wars] Falha no login por e-mail:", error);
+      return message("Não foi possível entrar: " + error.message, true);
     }
-    if (!data?.session?.access_token || !data?.session?.refresh_token) {
-      return message(data?.error || "A função de login respondeu sem uma sessão. Verifique a publicação no Supabase.", true);
-    }
-    const { data: sessionData, error: sessionError } = await client.auth.setSession(data.session);
-    if (sessionError) return message(sessionError.message, true);
-    await refreshProfile(sessionData.user);
+    await refreshProfile(data.user);
     message("Login realizado com sucesso!");
   });
 
