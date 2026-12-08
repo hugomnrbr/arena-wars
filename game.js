@@ -5376,7 +5376,7 @@ function bindAwFireJoystick() {
     update(e.clientX, e.clientY);
     // Force first shot on press; subsequent shots follow weapon cooldown while held.
     const player = getLocalCombatant();
-    if (player) player.lastShotAt = 0;
+    if (player) player.lastShotTime = 0;
   });
   pad.addEventListener('pointermove', e => {
     if (pid === null || e.pointerId !== pid) return;
