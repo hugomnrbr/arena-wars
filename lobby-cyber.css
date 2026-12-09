@@ -552,3 +552,152 @@ html body:not(.in-match-fullscreen){
   #game-shell .big-jogar-btn{height:36px}
   #game-shell .big-jogar-btn b{font-size:17px}
 }
+
+
+/* ================= AJUSTES DE ENQUADRAMENTO, CLASSES, HABILIDADES E INVENTÁRIO ================= */
+
+/* O retrato principal deve mostrar o personagem inteiro, sem zoom/corte. */
+#game-shell .lobby-class-art{
+  object-fit:contain !important;
+  object-position:center bottom !important;
+  padding:4px 0 0;
+  transform:none !important;
+}
+#game-shell .class-art-stage::before{
+  display:block;
+  filter:blur(22px) brightness(.38) saturate(1.1);
+  transform:scale(1.12);
+}
+
+/* Quatro classes cabem lado a lado; a rolagem só será necessária se novas classes forem adicionadas. */
+#game-shell #tab-classes .classes-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  align-items:stretch;
+}
+#game-shell #tab-classes .class-card-art{
+  aspect-ratio:3 / 1.55;
+  min-height:92px;
+  max-height:145px;
+}
+#game-shell #tab-classes .class-card-art img{
+  object-fit:contain !important;
+  object-position:center center !important;
+  padding:4px;
+}
+#game-shell #tab-classes .class-card-shade{
+  background:linear-gradient(180deg,rgba(4,8,18,.12),transparent 45%,rgba(4,8,18,.88));
+}
+#game-shell #tab-classes .class-card-ribbons{top:5px;left:6px;right:6px}
+#game-shell #tab-classes .cc-pill{font-size:10px;padding:2px 5px}
+#game-shell #tab-classes .class-card-name{
+  left:8px;right:8px;bottom:5px;font-size:clamp(14px,1.6vw,21px);
+}
+#game-shell #tab-classes .class-card-body{gap:4px;padding:6px 8px}
+#game-shell #tab-classes .class-card-desc{font-size:11px;line-height:1.15}
+#game-shell #tab-classes .class-growth-banner{font-size:10px;padding:3px 5px}
+#game-shell #tab-classes .class-stat-list{font-size:10px;padding:3px 6px}
+#game-shell #tab-classes .class-stat-list div{padding:1px 0}
+#game-shell #tab-classes .class-card-foot{padding:0 8px 8px}
+#game-shell #tab-classes .class-card-foot .cartoon-btn{min-height:28px;padding:4px 6px;font-size:10px}
+
+/* Barra de habilidades equipada mais compacta. */
+#game-shell #tab-build .build-deck-box{padding:7px 9px;margin-bottom:8px}
+#game-shell #tab-build .build-deck-box h3{font-size:11px;margin-bottom:5px}
+#game-shell #tab-build .deck-slots{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#game-shell #tab-build .deck-slot{padding:4px 3px;border-width:2px;border-radius:7px}
+#game-shell #tab-build .deck-slot .s-icon{font-size:17px;margin:1px 0}
+#game-shell #tab-build .deck-slot .s-icon img.item-sprite-icon{width:21px !important;height:21px !important}
+#game-shell #tab-build .deck-slot strong{font-size:9px;line-height:1.05}
+#game-shell #tab-build .deck-slot small{font-size:8px;margin-top:1px}
+#game-shell #tab-build .slot-key{font-size:8px;padding:0 4px;margin-bottom:1px}
+#game-shell #tab-build .skill-emblem-layout{gap:8px}
+#game-shell #tab-build .skill-branch-box{padding:7px}
+#game-shell #tab-build .skill-branch-box h3{font-size:11px;margin-bottom:5px}
+#game-shell #tab-build .skill-emblem-grid{gap:6px;padding:3px 1px}
+#game-shell #tab-build .skill-emblem{width:54px;height:59px}
+#game-shell #tab-build .skill-emblem-icon{font-size:21px}
+#game-shell #tab-build .skill-emblem-icon img.item-sprite-icon{width:24px !important;height:24px !important}
+#game-shell #tab-build .skill-emblem-lvl{font-size:8px;bottom:4px;padding:0 3px}
+#game-shell #tab-build .skill-emblem-slot-badge{top:3px;font-size:8px;padding:0 3px}
+
+/* Inventário estilo DDTank: herói central e somente ícones dos equipamentos ao redor. */
+#game-shell #tab-inventory .inventory-layout{grid-template-columns:minmax(280px,.7fr) minmax(0,1.3fr);gap:12px}
+#game-shell #tab-inventory .inv-showcase-col{min-width:0;display:flex;flex-direction:column;gap:9px}
+#game-shell #tab-inventory .inv-hero-stage{
+  min-height:250px;
+  padding:8px;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 50% 48%,#1d467f 0%,#0b1a34 72%);
+}
+#game-shell #tab-inventory #inventory-preview-canvas{
+  width:min(100%,300px);
+  height:auto;
+  max-height:190px;
+  position:relative;
+  z-index:1;
+}
+#game-shell #tab-inventory .equipped-slots{
+  position:absolute;
+  inset:42px 8px 30px;
+  display:block;
+  z-index:3;
+  pointer-events:none;
+}
+#game-shell #tab-inventory .inv-equip-orbit{
+  position:absolute;
+  width:48px;height:48px;
+  display:flex;align-items:center;justify-content:center;
+  padding:4px;
+  border:1px solid #6aa7d9;
+  border-radius:9px;
+  background:linear-gradient(145deg,rgba(20,48,86,.96),rgba(5,14,29,.96));
+  box-shadow:0 3px 10px rgba(0,0,0,.4),inset 0 0 10px rgba(100,190,255,.12);
+  cursor:pointer;
+  pointer-events:auto;
+  color:#fff;
+  touch-action:manipulation;
+}
+#game-shell #tab-inventory .inv-equip-orbit:hover,
+#game-shell #tab-inventory .inv-equip-orbit:focus-visible,
+#game-shell #tab-inventory .inv-equip-orbit.selected{
+  border-color:#ffd36b;
+  box-shadow:0 0 0 2px rgba(255,211,107,.22),0 0 15px rgba(255,190,70,.35);
+  outline:none;
+}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(1){left:4px;top:8px}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(2){right:4px;top:8px}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(3){left:4px;bottom:8px}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(4){right:4px;bottom:8px}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(5){left:50%;top:2px;transform:translateX(-50%)}
+#game-shell #tab-inventory .inv-equip-icon{display:grid;place-items:center;font-size:25px;line-height:1}
+#game-shell #tab-inventory .inv-equip-icon img.item-sprite-icon{width:32px !important;height:32px !important;object-fit:contain}
+#game-shell #tab-inventory .inv-equip-slot-label{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);font-size:8px;font-weight:800;color:#c9e6ff;white-space:nowrap;text-shadow:0 1px 3px #000}
+#game-shell #tab-inventory .inv-equip-tooltip{
+  position:absolute;left:50%;bottom:5px;transform:translate(-50%,8px);
+  width:min(86%,330px);padding:7px 10px;
+  border:1px solid #e0b34e;border-radius:6px;
+  background:rgba(5,13,27,.96);color:#f1f6ff;
+  font-size:11px;line-height:1.25;text-align:center;
+  opacity:0;visibility:hidden;transition:opacity .12s,transform .12s;
+  pointer-events:none;z-index:5;
+}
+#game-shell #tab-inventory .inv-equip-tooltip.visible{
+  opacity:1;visibility:visible;transform:translate(-50%,0);
+}
+#game-shell #tab-inventory .inv-stage-caption{position:relative;z-index:2;font-size:9px}
+#game-shell #tab-inventory .inv-stats-compare-box{margin-top:0}
+
+/* Telas menores: manter o personagem no centro e os ícones ao alcance dos dedos. */
+@media (max-width:960px){
+  #game-shell #tab-classes .classes-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #game-shell #tab-inventory .inventory-layout{grid-template-columns:minmax(0,1fr)}
+  #game-shell #tab-inventory .inv-showcase-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  #game-shell #tab-inventory .inv-hero-stage{grid-row:span 2}
+  #game-shell #tab-inventory .inv-stats-compare-box{min-width:0}
+}
+@media (max-width:600px) and (orientation:portrait){
+  #game-shell #tab-classes .classes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #game-shell #tab-inventory .inv-showcase-col{display:flex}
+  #game-shell #tab-inventory .inv-hero-stage{min-height:245px}
+}
