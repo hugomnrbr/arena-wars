@@ -5313,7 +5313,7 @@ const AW_DEFAULT_HUD_CFG = {
   skill1: { xPct: 73, yPct: 39, scale: 1.0, alpha: 0.95 },
   skill2: { xPct: 82, yPct: 35, scale: 1.0, alpha: 0.95 },
   skill3: { xPct: 91, yPct: 40, scale: 1.0, alpha: 0.95 },
-  skill4: { xPct: 96, yPct: 51, scale: 1.0, alpha: 0.95 }
+  skill4: { xPct: 92, yPct: 51, scale: 1.0, alpha: 0.95 }
 };
 
 const AW_HUD_NAMES = {
