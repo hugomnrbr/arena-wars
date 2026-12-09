@@ -3498,29 +3498,45 @@ function renderArenaHotbar() {
   const me = getLocalCombatant();
   const pool = ALL_CLASS_SKILLS[me.classId];
   const build = onlineMatch ? { actives: me.activeBar.map(skill => skill.id) } : playerState.builds[me.classId];
+  const orbContainer = $('arena-skill-orbs');
 
-  let html = build.actives.map((sid, i) => {
-    const sk = pool.find(s => s.id === sid);
-    if (!sk) {
-      return `<div class="hb-slot" style="opacity:.4;cursor:default"><span class="hb-key">${i + 1}</span><span class="hb-icon">—</span></div>`;
-    }
-    return `
-      <div class="hb-slot" data-cast-slot="${i}" title="${sk.name} (${sk.cd}s): ${sk.desc}">
-        <span class="hb-key">${i + 1}</span>
-        <span class="hb-icon">${renderItemIcon(sk.icon, '⚡')}</span>
-        <div class="hb-cd-mask hidden" id="hb-mask-${i}">0.0s</div>
-      </div>
-    `;
-  }).join('');
+  // Cada habilidade ativa vira um botão circular independente ao redor do botão de tiro.
+  if (orbContainer) {
+    orbContainer.innerHTML = build.actives.slice(0, 5).map((sid, i) => {
+      const sk = pool.find(s => s.id === sid);
+      if (!sk) return '';
+      return `<button type="button" class="aw-skill-orb aw-hud-item" id="aw-skill-orb-${i}" data-hud-key="skill${i}" data-cast-slot="${i}" title="${sk.name} (${sk.cd}s): ${sk.desc}" aria-label="Usar habilidade ${i+1}: ${sk.name}">
+        <span class="aw-skill-orb-icon">${renderItemIcon(sk.icon, '⚡')}</span>
+        <small>${i+1}</small><div class="hb-cd-mask hidden" id="hb-mask-${i}">0.0s</div>
+      </button>`;
+    }).join('');
 
-  html += `
+    orbContainer.querySelectorAll('[data-cast-slot]').forEach(el => {
+      const slotIdx = Number(el.dataset.castSlot);
+      const sk = getLocalCombatant().activeBar[slotIdx];
+      el.onmouseenter = () => {
+        if (sk && window.matchMedia('(hover: hover)').matches) showSkillPopover(el, sk, { context: 'arena', slotIdx, unlocked: true });
+      };
+      el.onmouseleave = () => { if (window.matchMedia('(hover: hover)').matches) hideSkillPopover(); };
+      el.onclick = e => {
+        if (awEditorActive) return;
+        e.preventDefault();
+        hideSkillPopover();
+        if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.skillSlot = slotIdx;
+        else castSkillSlot(getLocalCombatant(), slotIdx);
+      };
+      bindAwHudDrag(el, `skill${slotIdx}`);
+    });
+  }
+
+  // A barra menor fica reservada à passiva e às duas poções.
+  let html = `
     <div class="hb-slot passive" title="${me.passive ? `${me.passive.name}: ${me.passive.desc}` : 'Sem passiva equipada'}">
       <span class="hb-key">P</span>
       <span class="hb-icon">${me.passive ? renderItemIcon(me.passive.icon, '🧬') : '🔒'}</span>
     </div>
   `;
 
-  // Adiciona os 2 slots de Poções na Hotbar [Q] e [E]
   const pKeys = ['Q', 'E'];
   [0, 1].forEach(pIdx => {
     const pid = playerState.equippedPotions[pIdx];
@@ -3535,33 +3551,15 @@ function renderArenaHotbar() {
           <span class="hb-icon">${renderItemIcon(pot.icon, '🧪')}</span>
           <span class="hb-qty" id="pot-qty-${pIdx}">x${qty}</span>
           <div class="hb-cd-mask hidden" id="pot-mask-${pIdx}">0s</div>
-        </div>
-      `;
+        </div>`;
     }
   });
-
   $('arena-hotbar').innerHTML = html;
-
-  $('arena-hotbar').querySelectorAll('[data-cast-slot]').forEach(el => {
-    const slotIdx = +el.dataset.castSlot;
-    const sk = getLocalCombatant().activeBar[slotIdx];
-    el.onmouseenter = () => {
-      if (sk && window.matchMedia('(hover: hover)').matches) {
-        showSkillPopover(el, sk, { context: 'arena', slotIdx, unlocked: true });
-      }
-    };
-    el.onmouseleave = () => {
-      if (window.matchMedia('(hover: hover)').matches) hideSkillPopover();
-    };
-    el.onclick = () => {
-      hideSkillPopover();
-      if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.skillSlot = slotIdx;
-      else castSkillSlot(getLocalCombatant(), slotIdx);
-    };
-  });
   $('arena-hotbar').querySelectorAll('[data-use-potion]').forEach(el => {
     el.onclick = () => usePotionSlot(+el.dataset.usePotion);
   });
+
+  applyAwHudVisuals();
 }
 
 function usePotionSlot(slotIdx) {
@@ -5532,9 +5530,7 @@ function bindAwHudDrag(el, key) {
 function renderEditorPreviewHotbarIfEmpty() {
   const hb = $('arena-hotbar');
   if (!hb || hb.children.length > 0) return;
-  hb.innerHTML = [1, 2, 3, 4, 5].map(n => `
-    <div class="hb-slot"><span class="hb-key">${n}</span><span class="hb-icon">⚡</span></div>
-  `).join('') + `<div class="hb-slot potion-slot"><span class="hb-key">Q</span><span class="hb-icon">🧪</span></div>`;
+  hb.innerHTML = `<div class="hb-slot passive"><span class="hb-key">P</span><span class="hb-icon">🧬</span></div><div class="hb-slot potion-slot"><span class="hb-key">Q</span><span class="hb-icon">🧪</span></div><div class="hb-slot potion-slot"><span class="hb-key">E</span><span class="hb-icon">🧪</span></div>`;
 }
 
 function openAwHudEditor() {
