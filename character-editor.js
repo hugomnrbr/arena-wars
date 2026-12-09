@@ -74,8 +74,10 @@ function drawCharacter(ctx, p) {
     dh = sh * fit;
   }
   ctx.save();
-  if (c.anchor === 'feet' && !staticImage) {
-    // pés do sprite alinhados à base da hitbox (p.h = 50 por padrão); footInset = folga entre os pés e a borda inferior do quadro
+  // Por padrão, sprites animados são ancorados pelos pés na base da hitbox.
+  // Isso evita que o personagem afunde no terreno ou pareça cortado ao correr/pular.
+  // Use anchor="center" apenas quando o spritesheet tiver enquadramento central específico.
+  if ((c.anchor !== 'center') && !staticImage) {
     const feetY = p.y + (Number(p.h) || 50) / 2;
     const inset = Math.max(0, Math.min(.4, Number(c.footInset) || 0));
     ctx.translate(p.x, feetY);
