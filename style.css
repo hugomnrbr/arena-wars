@@ -2081,6 +2081,54 @@ body.editing-hud-mode .aw-hud-selected {
 @media(max-width:760px){.character-editor-layout{grid-template-columns:1fr}.character-editor-library{order:2}.character-editor-form{order:1}.character-editor-panel{padding:9px}}
 
 
+/* Habilidades ativas da partida: camada clicável independente do canvas */
+#arena-skill-orbs{
+  position:absolute;
+  inset:0;
+  z-index:35;
+  pointer-events:none;
+  overflow:visible;
+}
+#arena-skill-orbs .aw-skill-orb{
+  position:absolute;
+  width:54px;
+  height:54px;
+  min-width:54px;
+  padding:4px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1px;
+  border:2px solid rgba(255,255,255,.82);
+  border-radius:50%;
+  background:linear-gradient(145deg,rgba(38,76,130,.96),rgba(10,22,48,.96));
+  color:#fff;
+  box-shadow:0 3px 0 rgba(0,0,0,.7),0 0 10px rgba(70,160,255,.35);
+  font-weight:1000;
+  cursor:pointer;
+  pointer-events:auto;
+  touch-action:manipulation;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+#arena-skill-orbs .aw-skill-orb:active{transform:scale(.92)}
+#arena-skill-orbs .aw-skill-orb-icon{font-size:22px;line-height:1;pointer-events:none}
+#arena-skill-orbs .aw-skill-orb small{
+  position:absolute;left:3px;top:1px;font-size:8px;line-height:1;
+  color:#ffe08a;text-shadow:0 1px 2px #000;pointer-events:none;
+}
+#arena-skill-orbs .aw-skill-orb .hb-cd-mask{
+  position:absolute;inset:0;z-index:3;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:50%;
+  background:rgba(5,10,22,.86);
+  color:#ffd43b;font-size:13px;font-weight:1000;
+  text-shadow:0 1px 3px #000;pointer-events:none;
+}
+#arena-skill-orbs .aw-skill-orb .hb-cd-mask.hidden{display:none!important}
+body.editing-hud-mode #arena-skill-orbs{pointer-events:none}
+
 /* ================= ARENA WARS: JOYSTICK DIREITO, HP INDIVIDUAL E PLACAR ================= */
 .aw-hud-fire {
   display:none;
