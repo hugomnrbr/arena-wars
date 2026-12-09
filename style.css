@@ -3005,3 +3005,20 @@ body.in-match-fullscreen .aw-hud-fire{z-index:11!important}
     min-width: 0;
   }
 }
+
+
+/* Emblemas de habilidades um pouco menores para caberem melhor na aba. */
+@media (min-width: 0px) {
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem {
+    width: 62px;
+    height: 68px;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon {
+    font-size: 25px;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon img.item-sprite-icon {
+    width: 28px !important;
+    height: 28px !important;
+    object-fit: contain;
+  }
+}
