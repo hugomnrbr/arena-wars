@@ -1803,39 +1803,41 @@ function renderInventoryTab() {
     `;
   }
 
-  const slotNames = { weapon: 'ARMA EQUIPADA', armor: 'ARMADURA EQUIPADA', relic: 'RELÍQUIA EQUIPADA' };
-  let eqHtml = ['weapon', 'armor', 'relic'].map(slot => {
+  const slotNames = { weapon: 'ARMA', armor: 'ARMADURA', relic: 'RELÍQUIA' };
+  const equippedEntries = ['weapon', 'armor', 'relic'].map(slot => {
     const item = ITEMS.find(i => i.id === playerState.equipped[slot]) || ITEMS.find(i => i.slot === slot);
-    return `
-      <div class="slot-card rich-slot-card">
-        <div class="slot-icon-badge">${renderItemIcon(item.icon, '⚔️')}</div>
-        <div>
-          <span style="font-size:10px;color:#ffd43b;font-weight:900">${slotNames[slot]}</span>
-          <h4 style="margin:2px 0">${item.name}</h4>
-          <p style="margin:0;font-size:11px;color:#74c0fc">${formatItemBonuses(item)}</p>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  // Slots de Poções Equipadas na Partida [Q] e [E]
+    return { key: slot, label: slotNames[slot], item, quantity: null };
+  });
   const potKeys = ['Q', 'E'];
   [0, 1].forEach(idx => {
     const pid = playerState.equippedPotions[idx];
     const pot = ITEMS.find(i => i.id === pid);
     const qty = pot ? (playerState.potionsCount[pot.id] || 0) : 0;
-    eqHtml += `
-      <div class="slot-card rich-slot-card" style="border-color:#ff8787">
-        <div class="slot-icon-badge">${renderItemIcon(pot ? pot.icon : null, '🧪')}</div>
-        <div>
-          <span style="font-size:10px;color:#ff8787;font-weight:900">POÇÃO BATALHA [TECLA ${potKeys[idx]}]</span>
-          <h4 style="margin:2px 0">${pot ? `${pot.name} (x${qty})` : 'Vazio'}</h4>
-          <p style="margin:0;font-size:11px;color:#ffd43b">${pot ? formatItemBonuses(pot) : 'Equipe uma poção ao lado'}</p>
-        </div>
-      </div>
-    `;
+    equippedEntries.push({ key: `potion-${idx}`, label: `POÇÃO [${potKeys[idx]}]`, item: pot, quantity: qty });
   });
-  $('equipped-slots').innerHTML = eqHtml;
+  const equippedHtml = equippedEntries.map(entry => {
+    const item = entry.item;
+    const icon = renderItemIcon(item?.icon, entry.key.startsWith('potion') ? '🧪' : '⚔️');
+    const details = item ? `${item.name}${entry.quantity !== null ? ` (x${entry.quantity})` : ''} · ${formatItemBonuses(item)}` : 'Nenhum equipamento neste espaço.';
+    return `<button type="button" class="inv-equip-orbit ${entry.key.startsWith('potion') ? 'potion-orbit' : ''}" data-equip-info="${entry.key}" aria-label="${entry.label}: ${item?.name || 'Vazio'}" title="${entry.label}">
+      <span class="inv-equip-icon">${icon}</span><span class="inv-equip-slot-label">${entry.label}</span>
+      <span class="inv-equip-details" hidden>${details}</span>
+    </button>`;
+  }).join('');
+  $('equipped-slots').innerHTML = equippedHtml + '<div class="inv-equip-tooltip" id="inv-equip-tooltip" aria-live="polite">Passe o mouse ou toque em um equipamento para ver seus atributos.</div>';
+  $('equipped-slots').querySelectorAll('[data-equip-info]').forEach(button => {
+    const showDetails = () => {
+      const details = button.querySelector('.inv-equip-details')?.textContent || '';
+      const tooltip = $('inv-equip-tooltip');
+      if (!tooltip) return;
+      tooltip.textContent = `${button.getAttribute('aria-label')}. ${details}`;
+      tooltip.classList.add('visible');
+      $('equipped-slots').querySelectorAll('.inv-equip-orbit').forEach(el => el.classList.toggle('selected', el === button));
+    };
+    button.addEventListener('mouseenter', showDetails);
+    button.addEventListener('focus', showDetails);
+    button.addEventListener('click', showDetails);
+  });
 
   // Lista de equipamentos + poções possuídas
   const ownedEquip = ITEMS.filter(i => i.slot !== 'potion' && playerState.ownedItems.includes(i.id));
