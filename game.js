@@ -3287,6 +3287,7 @@ let windTimer = 0;
 
 const DASH_COOLDOWN = 3000;
 const DASH_DURATION = 165;
+const WEAPON_RELOAD_MS = 1000;
 
 function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, classId, spawnX, stats, equipped, buildObj }) {
   const cls = CLASSES[classId];
@@ -3518,13 +3519,25 @@ function renderArenaHotbar() {
         if (sk && window.matchMedia('(hover: hover)').matches) showSkillPopover(el, sk, { context: 'arena', slotIdx, unlocked: true });
       };
       el.onmouseleave = () => { if (window.matchMedia('(hover: hover)').matches) hideSkillPopover(); };
-      el.onclick = e => {
-        if (awEditorActive) return;
-        e.preventDefault();
+      const activateSkill = e => {
+        if (awEditorActive || (e && e.button !== undefined && e.button !== 0)) return;
+        if (e) { e.preventDefault(); e.stopPropagation(); }
         hideSkillPopover();
-        if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.skillSlot = slotIdx;
-        else castSkillSlot(getLocalCombatant(), slotIdx);
+        if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) {
+          onlinePendingActions.skillSlot = slotIdx;
+        } else {
+          castSkillSlot(getLocalCombatant(), slotIdx);
+        }
       };
+      // Pointer events funcionam de forma consistente em toque no celular e mouse no PC.
+      // O click nativo fica apenas como fallback para navegadores sem Pointer Events,
+      // evitando disparo duplicado quando pointerup e click acontecem em sequência.
+      if (window.PointerEvent) {
+        el.onpointerup = activateSkill;
+        el.onclick = e => e.preventDefault();
+      } else {
+        el.onclick = activateSkill;
+      }
       bindAwHudDrag(el, `skill${slotIdx}`);
     });
   }
@@ -4221,7 +4234,7 @@ function fire(shooter, opts = {}) {
 
   if (!opts.ignoreWeaponCd) {
     shooter.ammo = Math.max(0, shooter.ammo - 1);
-    if (shooter.ammo === 0) shooter.reloadTimer = 500;
+    if (shooter.ammo === 0) shooter.reloadTimer = WEAPON_RELOAD_MS;
   }
   if (shooter.isHuman && !opts.ignoreWeaponCd) {
     shooter.lastShotTime = now;
@@ -4792,7 +4805,7 @@ function updateHud() {
 
   const ammo = Number.isFinite(me.ammo) ? me.ammo : 5;
   const reloadLeft = Math.max(0, me.reloadTimer || 0);
-  $('ammo-fill').style.width = (reloadLeft > 0 ? (1 - reloadLeft / 500) : ammo / 5) * 100 + '%';
+  $('ammo-fill').style.width = (reloadLeft > 0 ? (1 - reloadLeft / WEAPON_RELOAD_MS) : ammo / 5) * 100 + '%';
   $('ammo-label').textContent = reloadLeft > 0 ? `REC ${(reloadLeft / 1000).toFixed(1)}s` : `${ammo}/5`;
 
   $('dash-fill').style.width = (1 - me.dashCooldown / me.dashMaxCd) * 100 + '%';
