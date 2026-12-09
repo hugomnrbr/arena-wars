@@ -5308,15 +5308,25 @@ const AW_DEFAULT_HUD_CFG = {
   fire:   { xPct: 83, yPct: 62, scale: 1.0, alpha: 0.88 },
   jump:   { xPct: 74, yPct: 76, scale: 1.0, alpha: 0.88 },
   dash:   { xPct: 77, yPct: 54, scale: 1.0, alpha: 0.88 },
-  hotbar: { xPct: 2,  yPct: 12, scale: 1.0, alpha: 0.88 }
+  hotbar: { xPct: 2,  yPct: 12, scale: 0.82, alpha: 0.88 },
+  skill0: { xPct: 67, yPct: 49, scale: 1.0, alpha: 0.95 },
+  skill1: { xPct: 73, yPct: 39, scale: 1.0, alpha: 0.95 },
+  skill2: { xPct: 82, yPct: 35, scale: 1.0, alpha: 0.95 },
+  skill3: { xPct: 91, yPct: 40, scale: 1.0, alpha: 0.95 },
+  skill4: { xPct: 96, yPct: 51, scale: 1.0, alpha: 0.95 }
 };
 
 const AW_HUD_NAMES = {
   move: 'Andar',
   jump: 'Pular',
   dash: 'Dash',
-  hotbar: 'Habilidades & Poções',
-  fire: 'Mira & Disparo'
+  hotbar: 'Poções & Passiva',
+  fire: 'Mira & Disparo',
+  skill0: 'Habilidade 1',
+  skill1: 'Habilidade 2',
+  skill2: 'Habilidade 3',
+  skill3: 'Habilidade 4',
+  skill4: 'Habilidade 5'
 };
 
 let awHudCfg = loadAwHudCfg();
@@ -5344,7 +5354,12 @@ function loadAwHudCfg() {
       fire:   { ...AW_DEFAULT_HUD_CFG.fire,   ...(p.fire || {}) },
       jump:   { ...AW_DEFAULT_HUD_CFG.jump,   ...(p.jump || {}) },
       dash:   { ...AW_DEFAULT_HUD_CFG.dash,   ...(p.dash || {}) },
-      hotbar: { ...AW_DEFAULT_HUD_CFG.hotbar, ...(p.hotbar || {}) }
+      hotbar: { ...AW_DEFAULT_HUD_CFG.hotbar, ...(p.hotbar || {}) },
+      skill0: { ...AW_DEFAULT_HUD_CFG.skill0, ...(p.skill0 || {}) },
+      skill1: { ...AW_DEFAULT_HUD_CFG.skill1, ...(p.skill1 || {}) },
+      skill2: { ...AW_DEFAULT_HUD_CFG.skill2, ...(p.skill2 || {}) },
+      skill3: { ...AW_DEFAULT_HUD_CFG.skill3, ...(p.skill3 || {}) },
+      skill4: { ...AW_DEFAULT_HUD_CFG.skill4, ...(p.skill4 || {}) }
     };
   } catch (e) {
     return JSON.parse(JSON.stringify(AW_DEFAULT_HUD_CFG));
@@ -5374,6 +5389,7 @@ function applyAwHudVisuals() {
   const dashBtn = $('btn-touch-dash');
   const hotbarEl = $('arena-hotbar');
   const fireEl = $('aw-fire-joystick');
+  const skillEls = [0,1,2,3,4].map(i => $(`aw-skill-orb-${i}`));
 
   const isArrows = awHudCfg.moveStyle === 'arrows';
   if (joy) joy.style.display = isArrows ? 'none' : 'flex';
@@ -5384,6 +5400,7 @@ function applyAwHudVisuals() {
   applySingleHudItem(jumpBtn,  awHudCfg.jump,   awEditorActive && awEditorTarget === 'jump');
   applySingleHudItem(dashBtn,  awHudCfg.dash,   awEditorActive && awEditorTarget === 'dash');
   applySingleHudItem(hotbarEl, awHudCfg.hotbar, awEditorActive && awEditorTarget === 'hotbar');
+  skillEls.forEach((el, i) => applySingleHudItem(el, awHudCfg[`skill${i}`], awEditorActive && awEditorTarget === `skill${i}`));
 
   if ($('hud-move-style-select')) $('hud-move-style-select').value = awHudCfg.moveStyle;
   if ($('hud-style-badge')) $('hud-style-badge').textContent = isArrows ? 'SETAS' : 'JOYSTICK';
