@@ -2888,3 +2888,120 @@ body.in-match-fullscreen .aw-hud-fire{z-index:11!important}
     max-height: none !important;
   }
 }
+
+
+/* ================= LOBBY: ROLAGEM INTERNA EM CADA ABA =================
+   Mantém a página e o jogo fixos; somente o conteúdo da aba ativa rola.
+   min-height:0 é essencial para permitir overflow dentro dos painéis flex.
+*/
+@media (min-width: 0px) {
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  body:not(.in-match-fullscreen) {
+    width: 100%;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box;
+  }
+
+  body:not(.in-match-fullscreen) #game-shell {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  body:not(.in-match-fullscreen) #lobby-view {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  body:not(.in-match-fullscreen) .tab-panel {
+    display: none;
+  }
+
+  body:not(.in-match-fullscreen) .tab-panel.active {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 100%;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #3479a8 #09172d;
+    padding: 2px 5px 12px 2px;
+    box-sizing: border-box;
+  }
+
+  body:not(.in-match-fullscreen) .tab-panel.active::-webkit-scrollbar {
+    width: 7px;
+  }
+  body:not(.in-match-fullscreen) .tab-panel.active::-webkit-scrollbar-track {
+    background: #09172d;
+    border-radius: 8px;
+  }
+  body:not(.in-match-fullscreen) .tab-panel.active::-webkit-scrollbar-thumb {
+    background: #3479a8;
+    border: 1px solid #0b1a34;
+    border-radius: 8px;
+  }
+
+  /* A aba Jogar e Atributos preservam o ajuste compacto já existente. */
+  body:not(.in-match-fullscreen) #tab-play.active,
+  body:not(.in-match-fullscreen) #tab-attributes.active {
+    overflow: hidden !important;
+  }
+
+  /* Classes: cards e retratos menores para mostrar mais informações. */
+  body:not(.in-match-fullscreen) #tab-classes .classes-grid {
+    align-items: stretch;
+  }
+  body:not(.in-match-fullscreen) #tab-classes .class-card-art {
+    aspect-ratio: 3 / 2.15 !important;
+    flex: 0 0 auto;
+  }
+  body:not(.in-match-fullscreen) #tab-classes .class-card-art img {
+    object-fit: contain !important;
+    object-position: center center !important;
+  }
+  body:not(.in-match-fullscreen) #tab-classes .class-card-name {
+    font-size: clamp(14px, 1.7vw, 23px);
+  }
+
+  /* Habilidades: emblemas e imagens não devem dominar a área de conteúdo. */
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-grid,
+  body:not(.in-match-fullscreen) #tab-build .passive-emblem-grid {
+    min-width: 0;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-grid img,
+  body:not(.in-match-fullscreen) #tab-build .skill-card img {
+    max-width: 64px;
+    max-height: 64px;
+    object-fit: contain;
+  }
+
+  /* Inventário, loja e painel ADM mantêm suas grades dentro da própria aba. */
+  body:not(.in-match-fullscreen) #tab-inventory .inventory-layout,
+  body:not(.in-match-fullscreen) #tab-shop .shop-grid,
+  body:not(.in-match-fullscreen) #tab-admin .admin-assets-grid,
+  body:not(.in-match-fullscreen) #tab-admin .character-editor-layout {
+    min-width: 0;
+  }
+}
