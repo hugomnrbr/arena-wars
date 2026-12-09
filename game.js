@@ -197,15 +197,7 @@ async function handleMobileFullscreenRequest() {
     showToast('Se a tela não girar sozinha, vire o celular na horizontal.');
   }
 }
-// O navegador só permite bloquear a orientação após uma interação do usuário.
-let mobileLandscapeRequested = false;
-document.addEventListener('pointerdown', () => {
-  if (mobileLandscapeRequested || !window.matchMedia('(max-width: 900px)').matches) return;
-  mobileLandscapeRequested = true;
-  if (window.matchMedia('(orientation: portrait)').matches) {
-    requestLandscapeFullscreen().catch(() => {});
-  }
-}, { capture: true, passive: true });
+$('btn-force-landscape').onclick = handleMobileFullscreenRequest;
 $('btn-arena-fullscreen')?.addEventListener('click', async () => {
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     exitFullscreenIfNeeded();
@@ -244,6 +236,8 @@ const CLASSES = {
     id: 'assassin',
     name: 'Assassino',
     icon: '🗡️',
+    art: 'assets/classes/assassin.jpg',
+    accent: '#b45cff',
     rarity: 'epic',
     shotCdBase: 1.05,
     color: '#38d9a9',
@@ -257,6 +251,8 @@ const CLASSES = {
     id: 'fighter',
     name: 'Guerreiro',
     icon: '⚔️',
+    art: 'assets/classes/fighter.jpg',
+    accent: '#ff9f43',
     rarity: 'rare',
     shotCdBase: 1.35,
     color: '#4dabf7',
@@ -270,6 +266,8 @@ const CLASSES = {
     id: 'tank',
     name: 'Tank',
     icon: '🛡️',
+    art: 'assets/classes/tank.jpg',
+    accent: '#3fd0ff',
     rarity: 'legendary',
     shotCdBase: 1.85,
     color: '#fcc419',
@@ -283,6 +281,8 @@ const CLASSES = {
     id: 'mage',
     name: 'Mago',
     icon: '🔮',
+    art: 'assets/classes/mage.jpg',
+    accent: '#2de2c8',
     rarity: 'epic',
     shotCdBase: 1.60,
     color: '#b197fc',
@@ -1222,7 +1222,7 @@ function refreshLobbyUI() {
   const availPts = availableAttrPoints();
   const build = playerState.builds[cid];
 
-  $('top-class-badge').innerHTML = `${renderItemIcon(cls.icon, '🗡️', 'inline-badge-icon')} ${cls.name.toUpperCase()} · NV.CLASSE ${cp.level}/20`;
+  $('top-class-badge').innerHTML = `<svg class="ic"><use href="#i-swords"/></svg>${cls.name.toUpperCase()} - NV. CLASSE ${cp.level}/20`;
   $('top-level').textContent = `CONTA NV. ${playerState.accountLevel} / 100`;
   const reqAcc = accountXpNeeded(playerState.accountLevel);
   $('top-xp-text').textContent = playerState.accountLevel >= 100 ? 'MÁX' : `${playerState.accountXp}/${reqAcc}`;
@@ -1235,7 +1235,29 @@ function refreshLobbyUI() {
 
   $('lobby-class-tag').textContent = 'CARREGADOR: 5 BALAS';
   $('lobby-class-lvl-tag').textContent = `CLASSE NV. ${cp.level}/20`;
-  $('lobby-class-name').innerHTML = `${renderItemIcon(cls.icon, '🗡️', 'inline-badge-icon')} ${cls.name}`;
+  $('lobby-class-name').textContent = `STATUS - ${cls.name.toUpperCase()} (NV. ${cp.level})`;
+  const heroCard = $('hero-stage-card');
+  if (heroCard) heroCard.style.setProperty('--accent', cls.accent || '#4fb4e8');
+  const artStage = $('class-art-stage');
+  if (artStage) artStage.style.setProperty('--art-url', `url("${cls.art}")`);
+  const artImg = $('lobby-class-art');
+  if (artImg && artImg.getAttribute('data-class') !== cid) {
+    artImg.setAttribute('data-class', cid);
+    artImg.src = cls.art;
+    artImg.alt = cls.name;
+    artImg.classList.remove('art-swap');
+    void artImg.offsetWidth;
+    artImg.classList.add('art-swap');
+  }
+  const fmtN = n => Number(n).toLocaleString('en-US');
+  const miniStat = (ic, label, val) => `<div class="stat-mini"><svg class="ic"><use href="#${ic}"/></svg><span>${label}</span><b>${val}</b></div>`;
+  $('lobby-stat-mini').innerHTML =
+    miniStat('i-swords', 'DANO', fmtN(stats.atk)) +
+    miniStat('i-heart', 'VIDA', fmtN(stats.hp)) +
+    miniStat('i-crit', 'CRÍTICO', `${stats.critChancePct}%`) +
+    miniStat('i-shieldline', 'DEFESA', fmtN(stats.def)) +
+    miniStat('i-bolt', 'VELOCIDADE', fmtN(stats.moveSpeed)) +
+    miniStat('i-ammo', 'CARREGADOR: 5 BALAS', '');
 
   const reqCls = classXpNeeded(cp.level);
   $('lobby-cxp-label').textContent = `Maestria da Classe: Nv. ${cp.level} / 20`;
@@ -1656,30 +1678,29 @@ function renderClassesTab() {
     };
 
     return `
-      <div class="brawl-card rarity-${cls.rarity} ${selected ? 'selected-brawl' : ''}">
-        <div class="brawl-card-top">
-          <div class="brawl-ribbon-row">
-            <span class="brawl-badge-pill">CLASSE</span>
-            <span class="brawl-badge-pill gold">NV. ${cp.level}/20</span>
+      <div class="class-card ${selected ? 'selected-class' : ''}" style="--accent:${cls.accent}">
+        <div class="class-card-art">
+          <img src="${cls.art}" alt="${cls.name}" loading="lazy" draggable="false">
+          <div class="class-card-shade"></div>
+          <div class="class-card-ribbons">
+            <span class="cc-pill">CLASSE</span>
+            <span class="cc-pill gold">NV. ${cp.level}/20</span>
           </div>
-          <div class="brawl-art">${renderItemIcon(cls.icon, '🎭')}</div>
+          <h3 class="class-card-name">${cls.name}</h3>
         </div>
-        <div class="brawl-card-body">
-          <div>
-            <h3 class="brawl-card-title">${cls.name}</h3>
-            <p class="brawl-card-desc">${cls.desc}</p>
-            <div class="class-growth-banner">📈 Escala da Classe: ${cls.growthLabel}</div>
-            <div class="class-stat-list">
-              ${formatRow('❤️ Vida', 'hp', ' HP')}
-              ${formatRow('⚔️ Ataque', 'atk')}
-              ${formatRow('🛡️ Defesa', 'def')}
-              ${formatRow('⚡ Vel. Disparo', 'fireRate')}
-              ${formatRow('👟 Vel. Mov.', 'moveSpeed')}
-              ${formatRow('💥 Crítico', 'crit')}
-            </div>
+        <div class="class-card-body">
+          <p class="class-card-desc">${cls.desc}</p>
+          <div class="class-growth-banner">📈 Escala da Classe: ${cls.growthLabel}</div>
+          <div class="class-stat-list">
+            ${formatRow('❤️ Vida', 'hp', ' HP')}
+            ${formatRow('⚔️ Ataque', 'atk')}
+            ${formatRow('🛡️ Defesa', 'def')}
+            ${formatRow('⚡ Vel. Disparo', 'fireRate')}
+            ${formatRow('👟 Vel. Mov.', 'moveSpeed')}
+            ${formatRow('💥 Crítico', 'crit')}
           </div>
         </div>
-        <div class="brawl-price-footer">
+        <div class="class-card-foot">
           <button class="cartoon-btn ${selected ? 'green-btn' : 'gold-btn'}" data-select-class="${cls.id}">
             ${selected ? '✓ SELECIONADO' : 'ESCOLHER CLASSE'}
           </button>
@@ -2009,19 +2030,23 @@ function formatItemBonuses(item) {
 function renderRankUI() {
   const info = getRankInfo(playerState.rankPoints);
   if ($('top-rank-label')) {
-    $('top-rank-label').textContent = info.shortLabel;
+    $('top-rank-label').textContent = `${info.name} ${info.division} - ★${info.starsInDivision}/${STARS_PER_RANK}`;
   }
+  if ($('top-rank-ic')) $('top-rank-ic').style.color = info.color;
   if ($('lobby-rank-card')) {
-    const starsFilled = '★'.repeat(info.starsInDivision);
-    const starsEmpty = '☆'.repeat(Math.max(0, STARS_PER_RANK - info.starsInDivision));
+    let stars = '';
+    for (let i = 0; i < STARS_PER_RANK; i++) {
+      stars += `<svg class="ic rank-star ${i < info.starsInDivision ? 'on' : ''}"><use href="#i-star"/></svg>`;
+    }
     $('lobby-rank-card').innerHTML = `
-      <div>
-        <span style="color:${info.color};font-size:12px;font-weight:900">${info.icon} ${info.name.toUpperCase()} ${info.division}</span>
-        <div style="color:#a5d8ff;font-size:10px">5 estrelas por elo · Bronze → Prata → Ouro → Diamante → Legendário</div>
+      <svg class="ic rank-shield" style="color:${info.color}"><use href="#i-shield"/></svg>
+      <div class="rank-info">
+        <span class="rank-name" style="color:${info.color}">${info.name.toUpperCase()} ${info.division}</span>
+        <div class="rank-path">5 estrelas por elo • Bronze → Prata → Ouro → 💎 Diamante → 🟣 Legendário</div>
       </div>
-      <div style="text-align:right">
-        <div class="rank-stars">${starsFilled}${starsEmpty}</div>
-        <div style="font-size:10px;color:#ffd43b">${info.starsInDivision}/${STARS_PER_RANK} estrelas</div>
+      <div class="rank-progress">
+        <div class="rank-stars">${stars}</div>
+        <div class="rank-count">${info.starsInDivision}/${STARS_PER_RANK} estrelas</div>
       </div>
     `;
   }
@@ -2926,7 +2951,7 @@ function updateFindMatchButtonLabel() {
   const mType = ($('queue-match-type') && $('queue-match-type').value === 'ranked') ? 'RANKED' : 'NORMAL';
   const bMode = ($('queue-balance-mode') && $('queue-balance-mode').value === 'balanced') ? 'EQUILIBRADO' : 'ATRIBUTOS';
   const opponent = mType === 'RANKED' || selectedQueueOpponent === 'players' ? 'JOGADORES' : 'BOTS';
-  $('btn-find-match').textContent = `⚔️ JOGAR ${selectedQueueMode} · ${mType} · ${opponent} · ${bMode}`;
+  $('btn-find-match').innerHTML = `<b>JOGAR</b><small>${selectedQueueMode.toUpperCase()} • ${mType} • ${opponent} • ${bMode}</small>`;
   updateQueueOpponentUI();
 }
 
@@ -3002,7 +3027,7 @@ document.querySelectorAll('#skill-class-filter .filter-btn').forEach(btn => {
 
 $('btn-sound-toggle').onclick = () => {
   sfx.enabled = !sfx.enabled;
-  $('btn-sound-toggle').textContent = sfx.enabled ? '🔊 Som: ON' : '🔇 Som: OFF';
+  $('btn-sound-toggle').innerHTML = `<svg class="ic"><use href="#${sfx.enabled ? 'i-volume' : 'i-volume-off'}"/></svg>${sfx.enabled ? 'Som: ON' : 'Som: OFF'}`;
   if (sfx.enabled) sfx.play('click');
 };
 
