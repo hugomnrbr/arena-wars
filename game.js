@@ -197,7 +197,15 @@ async function handleMobileFullscreenRequest() {
     showToast('Se a tela não girar sozinha, vire o celular na horizontal.');
   }
 }
-$('btn-force-landscape').onclick = handleMobileFullscreenRequest;
+// O navegador só permite bloquear a orientação após uma interação do usuário.
+let mobileLandscapeRequested = false;
+document.addEventListener('pointerdown', () => {
+  if (mobileLandscapeRequested || !window.matchMedia('(max-width: 900px)').matches) return;
+  mobileLandscapeRequested = true;
+  if (window.matchMedia('(orientation: portrait)').matches) {
+    requestLandscapeFullscreen().catch(() => {});
+  }
+}, { capture: true, passive: true });
 $('btn-arena-fullscreen')?.addEventListener('click', async () => {
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     exitFullscreenIfNeeded();
