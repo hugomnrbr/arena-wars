@@ -763,3 +763,222 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
 }
 #game-shell #tab-classes .class-card:hover .class-card-art img{transform:scale(1.09)}
 #game-shell #tab-classes .class-card-body{padding-left:7px;padding-right:7px}
+
+
+/* ==========================================================
+   CORREÇÃO MOBILE DO LOBBY — PAINÉIS SEM CORTES
+   Somente celulares; desktop permanece inalterado.
+   O scroll fica dentro da aba ativa, nunca na página inteira.
+   ========================================================== */
+@media (max-width:900px){
+  html,body{
+    width:100%!important;height:100%!important;min-height:0!important;
+    margin:0!important;overflow:hidden!important;
+  }
+  body:not(.in-match-fullscreen){
+    width:100vw!important;height:100dvh!important;min-height:0!important;
+    padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell{
+    width:100vw!important;max-width:none!important;height:100dvh!important;
+    min-height:0!important;margin:0!important;padding:0!important;
+    display:flex!important;flex-direction:column!important;gap:0!important;
+    overflow:hidden!important;box-sizing:border-box!important;
+  }
+  body:not(.in-match-fullscreen) #main-topbar{
+    flex:0 0 auto!important;width:100%!important;margin:0!important;
+    box-sizing:border-box!important;
+  }
+  body:not(.in-match-fullscreen) #lobby-view{
+    flex:1 1 0!important;width:100%!important;height:0!important;
+    min-height:0!important;max-height:none!important;margin:0!important;
+    padding:3px 4px 0!important;gap:0!important;
+    display:flex!important;flex-direction:column!important;
+    overflow:hidden!important;box-sizing:border-box!important;
+  }
+  body:not(.in-match-fullscreen) .lobby-tabs{
+    flex:0 0 auto!important;width:100%!important;min-width:0!important;
+    margin:0 0 3px!important;padding:0 0 3px!important;
+    overflow-x:auto!important;overflow-y:hidden!important;
+  }
+  body:not(.in-match-fullscreen) .tab-panel{
+    display:none!important;min-width:0!important;
+  }
+  body:not(.in-match-fullscreen) .tab-panel.active{
+    display:flex!important;flex:1 1 0!important;
+    flex-direction:column!important;width:100%!important;height:0!important;
+    min-height:0!important;max-height:none!important;
+    margin:0!important;padding:5px 5px 14px!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    scrollbar-width:thin!important;box-sizing:border-box!important;
+  }
+  body:not(.in-match-fullscreen) .tab-panel.active>*{min-width:0;max-width:100%;box-sizing:border-box}
+  body:not(.in-match-fullscreen) .tab-panel.active .panel-header{
+    flex:0 0 auto!important;width:100%!important;gap:5px!important;
+    margin:0 0 7px!important;
+  }
+  body:not(.in-match-fullscreen) .tab-panel.active .panel-header h2{font-size:clamp(13px,2.1vw,18px)!important}
+  body:not(.in-match-fullscreen) .tab-panel.active .muted-text{font-size:10px!important;line-height:1.25!important;margin:2px 0!important}
+
+  /* Atributos: cards menores e grade que ocupa a largura útil. */
+  body:not(.in-match-fullscreen) #tab-attributes.active{overflow-y:auto!important}
+  body:not(.in-match-fullscreen) #tab-attributes .attr-allocator-grid{
+    flex:0 0 auto!important;width:100%!important;
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:6px!important;align-content:start!important;
+  }
+  body:not(.in-match-fullscreen) #tab-attributes .attr-card{
+    min-width:0!important;padding:6px!important;border-width:2px!important;
+    border-radius:9px!important;box-shadow:0 2px 0 var(--ink)!important;
+    gap:3px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-attributes .attr-icon{font-size:17px!important}
+  body:not(.in-match-fullscreen) #tab-attributes .attr-val-big{font-size:18px!important}
+  body:not(.in-match-fullscreen) #tab-attributes .attr-breakdown{
+    margin:3px 0!important;padding:3px 4px!important;font-size:8px!important;border-width:1px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-attributes .attr-controls{gap:3px!important}
+  body:not(.in-match-fullscreen) #tab-attributes .attr-controls button{
+    min-width:25px!important;min-height:25px!important;padding:2px 5px!important;font-size:12px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-attributes .attr-controls span{font-size:9px!important}
+  body:not(.in-match-fullscreen) #tab-attributes .skill-actions{gap:4px!important}
+  body:not(.in-match-fullscreen) #tab-attributes .skill-actions .cartoon-btn{font-size:9px!important;padding:4px 6px!important}
+
+  /* Habilidades: filtros, barra equipada e todas as árvores ficam no scroll da aba. */
+  body:not(.in-match-fullscreen) #tab-build .skill-filter-bar{
+    flex:0 0 auto!important;display:flex!important;flex-wrap:wrap!important;
+    gap:4px!important;margin:4px 0!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-filter-bar .filter-btn{
+    padding:4px 6px!important;font-size:9px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .build-deck-box{
+    flex:0 0 auto!important;width:100%!important;margin:4px 0 7px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .build-pool-grid,
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-layout{
+    flex:0 0 auto!important;width:100%!important;min-height:0!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:7px!important;align-items:start!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-branch-box{
+    min-width:0!important;padding:6px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-grid{
+    display:grid!important;grid-template-columns:repeat(auto-fill,minmax(43px,1fr))!important;
+    gap:5px!important;justify-items:center!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem{
+    width:43px!important;height:48px!important;min-width:0!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon{font-size:18px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon img.item-sprite-icon{
+    width:21px!important;height:21px!important;
+  }
+
+  /* Classes: mostrar a ficha inteira abaixo do retrato, com rolagem vertical interna. */
+  body:not(.in-match-fullscreen) #tab-classes .classes-grid{
+    flex:0 0 auto!important;width:100%!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:7px!important;align-content:start!important;
+  }
+  body:not(.in-match-fullscreen) #tab-classes .class-card{min-width:0!important}
+  body:not(.in-match-fullscreen) #tab-classes .class-card-art{
+    width:100%!important;min-height:0!important;height:auto!important;
+    aspect-ratio:3/1.65!important;max-height:none!important;
+  }
+  body:not(.in-match-fullscreen) #tab-classes .class-card-art img{
+    width:100%!important;height:100%!important;object-fit:contain!important;
+    object-position:center center!important;transform:none!important;
+  }
+  body:not(.in-match-fullscreen) #tab-classes .class-card-body{padding:6px!important}
+  body:not(.in-match-fullscreen) #tab-classes .class-stat-list{font-size:9px!important}
+  body:not(.in-match-fullscreen) #tab-classes .class-card-desc{font-size:9px!important;line-height:1.2!important}
+
+  /* Inventário: vitrine e mochila fluem uma abaixo da outra. */
+  body:not(.in-match-fullscreen) #tab-inventory .inventory-layout{
+    flex:0 0 auto!important;width:100%!important;min-width:0!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    gap:8px!important;overflow:visible!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory .inv-showcase-col{
+    min-width:0!important;width:100%!important;display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:7px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory .inv-hero-stage{
+    min-width:0!important;width:100%!important;min-height:180px!important;
+    height:180px!important;grid-row:auto!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory #inventory-preview-canvas{
+    max-width:100%!important;max-height:125px!important;width:auto!important;height:auto!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory .inv-stats-compare-box{min-width:0!important}
+  body:not(.in-match-fullscreen) #tab-inventory .bag-grid{
+    width:100%!important;min-width:0!important;grid-template-columns:repeat(auto-fill,minmax(105px,1fr))!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory .panel-header.split{
+    align-items:flex-start!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory #inv-filters{
+    display:flex!important;flex-wrap:wrap!important;gap:3px!important;
+  }
+
+  /* Loja e ADM: grades completas com largura fluida, sem corte lateral. */
+  body:not(.in-match-fullscreen) #tab-shop .brawl-shop-banner,
+  body:not(.in-match-fullscreen) #tab-admin .brawl-shop-banner{
+    flex:0 0 auto!important;width:100%!important;min-width:0!important;
+    display:flex!important;flex-direction:column!important;gap:6px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-shop .shop-filters,
+  body:not(.in-match-fullscreen) #tab-admin .shop-filters,
+  body:not(.in-match-fullscreen) #tab-admin .admin-section-tabs{
+    display:flex!important;flex-wrap:wrap!important;gap:4px!important;
+    max-width:100%!important;
+  }
+  body:not(.in-match-fullscreen) #tab-shop .shop-grid,
+  body:not(.in-match-fullscreen) #tab-admin .admin-assets-grid{
+    flex:0 0 auto!important;width:100%!important;min-width:0!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:7px!important;overflow:visible!important;
+  }
+  body:not(.in-match-fullscreen) #tab-shop .shop-card,
+  body:not(.in-match-fullscreen) #tab-admin .admin-asset-card{min-width:0!important}
+  body:not(.in-match-fullscreen) #tab-admin .character-editor-layout{
+    width:100%!important;min-width:0!important;grid-template-columns:minmax(0,1fr)!important;
+  }
+  body:not(.in-match-fullscreen) #tab-admin .admin-toolbar{
+    flex:0 0 auto!important;display:flex!important;flex-direction:column!important;
+    gap:5px!important;min-width:0!important;
+  }
+}
+
+/* Em celulares deitados, aproveitar toda a largura e reduzir as margens. */
+@media (max-width:900px) and (orientation:landscape){
+  body:not(.in-match-fullscreen) #main-topbar{padding-top:2px!important;padding-bottom:2px!important}
+  body:not(.in-match-fullscreen) #lobby-view{padding:2px 3px 0!important}
+  body:not(.in-match-fullscreen) .tab-panel.active{padding:4px 4px 12px!important}
+  body:not(.in-match-fullscreen) #tab-attributes .attr-allocator-grid{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  }
+  body:not(.in-match-fullscreen) #tab-classes .classes-grid{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  }
+  body:not(.in-match-fullscreen) #tab-shop .shop-grid,
+  body:not(.in-match-fullscreen) #tab-admin .admin-assets-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  }
+}
+
+/* Em celulares em pé, as grades quebram em duas colunas; conteúdo continua rolável. */
+@media (max-width:600px) and (orientation:portrait){
+  body:not(.in-match-fullscreen) #tab-attributes .attr-allocator-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body:not(.in-match-fullscreen) #tab-build .build-pool-grid,
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-layout{grid-template-columns:minmax(0,1fr)!important}
+  body:not(.in-match-fullscreen) #tab-classes .classes-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body:not(.in-match-fullscreen) #tab-inventory .inv-showcase-col{grid-template-columns:minmax(0,1fr)!important}
+  body:not(.in-match-fullscreen) #tab-shop .shop-grid,
+  body:not(.in-match-fullscreen) #tab-admin .admin-assets-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
