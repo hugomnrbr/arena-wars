@@ -3519,25 +3519,26 @@ function renderArenaHotbar() {
         if (sk && window.matchMedia('(hover: hover)').matches) showSkillPopover(el, sk, { context: 'arena', slotIdx, unlocked: true });
       };
       el.onmouseleave = () => { if (window.matchMedia('(hover: hover)').matches) hideSkillPopover(); };
-      const activateSkill = e => {
-        if (awEditorActive || (e && e.button !== undefined && e.button !== 0)) return;
-        if (e) { e.preventDefault(); e.stopPropagation(); }
+      el.onclick = e => {
+        if (awEditorActive) return;
+        e.preventDefault();
+        e.stopPropagation();
         hideSkillPopover();
-        if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) {
+        const meNow = getLocalCombatant();
+        const localSkill = meNow?.activeBar?.[slotIdx];
+        if (!localSkill) return;
+        if (localSkill.cdRemaining > 0) {
+          showToast(`⏱️ ${localSkill.name} em recarga (${(localSkill.cdRemaining / 1000).toFixed(1)}s)!`);
+          return;
+        }
+        if (onlineMatch) {
+          // Envia a ação ao servidor e inicia o indicador local imediatamente.
+          localSkill.cdRemaining = localSkill.maxCdMs || localSkill.cd * 1000;
           onlinePendingActions.skillSlot = slotIdx;
         } else {
-          castSkillSlot(getLocalCombatant(), slotIdx);
+          castSkillSlot(meNow, slotIdx);
         }
       };
-      // Pointer events funcionam de forma consistente em toque no celular e mouse no PC.
-      // O click nativo fica apenas como fallback para navegadores sem Pointer Events,
-      // evitando disparo duplicado quando pointerup e click acontecem em sequência.
-      if (window.PointerEvent) {
-        el.onpointerup = activateSkill;
-        el.onclick = e => e.preventDefault();
-      } else {
-        el.onclick = activateSkill;
-      }
       bindAwHudDrag(el, `skill${slotIdx}`);
     });
   }
