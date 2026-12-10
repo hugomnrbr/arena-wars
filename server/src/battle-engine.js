@@ -195,7 +195,7 @@ function spawnProjectile(b,p,angleOffset=0,dmgScale=1,now=Date.now()) {
   const isMage=p.classId==='mage';
   let damage=p.stats.atk*(p.damageMult||1)*dmgScale*(isMage?1.55:1);if(crit)damage*=p.stats.critDmgMult;
   const speed=p.aimPower*6.8*(isMage?.92:1);
-  b.projectiles.push({x:p.x+Math.cos(a)*(isMage?34:26),y:p.y-4-Math.sin(a)*(isMage?34:26),vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:isMage?Math.max(58,p.stats.blastRadius+(p.bonusRadius||0)):p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,kind:isMage?'fireball':'bullet',windResist:p.stats.windResistMult});
+  b.projectiles.push({x:p.x+Math.cos(a)*(isMage?34:26),y:p.y-4-Math.sin(a)*(isMage?34:26),vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:isMage?Math.max(58,p.stats.blastRadius+(p.bonusRadius||0)):p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,kind:isMage?'fireball':(p.classId==='tank'?'heavy_shell':(p.classId==='fighter'?'blade_wave':'bullet')),windResist:p.stats.windResistMult});
   p.recoil=9;p.lastShotAt=now;if(isMage)p.magicCastUntil=now+460;
 }
 function fire(b,p,input,now) {
