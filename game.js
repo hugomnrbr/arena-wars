@@ -1978,6 +1978,7 @@ function renderShopTab() {
           <div class="brawl-ribbon-row">
             <span class="brawl-badge-pill">${isPotion ? 'CONSUMÍVEL' : item.slot.toUpperCase()}</span>
             <span class="brawl-badge-pill gold">${isPotion ? `NA MOCHILA: ${qty}` : item.rarity.toUpperCase()}</span>
+            ${item.classId ? `<span class="brawl-badge-pill">${CLASSES[item.classId]?.name || 'CLASSE'}</span>` : ''}
           </div>
           <div class="brawl-art">${renderItemIcon(item.icon, '⚔️')}</div>
         </div>
@@ -3407,7 +3408,10 @@ function startMatch(cfg) {
 
   const p1ClassId = cfg.isOnline && CLASSES[cfg.hostClassId] ? cfg.hostClassId : playerState.selectedClass;
   const p1Build = playerState.builds[p1ClassId] || playerState.builds[playerState.selectedClass];
-  const p1Stats = computeCombatStats(p1ClassId, playerState.equipped, playerState.attrAlloc, p1Build.passive, playerState.accountLevel, statOpts);
+  const p1Equipped = p1ClassId === 'assassin'
+    ? { ...playerState.equipped, weapon: 'w_class_assassin' }
+    : { ...playerState.equipped };
+  const p1Stats = computeCombatStats(p1ClassId, p1Equipped, playerState.attrAlloc, p1Build.passive, playerState.accountLevel, statOpts);
   combatants.push(createCombatant({
     id: 'human_p1',
     name: `VOCÊ (${CLASSES[p1ClassId].name})`,
@@ -3416,7 +3420,7 @@ function startMatch(cfg) {
     classId: p1ClassId,
     spawnX: 180,
     stats: p1Stats,
-    equipped: { ...playerState.equipped },
+    equipped: p1Equipped,
     buildObj: p1Build
   }));
 
@@ -3452,6 +3456,7 @@ function startMatch(cfg) {
       armor: armorsPool[Math.min(armorsPool.length - 1, i % armorsPool.length)].id,
       relic: relicsPool[Math.min(relicsPool.length - 1, i % relicsPool.length)].id
     };
+    if (allyClass === 'assassin') allyEquip.weapon = 'w_class_assassin';
     const allyStats = computeCombatStats(allyClass, allyEquip, makeBotAlloc(0.75), null, playerState.accountLevel, statOpts);
     combatants.push(createCombatant({
       id: `ally_${i}`,
@@ -3474,6 +3479,7 @@ function startMatch(cfg) {
       armor: armorsPool[Math.min(armorsPool.length - 1, (j + 1) % armorsPool.length)].id,
       relic: relicsPool[Math.min(relicsPool.length - 1, (j + 1) % relicsPool.length)].id
     };
+    if (enemyClass === 'assassin') enemyEquip.weapon = 'w_class_assassin';
     const botScale = isHard ? 0.92 : 0.72;
     const enemyStats = computeCombatStats(enemyClass, enemyEquip, makeBotAlloc(botScale), null, playerState.accountLevel, statOpts);
     if (!isBalanced) {
@@ -4211,11 +4217,11 @@ function castSkillSlot(caster, slotIdx) {
   shockwaves.push({ x: caster.x, y: caster.y, r: 6, maxR: 50, alpha: 0.95, color: caster.color, lineWidth: 4 });
 }
 
-function performMeleeAttack(shooter, now = performance.now()) {
+function performMeleeAttack(shooter, now = performance.now(), damageScale = 1, ignoreCooldown = false) {
   const weapon = ITEMS.find(i => i.id === shooter.equipped?.weapon);
   const range = Math.max(70, Number(weapon?.meleeRange) || 88);
   const cooldown = Math.max(350, Number(weapon?.meleeCooldownMs) || 620);
-  if (now - (shooter.lastMeleeAt || 0) < cooldown) return false;
+  if (!ignoreCooldown && now - (shooter.lastMeleeAt || 0) < cooldown) return false;
   shooter.lastMeleeAt = now;
   shooter.meleeTimer = 260;
   const direction = shooter.id === localCombatantId ? (Math.cos(dragAim.angle) >= 0 ? 1 : -1) : (shooter.facing || 1);
@@ -4230,7 +4236,7 @@ function performMeleeAttack(shooter, now = performance.now()) {
     const dx = (target.x - shooter.x) * direction;
     if (dx < -8 || dx > range || Math.abs(target.y - shooter.y) > 62) continue;
     const crit = shooter.guaranteedCrit || Math.random() * 100 < shooter.stats.critChancePct;
-    const raw = shooter.stats.atk * 1.35 * (crit ? shooter.stats.critDmgMult : 1);
+    const raw = shooter.stats.atk * 1.35 * (Number(shooter.damageMult) || 1) * (Number(damageScale) || 1) * (crit ? shooter.stats.critDmgMult : 1);
     const damage = Math.min(target.hp, Math.max(8, Math.round(raw * (200 / (200 + target.stats.def)) * (target.shieldTimer > 0 ? 0.25 : 1))));
     target.hp = Math.max(0, target.hp - damage);
     target.vx += direction * 260; target.vy -= 90; target.onGround = false; target.hurtFlash = 1;
@@ -4242,6 +4248,8 @@ function performMeleeAttack(shooter, now = performance.now()) {
     hit = true;
   }
   shooter.guaranteedCrit = false;
+  shooter.damageMult = 1;
+  shooter.bonusRadius = 0;
   if (hit) { shooter.combo++; hitstop = 0.025; } else shooter.combo = 0;
   return true;
 }
@@ -4250,7 +4258,7 @@ function fire(shooter, opts = {}) {
   if (gameOver || !shooter || shooter.hp <= 0) return;
   const shooterWpn = ITEMS.find(i => i.id === shooter.equipped?.weapon);
   if (shooter.classId === 'assassin' || shooterWpn?.weaponType === 'melee') {
-    if (!opts.ignoreWeaponCd) performMeleeAttack(shooter);
+    performMeleeAttack(shooter, performance.now(), opts.dmgScale || 1, !!opts.ignoreWeaponCd);
     return;
   }
   const now = performance.now();
