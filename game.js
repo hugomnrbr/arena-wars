@@ -735,7 +735,12 @@ function loadState() {
         ...defaultState,
         ...p,
         ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin'])],
-        equipped: { ...defaultState.equipped, ...(p.equipped || {}) },
+        equipped: {
+          ...defaultState.equipped,
+          ...(p.equipped || {}),
+          weapon: p.selectedClass === 'assassin' && (!p.equipped?.weapon || p.equipped.weapon === 'w_rusty')
+            ? 'w_class_assassin' : (p.equipped?.weapon || defaultState.equipped.weapon)
+        },
         rankPoints: Math.max(0, Math.min(MAX_RANK_POINTS, Number(p.rankPoints) || 0)),
         attrAlloc: { ...defaultState.attrAlloc, ...(p.attrAlloc || {}) },
         classProgress: { ...defaultState.classProgress, ...(p.classProgress || {}) },
