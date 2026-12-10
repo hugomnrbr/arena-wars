@@ -107,3 +107,13 @@ test("setup online identifica o mago e mantém recarga mágica em 1,5s",()=>{
  assert.equal(b.combatants[0].classId,"mage");
  assert.equal(b.combatants[0].shotCdMs,1500);
 });
+
+test("assassino aplica golpe corpo a corpo sem criar projétil e sincroniza animação",()=>{
+ const b=makeBattle({roomId:"assassin-melee",players:[{id:"a",userId:"a",classId:"assassin",stats:{atk:40}},{id:"f",userId:"f",classId:"fighter",stats:{atk:10}}]});
+ b.combatants[0].x=100;b.combatants[0].y=100;b.combatants[0].aimAngle=0;
+ b.combatants[1].x=155;b.combatants[1].y=100;
+ applyInput(b,"a",{fire:true,aimAngle:0},10000);stepBattle(b,1/30,10016);
+ assert.equal(b.projectiles.length,0);
+ assert.equal(b.combatants[0].meleeTimer,260);
+ assert.ok(b.combatants[1].hp<100);
+});
