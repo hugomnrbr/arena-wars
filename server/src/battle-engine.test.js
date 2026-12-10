@@ -82,3 +82,21 @@ test("tracks damage, kills, deaths, assists and publishes MVP",()=>{
  assert.equal(state.mvp.userId,"u1");
  assert.equal(state.combatants.find(p=>p.id==="a").matchStats.kills,1);
 });
+
+
+test("mago conjura bola de fogo com dano ampliado e recarga fixa de 1,5s",()=>{
+ const b=makeBattle({roomId:"mage",players:[{id:"m",userId:"mage-user",classId:"mage",stats:{atk:100,actualShotCdMs:4500,blastRadius:48}},{id:"f",userId:"foe",classId:"fighter"}]});
+ const mage=b.combatants[0];
+ applyInput(b,"mage-user",{fire:true},10000);
+ stepBattle(b,1/30,10016);
+ assert.equal(b.projectiles.length,1);
+ assert.equal(b.projectiles[0].kind,"fireball");
+ assert.ok(b.projectiles[0].damage>=155);
+ assert.equal(mage.shotCdMs,1500);
+ applyInput(b,"mage-user",{fire:true},10100);
+ stepBattle(b,1/30,10116);
+ assert.equal(b.projectiles.length,1,"não deve permitir segundo disparo antes de 1,5s");
+ applyInput(b,"mage-user",{fire:true},11520);
+ stepBattle(b,1/30,11536);
+ assert.equal(b.projectiles.length,2,"deve liberar novo disparo após 1,5s");
+});
