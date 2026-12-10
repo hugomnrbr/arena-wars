@@ -971,7 +971,8 @@ function drawCartoonHero(c, x, y, opts) {
     shieldActive = false,
     teamRing = null,
     atkBuff = false,
-    spdBuff = false
+    spdBuff = false,
+    skipWeapon = false
   } = opts;
 
   const wpn = ITEMS.find(i => i.id === equipped.weapon) || ITEMS.find(i => i.slot === 'weapon');
@@ -1135,12 +1136,14 @@ function drawCartoonHero(c, x, y, opts) {
     c.beginPath(); c.arc(-22, oy, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
   }
 
+  if (!skipWeapon) {
   c.save();
-  c.translate(3, 1);
+  c.translate(14, 1);
   c.rotate(-localAim);
   c.translate(-recoil, 0);
 
-  const wpnSprite = (wpn && wpn.useCustomInGame && wpn.customSprite) ? getItemSpriteImage(wpn.customSprite) : null;
+  const wpnPath = wpn?.weaponSprite || ((wpn && wpn.useCustomInGame) ? wpn.customSprite : null);
+  const wpnSprite = wpnPath ? getItemSpriteImage(wpnPath) : null;
   if (wpnSprite) {
     const sc = Math.max(0.65, Math.min(1.8, Number(wpn.customSpriteScale) || 1));
     const sh = Math.min(58, (wpn.weaponType === 'melee' ? 48 : 43) * sc);
@@ -1209,6 +1212,7 @@ function drawCartoonHero(c, x, y, opts) {
     c.beginPath(); c.roundRect(19, -7, 8, 14, 3); c.fill(); c.stroke();
   }
   c.restore();
+  }
 
   if (shieldActive) {
     c.strokeStyle = '#ffd43b';
@@ -4643,68 +4647,114 @@ function drawTerrain() {
   ctx.drawImage(terrainCanvas, 0, 0);
 }
 
-function drawCustomWeaponOverlay(p) {
-  const weapon = ITEMS.find(item => item.id === p.equipped?.weapon) || {};
-  const imagePath = weapon.weaponSprite || (weapon.useCustomInGame ? weapon.customSprite : null);
+const WEAPON_PATH_BY_CLASS = {
+  assassin: 'armas/assassino.png',
+  fighter: 'armas/guerreiro.png',
+  tank: 'armas/tank.png',
+  mage: 'armas/mago.png'
+};
+const WEAPON_OPAQUE_BOUNDS = new WeakMap();
+function getWeaponOpaqueBounds(img) {
+  if (WEAPON_OPAQUE_BOUNDS.has(img)) return WEAPON_OPAQUE_BOUNDS.get(img);
+  let bounds = {sx:0,sy:0,sw:img.naturalWidth,sh:img.naturalHeight};
+  try {
+    const scan = document.createElement('canvas');
+    const size = 128;
+    scan.width = size; scan.height = size;
+    const scanCtx = scan.getContext('2d', {willReadFrequently:true});
+    scanCtx.drawImage(img,0,0,size,size);
+    const pixels = scanCtx.getImageData(0,0,size,size).data;
+    let minX=size,minY=size,maxX=-1,maxY=-1;
+    for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
+      if(pixels[(y*size+x)*4+3] > 24) {
+        minX=Math.min(minX,x); minY=Math.min(minY,y);
+        maxX=Math.max(maxX,x); maxY=Math.max(maxY,y);
+      }
+    }
+    if(maxX>=minX && maxY>=minY) {
+      const pad=3;
+      minX=Math.max(0,minX-pad); minY=Math.max(0,minY-pad);
+      maxX=Math.min(size-1,maxX+pad); maxY=Math.min(size-1,maxY+pad);
+      bounds={
+        sx:minX/size*img.naturalWidth, sy:minY/size*img.naturalHeight,
+        sw:(maxX-minX+1)/size*img.naturalWidth, sh:(maxY-minY+1)/size*img.naturalHeight
+      };
+    }
+  } catch (_) {}
+  WEAPON_OPAQUE_BOUNDS.set(img,bounds);
+  return bounds;
+}
+function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
+  const equippedWeapon = ITEMS.find(item => item.id === p.equipped?.weapon);
+  const classDefault = WEAPON_PATH_BY_CLASS[p.classId];
+  const imagePath = equippedWeapon?.weaponSprite ||
+    ((equippedWeapon?.useCustomInGame && equippedWeapon.customSprite) ? equippedWeapon.customSprite : classDefault);
   const image = imagePath ? getItemSpriteImage(imagePath) : null;
   const facing = (p.facing || 1) < 0 ? -1 : 1;
-  const localAim = facing > 0 ? (p.aimAngle || 0) : Math.PI - (p.aimAngle || 0);
-  const aim = Math.max(-1.12, Math.min(1.12, localAim));
+  const aimAngle = Number.isFinite(p.aimAngle) ? p.aimAngle : 0;
+  const localAim = facing > 0 ? aimAngle : Math.PI - aimAngle;
+  const aim = Math.max(-1.35, Math.min(1.35, localAim));
+  const displayHeight = customCharacterDrawn
+    ? (window.ArenaCharacters?.getDisplayHeight?.(p.classId) || 112)
+    : 50;
+  const feetY = p.y + (p.h || 50) / 2;
+  // Ponto da mão: sprites customizados são desenhados pelos pés; o boneco procedural usa o centro da hitbox.
+  const handX = p.x + facing * (customCharacterDrawn ? displayHeight * 0.145 : 14);
+  const handY = customCharacterDrawn ? feetY - displayHeight * 0.51 : p.y + 1;
 
   ctx.save();
-  // A arma fica na mão/peito do sprite, mas continua sendo uma camada independente.
-  ctx.translate(p.x + facing * 7, p.y - 27);
-  if (facing < 0) ctx.scale(-1, 1);
+  ctx.translate(handX, handY);
+  if (facing < 0) ctx.scale(-1,1);
   ctx.rotate(-aim);
-  ctx.translate(-(p.recoil || 0) * 0.35, 0);
-
-  // Silhueta vetorial garante que a arma nunca desapareça se o PNG falhar ou demorar.
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#172033';
-  ctx.lineWidth = 7;
-  if (weapon.weaponType === 'melee' || p.classId === 'assassin' || p.classId === 'fighter') {
-    ctx.beginPath(); ctx.moveTo(-9, 2); ctx.lineTo(34, -1); ctx.stroke();
-    ctx.fillStyle = p.classId === 'assassin' ? '#c77dff' : '#74c0fc';
-    ctx.beginPath(); ctx.moveTo(5, -7); ctx.lineTo(43, -2); ctx.lineTo(5, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#f8f9fa'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(2, -9); ctx.lineTo(2, 7); ctx.stroke();
-  } else if (p.classId === 'mage' || weapon.visual === 'staff') {
-    ctx.strokeStyle = '#49318f'; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(-12, 13); ctx.lineTo(28, -20); ctx.stroke();
-    ctx.strokeStyle = '#d0bfff'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-12, 13); ctx.lineTo(28, -20); ctx.stroke();
-    ctx.shadowColor = '#b197fc'; ctx.shadowBlur = 13;
-    ctx.fillStyle = '#e5dbff'; ctx.beginPath(); ctx.arc(31, -22, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = '#7048e8'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(31, -22, 3, 0, Math.PI * 2); ctx.fill();
-  } else {
-    ctx.fillStyle = p.classId === 'tank' ? '#3bc9db' : '#868e96';
-    ctx.strokeStyle = '#172033'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(-8, -8, 48, 16, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#343a40'; ctx.fillRect(15, -5, 28, 10);
-    ctx.fillStyle = '#adb5bd'; ctx.fillRect(-4, 7, 10, 12);
-  }
+  ctx.translate(-(p.recoil || 0) * 0.45, 0);
 
   if (image) {
-    const customScale = Math.max(0.8, Math.min(1.9, Number(weapon.customSpriteScale) || 1));
-    const ratio = image.naturalWidth / Math.max(1, image.naturalHeight);
-    const height = Math.min(74, 58 * customScale);
-    const width = Math.max(52, Math.min(100, height * ratio));
-    ctx.globalAlpha = 0.92;
-    ctx.drawImage(image, -width * 0.22, -height * 0.52, width, height);
-    ctx.globalAlpha = 1;
+    const crop = getWeaponOpaqueBounds(image);
+    const ratio = crop.sw / Math.max(1,crop.sh);
+    const maxLong = p.classId === 'tank' ? 82 : (p.classId === 'fighter' ? 72 : 58);
+    const maxShort = p.classId === 'tank' ? 40 : 31;
+    let width = maxLong, height = width / Math.max(.35,ratio);
+    if(height>maxShort){height=maxShort;width=height*ratio;}
+    // A origem fica no punho; a ponta da arma aponta para a mira.
+    ctx.shadowColor = p.classId === 'mage' ? '#b197fc' : (p.classId === 'tank' ? '#3bc9db' : '#ffffff');
+    ctx.shadowBlur = 5;
+    ctx.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh, -7,-height/2,width,height);
+    ctx.shadowBlur = 0;
+  } else {
+    // Fallback somente enquanto a imagem real ainda está carregando.
+    ctx.lineCap='round'; ctx.lineJoin='round';
+    if(p.classId==='assassin'||p.classId==='fighter'){
+      ctx.strokeStyle='#273044';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-8,3);ctx.lineTo(36,-2);ctx.stroke();
+      ctx.fillStyle=p.classId==='assassin'?'#c77dff':'#74c0fc';
+      ctx.beginPath();ctx.moveTo(1,-6);ctx.lineTo(44,-2);ctx.lineTo(1,4);ctx.closePath();ctx.fill();ctx.stroke();
+    } else if(p.classId==='mage'){
+      ctx.strokeStyle='#49318f';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-8,12);ctx.lineTo(32,-20);ctx.stroke();
+      ctx.shadowColor='#b197fc';ctx.shadowBlur=16;ctx.fillStyle='#e5dbff';ctx.beginPath();ctx.arc(34,-22,8,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    } else {
+      ctx.fillStyle='#495057';ctx.strokeStyle='#172033';ctx.lineWidth=3;
+      ctx.beginPath();ctx.roundRect(-7,-9,58,18,5);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#3bc9db';ctx.fillRect(34,-5,25,10);
+    }
   }
 
-  if (p.meleeTimer > 0) {
-    ctx.strokeStyle = 'rgba(199,125,255,0.95)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(24, 0, weapon.meleeRange || 88, -0.72, 0.72);
-    ctx.stroke();
+  if(p.classId==='assassin' && p.meleeTimer>0){
+    const t=Math.max(0,Math.min(1,p.meleeTimer/260));
+    ctx.globalAlpha=t;
+    ctx.shadowColor='#c77dff';ctx.shadowBlur=20;
+    ctx.strokeStyle='#f3d9fa';ctx.lineWidth=7;
+    ctx.beginPath();ctx.arc(35,0,35,-1.18,1.18);ctx.stroke();
+    ctx.strokeStyle='#b197fc';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(35,0,43,-1.05,1.05);ctx.stroke();
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(14,-28);ctx.quadraticCurveTo(45,-48,75,-8);ctx.stroke();
+    for(let i=0;i<5;i++){
+      const a=-.9+i*.45;
+      ctx.fillStyle=i%2?'#ffffff':'#d0bfff';
+      ctx.beginPath();ctx.arc(35+Math.cos(a)*42,Math.sin(a)*42,2.5,0,Math.PI*2);ctx.fill();
+    }
   }
   ctx.restore();
 }
-
 function drawMageCastCircle(p) {
   if (p.classId !== 'mage' || !p.magicCastUntil) return;
   const remaining = Math.max(0, Math.min(1, (p.magicCastUntil - Date.now()) / 460));
@@ -4746,8 +4796,8 @@ function drawArenaCombatant(p) {
   }
 
   const customCharacterDrawn = window.ArenaCharacters?.drawForCombatant?.(ctx, p) === true;
-  if (customCharacterDrawn) drawCustomWeaponOverlay(p);
-  else drawCartoonHero(ctx, p.x, p.y, {
+  drawCartoonHero(ctx, p.x, p.y, {
+    skipWeapon: customCharacterDrawn,
     classColor: p.color,
     facing: p.facing,
     aimAngle: p.aimAngle,
@@ -4766,6 +4816,7 @@ function drawArenaCombatant(p) {
     atkBuff: p.atkPotionTimer > 0,
     spdBuff: p.spdPotionTimer > 0
   });
+  drawCustomWeaponOverlay(p, customCharacterDrawn);
 
   drawMageCastCircle(p);
   if (dead) return;
@@ -4845,9 +4896,9 @@ function drawProjectiles() {
     if (b.trail.length > 1) {
       for (let i = 1; i < b.trail.length; i++) {
         const ratio = i / b.trail.length;
-        ctx.strokeStyle = b.color;
-        ctx.globalAlpha = ratio * 0.8;
-        ctx.lineWidth = ratio * 7;
+        ctx.strokeStyle = b.kind === 'fireball' ? (i % 2 ? '#ff6b00' : '#ffd43b') : (b.kind === 'heavy_shell' ? '#3bc9db' : (b.kind === 'blade_wave' ? '#ffd8a8' : b.color));
+        ctx.globalAlpha = ratio * (b.kind === 'fireball' ? 0.9 : 0.72);
+        ctx.lineWidth = ratio * (b.kind === 'fireball' ? 15 : (b.kind === 'heavy_shell' ? 10 : 7));
         ctx.beginPath();
         ctx.moveTo(b.trail[i - 1].x, b.trail[i - 1].y);
         ctx.lineTo(b.trail[i].x, b.trail[i].y);
@@ -4855,45 +4906,47 @@ function drawProjectiles() {
       }
       ctx.globalAlpha = 1;
     }
+    const angle = Math.atan2(b.vy,b.vx);
     if (b.kind === 'fireball') {
-      ctx.save();
-      ctx.translate(b.x, b.y);
-      const pulse = 1 + Math.sin(performance.now() * 0.018) * 0.12;
-      ctx.scale(pulse, pulse);
-      ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 22;
-      ctx.fillStyle = '#ff922b'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(0, 0, b.isCrit ? 15 : 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff3bf'; ctx.beginPath(); ctx.arc(-3, -3, 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.ellipse(-8, 2, 5, 8, -0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(angle);
+      const pulse=1+Math.sin(performance.now()*.025)*.12;
+      ctx.scale(pulse,pulse);
+      ctx.shadowColor='#ff4d00';ctx.shadowBlur=30;
+      ctx.fillStyle='#b02a00';ctx.beginPath();ctx.ellipse(-2,0,23,14,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#ff6b00';ctx.beginPath();ctx.ellipse(0,0,18,11,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.ellipse(3,-1,12,8,-.08,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff4c2';ctx.beginPath();ctx.ellipse(6,-2,6,5,0,0,Math.PI*2);ctx.fill();
+      for(let i=0;i<4;i++){
+        const t=performance.now()*.012+i*1.57;
+        ctx.fillStyle=i%2?'#ff922b':'#fff3bf';
+        ctx.beginPath();ctx.ellipse(-9+Math.cos(t)*8,Math.sin(t)*8,3,5,t,0,Math.PI*2);ctx.fill();
+      }
       ctx.restore();
     } else if (b.kind === 'blade_wave') {
-      ctx.save();
-      ctx.translate(b.x, b.y);
-      ctx.rotate(Math.atan2(b.vy, b.vx));
-      ctx.shadowColor = '#ff9f43'; ctx.shadowBlur = 16;
-      ctx.strokeStyle = '#fff3bf'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(0, 0, 13, -0.95, 0.95); ctx.stroke();
-      ctx.strokeStyle = '#ff9f43'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.arc(0, 0, 11, -0.9, 0.9); ctx.stroke();
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(angle);
+      ctx.shadowColor='#ff922b';ctx.shadowBlur=24;
+      ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=9;
+      ctx.beginPath();ctx.arc(0,0,20,-1.05,1.05);ctx.stroke();
+      ctx.strokeStyle='#ff9f43';ctx.lineWidth=5;
+      ctx.beginPath();ctx.arc(0,0,25,-.92,.92);ctx.stroke();
+      ctx.strokeStyle='rgba(255,214,102,.9)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(0,0,31,-.78,.78);ctx.stroke();
       ctx.restore();
     } else if (b.kind === 'heavy_shell') {
-      ctx.save();
-      ctx.translate(b.x, b.y);
-      ctx.rotate(Math.atan2(b.vy, b.vx));
-      ctx.shadowColor = '#3bc9db'; ctx.shadowBlur = 17;
-      ctx.fillStyle = '#adb5bd'; ctx.strokeStyle = '#172033'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#3bc9db'; ctx.beginPath(); ctx.ellipse(-4, 0, 6, 5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, -5); ctx.lineTo(18, -5); ctx.stroke();
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(angle);
+      ctx.shadowColor='#3bc9db';ctx.shadowBlur=24;
+      ctx.fillStyle='#202b3c';ctx.strokeStyle='#101827';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(-18,-8);ctx.lineTo(9,-9);ctx.lineTo(18,0);ctx.lineTo(9,9);ctx.lineTo(-18,8);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#adb5bd';ctx.beginPath();ctx.roundRect(-13,-6,23,12,4);ctx.fill();
+      ctx.fillStyle='#3bc9db';ctx.beginPath();ctx.ellipse(11,0,7,5,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillRect(-7,-3,9,2);
       ctx.restore();
     } else {
-      ctx.fillStyle = b.color;
-      ctx.strokeStyle = '#0d1526';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.isCrit ? 8 : 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.save();ctx.translate(b.x,b.y);
+      ctx.shadowColor=b.color||'#74c0fc';ctx.shadowBlur=12;
+      ctx.fillStyle=b.color;ctx.strokeStyle='#0d1526';ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.ellipse(0,0,b.isCrit?9:7,4,angle,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.restore();
     }
   }
 }
