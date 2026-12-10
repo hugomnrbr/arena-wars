@@ -3355,6 +3355,8 @@ function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, class
     jumpsLeft: 2,
     slopeAngle: 0,
     lastShotTime: -5000,
+    shotCdMs: classId === 'mage' ? 1500 : 0,
+    magicCastUntil: 0,
     ammo: 5,
     reloadTimer: 0,
     dashTime: 0,
@@ -4302,6 +4304,8 @@ function fire(shooter, opts = {}) {
     return;
   }
   const now = performance.now();
+  const isMage = shooter.classId === 'mage';
+  if (isMage && !opts.ignoreWeaponCd && now - (Number.isFinite(shooter.lastShotTime) ? shooter.lastShotTime : -5000) < 1500) return;
   if (!opts.ignoreWeaponCd) {
     shooter.ammo = Number.isFinite(shooter.ammo) ? shooter.ammo : 5;
     shooter.reloadTimer = Number.isFinite(shooter.reloadTimer) ? shooter.reloadTimer : 0;
@@ -4319,7 +4323,7 @@ function fire(shooter, opts = {}) {
   const pow = isLocalShooter ? dragAim.power : (shooter.aimPower || 72);
 
   const atkPotionMult = shooter.atkPotionTimer > 0 ? 1.35 : 1.0;
-  let baseDamage = shooter.stats.atk * atkPotionMult * shooter.damageMult * (opts.dmgScale || 1.0);
+  let baseDamage = shooter.stats.atk * atkPotionMult * shooter.damageMult * (opts.dmgScale || 1.0) * (isMage ? 1.55 : 1.0);
   let radius = (shooter.stats.blastRadius || 48) + shooter.bonusRadius;
   let color = shooter.stats.projColor || '#ffe066';
 
@@ -4334,15 +4338,16 @@ function fire(shooter, opts = {}) {
 
   const wpnSpeedMult = (shooterWpn?.speedMult || 1.0) * (shooter.stats.rangeSpeedMult || 1.0);
   const speed = pow * 6.8 * wpnSpeedMult;
-  const muzzleX = shooter.x + Math.cos(a) * 26;
-  const muzzleY = shooter.y - 4 - Math.sin(a) * 26;
+  const muzzleX = shooter.x + Math.cos(a) * (isMage ? 34 : 26);
+  const muzzleY = shooter.y - 4 - Math.sin(a) * (isMage ? 34 : 26);
+  if (isMage) shooter.magicCastUntil = Date.now() + 460;
 
   shooter.recoil = 9;
   shooter.vx -= Math.cos(a) * 75;
   shooter.squashX = 0.88;
   shooter.squashY = 1.14;
 
-  sfx.play('shoot', isCrit ? 1.3 : 1.0);
+  sfx.play(isMage ? 'skill' : 'shoot', isCrit ? 1.3 : 1.0);
   shockwaves.push({ x: muzzleX, y: muzzleY, r: 4, maxR: 24, alpha: 0.9, color, lineWidth: 3 });
 
   projectiles.push({
@@ -4354,8 +4359,9 @@ function fire(shooter, opts = {}) {
     life: 5.2,
     damage: baseDamage,
     isCrit,
-    radius,
-    color,
+    radius: isMage ? Math.max(radius, 58) : radius,
+    color: isMage ? '#ff922b' : color,
+    kind: isMage ? 'fireball' : 'bullet',
     windResist: shooter.stats.windResistMult !== undefined ? shooter.stats.windResistMult : 1.0,
     trail: []
   });
@@ -4364,8 +4370,8 @@ function fire(shooter, opts = {}) {
     shooter.ammo = Math.max(0, shooter.ammo - 1);
     if (shooter.ammo === 0) shooter.reloadTimer = WEAPON_RELOAD_MS;
   }
+  if (!opts.ignoreWeaponCd) shooter.lastShotTime = now;
   if (shooter.isHuman && !opts.ignoreWeaponCd) {
-    shooter.lastShotTime = now;
     $('status').textContent = `● Tiro disparado · ${shooter.ammo}/5 balas · Dano base: ${Math.round(baseDamage)}${isCrit ? ' (CRÍTICO!)' : ''}`;
   }
 }
@@ -4637,35 +4643,91 @@ function drawTerrain() {
 }
 
 function drawCustomWeaponOverlay(p) {
-  const weapon = ITEMS.find(item => item.id === p.equipped?.weapon);
-  const imagePath = weapon?.weaponSprite || (weapon?.useCustomInGame ? weapon.customSprite : null);
+  const weapon = ITEMS.find(item => item.id === p.equipped?.weapon) || {};
+  const imagePath = weapon.weaponSprite || (weapon.useCustomInGame ? weapon.customSprite : null);
   const image = imagePath ? getItemSpriteImage(imagePath) : null;
-  if (!image) return;
-
-  // Arma independente do sprite, presa visualmente à região do tronco.
   const facing = (p.facing || 1) < 0 ? -1 : 1;
   const localAim = facing > 0 ? (p.aimAngle || 0) : Math.PI - (p.aimAngle || 0);
   const aim = Math.max(-1.12, Math.min(1.12, localAim));
-  const ratio = image.naturalWidth / Math.max(1, image.naturalHeight);
-  const customScale = Math.max(0.65, Math.min(1.8, Number(weapon?.customSpriteScale) || 1));
-  const height = Math.min(58, (weapon?.weaponType === 'melee' ? 48 : 43) * customScale);
-  const width = Math.max(34, Math.min(92, height * ratio));
 
   ctx.save();
-  // Pivô no peito: a arma gira com a mira sem ficar deslocada à frente do personagem.
-  ctx.translate(p.x + facing * 3, p.y - 34);
+  // A arma fica na mão/peito do sprite, mas continua sendo uma camada independente.
+  ctx.translate(p.x + facing * 7, p.y - 27);
   if (facing < 0) ctx.scale(-1, 1);
   ctx.rotate(-aim);
-  ctx.translate(-(p.recoil || 0) * 0.45, 0);
-  ctx.drawImage(image, -width * 0.34, -height / 2, width, height);
+  ctx.translate(-(p.recoil || 0) * 0.35, 0);
+
+  // Silhueta vetorial garante que a arma nunca desapareça se o PNG falhar ou demorar.
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#172033';
+  ctx.lineWidth = 7;
+  if (weapon.weaponType === 'melee' || p.classId === 'assassin' || p.classId === 'fighter') {
+    ctx.beginPath(); ctx.moveTo(-9, 2); ctx.lineTo(34, -1); ctx.stroke();
+    ctx.fillStyle = p.classId === 'assassin' ? '#c77dff' : '#74c0fc';
+    ctx.beginPath(); ctx.moveTo(5, -7); ctx.lineTo(43, -2); ctx.lineTo(5, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#f8f9fa'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(2, -9); ctx.lineTo(2, 7); ctx.stroke();
+  } else if (p.classId === 'mage' || weapon.visual === 'staff') {
+    ctx.strokeStyle = '#49318f'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(-12, 13); ctx.lineTo(28, -20); ctx.stroke();
+    ctx.strokeStyle = '#d0bfff'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-12, 13); ctx.lineTo(28, -20); ctx.stroke();
+    ctx.shadowColor = '#b197fc'; ctx.shadowBlur = 13;
+    ctx.fillStyle = '#e5dbff'; ctx.beginPath(); ctx.arc(31, -22, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#7048e8'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(31, -22, 3, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.fillStyle = p.classId === 'tank' ? '#3bc9db' : '#868e96';
+    ctx.strokeStyle = '#172033'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(-8, -8, 48, 16, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#343a40'; ctx.fillRect(15, -5, 28, 10);
+    ctx.fillStyle = '#adb5bd'; ctx.fillRect(-4, 7, 10, 12);
+  }
+
+  if (image) {
+    const customScale = Math.max(0.8, Math.min(1.9, Number(weapon.customSpriteScale) || 1));
+    const ratio = image.naturalWidth / Math.max(1, image.naturalHeight);
+    const height = Math.min(74, 58 * customScale);
+    const width = Math.max(52, Math.min(100, height * ratio));
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(image, -width * 0.22, -height * 0.52, width, height);
+    ctx.globalAlpha = 1;
+  }
 
   if (p.meleeTimer > 0) {
     ctx.strokeStyle = 'rgba(199,125,255,0.95)';
     ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.arc(width * 0.42, 0, weapon?.meleeRange || 88, -0.72, 0.72);
+    ctx.arc(24, 0, weapon.meleeRange || 88, -0.72, 0.72);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+function drawMageCastCircle(p) {
+  if (p.classId !== 'mage' || !p.magicCastUntil) return;
+  const remaining = Math.max(0, Math.min(1, (p.magicCastUntil - Date.now()) / 460));
+  if (remaining <= 0) return;
+  const pulse = 1 + Math.sin((1 - remaining) * Math.PI * 8) * 0.06;
+  ctx.save();
+  ctx.translate(p.x, p.y + 25);
+  ctx.scale(pulse, pulse);
+  ctx.globalAlpha = remaining * 0.92;
+  ctx.shadowColor = '#b197fc';
+  ctx.shadowBlur = 18;
+  ctx.strokeStyle = '#d0bfff';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, 0, 39, 14, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#845ef7'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.ellipse(0, 0, 29, 9, 0, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4 + (1 - remaining) * 2.8;
+    const x = Math.cos(a) * 34, y = Math.sin(a) * 11;
+    ctx.fillStyle = i % 2 ? '#fff3bf' : '#b197fc';
+    ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 1;
   ctx.restore();
 }
 
@@ -4704,6 +4766,7 @@ function drawArenaCombatant(p) {
     spdBuff: p.spdPotionTimer > 0
   });
 
+  drawMageCastCircle(p);
   if (dead) return;
 
   const barW = 46;
@@ -4791,13 +4854,26 @@ function drawProjectiles() {
       }
       ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = b.color;
-    ctx.strokeStyle = '#0d1526';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.isCrit ? 8 : 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    if (b.kind === 'fireball') {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      const pulse = 1 + Math.sin(performance.now() * 0.018) * 0.12;
+      ctx.scale(pulse, pulse);
+      ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 22;
+      ctx.fillStyle = '#ff922b'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, b.isCrit ? 15 : 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff3bf'; ctx.beginPath(); ctx.arc(-3, -3, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.ellipse(-8, 2, 5, 8, -0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = b.color;
+      ctx.strokeStyle = '#0d1526';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.isCrit ? 8 : 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 }
 
@@ -5837,7 +5913,7 @@ function serializeOnlineState() {
     'aimAngle', 'aimPower', 'onGround', 'wasOnGround', 'coyoteTime',
     'jumpsLeft', 'slopeAngle', 'lastShotTime', 'ammo', 'reloadTimer', 'dashTime', 'dashCooldown',
     'dashMaxCd', 'invuln', 'walkAnim', 'idleAnim', 'squashX', 'squashY',
-    'recoil', 'hurtFlash', 'tilt', 'combo', 'guaranteedCrit', 'damageMult',
+    'recoil', 'hurtFlash', 'tilt', 'combo', 'guaranteedCrit', 'damageMult', 'magicCastUntil',
     'bonusRadius', 'shieldTimer', 'atkPotionTimer', 'spdPotionTimer',
     'trapHitCooldown', 'isRemoteHuman'
   ];
