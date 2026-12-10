@@ -81,13 +81,13 @@ function makeBattle({roomId,mapType="classic",players,wind=0}) {
   if(!roomId||!Array.isArray(players)||players.length!==2)throw new Error("Uma batalha 1v1 exige dois jogadores.");
   const map=createTerrain(mapType);
   const combatants=players.map((p,i)=>({
-    id:p.id,userId:p.userId,team:i,name:String(p.name||"Jogador").slice(0,32),
+    id:p.id,userId:p.userId,team:i,classId:p.classId||"fighter",name:String(p.name||"Jogador").slice(0,32),
     x:i===0?180:WORLD_W-180,y:GROUND-140,vx:0,vy:0,w:36,h:50,
     hp:Math.max(1,Number(p.stats?.hp)||100),maxHp:Math.max(1,Number(p.stats?.hp)||100),
     stats:{atk:Number(p.stats?.atk)||25,def:Number(p.stats?.def)||0,actualPxSpeed:clamp(Number(p.stats?.actualPxSpeed)||220,80,500),actualShotCdMs:clamp(Number(p.stats?.actualShotCdMs)||1000,320,5000),blastRadius:clamp(Number(p.stats?.blastRadius)||48,20,120),critChancePct:clamp(Number(p.stats?.critChancePct)||0,0,75),critDmgMult:clamp(Number(p.stats?.critDmgMult)||1.5,1,3),windResistMult:clamp(Number(p.stats?.windResistMult)||1,0,2)},
     facing:i===0?1:-1,aimAngle:i===0?.55:Math.PI-.55,aimPower:72,onGround:false,coyoteTime:0,jumpsLeft:2,
     dashTime:0,dashCooldown:0,invuln:0,shieldTimer:0,damageMult:1,bonusRadius:0,guaranteedCrit:false,
-    lastShotAt:0,shotCdMs:Math.max(320,Number(p.stats?.actualShotCdMs)||1000),activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
+    lastShotAt:0,shotCdMs:p.classId==='mage'?1500:Math.max(320,Number(p.stats?.actualShotCdMs)||1000),magicCastUntil:0,activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
     recoil:0,hurtFlash:0,idleAnim:Math.random()*6,walkAnim:0,
     alive:true,
     lastHitBy:null,
@@ -128,7 +128,7 @@ function configurePlayer(battle,userId,setup={}) {
     critDmgMult:clamp(Number(rawStats.critDmgMult)||p.stats.critDmgMult,1,3),
     windResistMult:clamp(Number(rawStats.windResistMult)||p.stats.windResistMult,0,2)
   };
-  p.maxHp=hp;p.hp=hp;p.shotCdMs=p.stats.actualShotCdMs;
+  p.maxHp=hp;p.hp=hp;p.shotCdMs=p.classId==='mage'?1500:p.stats.actualShotCdMs;
   const allowed=new Set(["blink_crit","instant_shot","buff_shot","shield","stealth_speed","high_jump","heal","double_shot","fan_3","fan_5","cdr_burst"]);
   p.activeBar=(Array.isArray(setup.activeBar)?setup.activeBar:[]).slice(0,5).filter(sk=>sk&&allowed.has(sk.kind)).map((sk,i)=>({
     id:String(sk.id||("skill_"+i)).slice(0,48),kind:sk.kind,
@@ -191,10 +191,11 @@ function useSkill(p,slot,b,now=Date.now()) {
 }
 function spawnProjectile(b,p,angleOffset=0,dmgScale=1,now=Date.now()) {
   const a=p.aimAngle+angleOffset,crit=p.guaranteedCrit||Math.random()*100<p.stats.critChancePct;
-  let damage=p.stats.atk*(p.damageMult||1)*dmgScale;if(crit)damage*=p.stats.critDmgMult;
-  const speed=p.aimPower*6.8;
-  b.projectiles.push({x:p.x+Math.cos(a)*26,y:p.y-4-Math.sin(a)*26,vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,windResist:p.stats.windResistMult});
-  p.recoil=9;p.lastShotAt=now;
+  const isMage=p.classId==='mage';
+  let damage=p.stats.atk*(p.damageMult||1)*dmgScale*(isMage?1.55:1);if(crit)damage*=p.stats.critDmgMult;
+  const speed=p.aimPower*6.8*(isMage?.92:1);
+  b.projectiles.push({x:p.x+Math.cos(a)*(isMage?34:26),y:p.y-4-Math.sin(a)*(isMage?34:26),vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:isMage?Math.max(58,p.stats.blastRadius+(p.bonusRadius||0)):p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,kind:isMage?'fireball':'bullet',windResist:p.stats.windResistMult});
+  p.recoil=9;p.lastShotAt=now;if(isMage)p.magicCastUntil=now+460;
 }
 function fire(b,p,input,now) {
   if(!input?.fire||p.hp<=0||now-p.lastShotAt<p.shotCdMs)return;
@@ -252,6 +253,6 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
 function snapshot(b){
   const ranked=b.combatants.map(p=>({p,score:p.matchStats.kills*100+p.matchStats.assists*35+p.matchStats.damageDealt*.1})).sort((a,c)=>c.score-a.score);
   const best=ranked[0];
-  return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,mvp:b.gameOver&&best?{id:best.p.id,userId:best.p.userId,name:best.p.name,score:Math.round(best.score)}:null,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,recoil:p.recoil,hurtFlash:p.hurtFlash,idleAnim:p.idleAnim,walkAnim:p.walkAnim,matchStats:{kills:p.matchStats.kills,deaths:p.matchStats.deaths,assists:p.matchStats.assists,damageDealt:p.matchStats.damageDealt,damageReceived:p.matchStats.damageReceived},activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};
+  return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,mvp:b.gameOver&&best?{id:best.p.id,userId:best.p.userId,name:best.p.name,score:Math.round(best.score)}:null,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,recoil:p.recoil,hurtFlash:p.hurtFlash,idleAnim:p.idleAnim,walkAnim:p.walkAnim,matchStats:{kills:p.matchStats.kills,deaths:p.matchStats.deaths,assists:p.matchStats.assists,damageDealt:p.matchStats.damageDealt,damageReceived:p.matchStats.damageReceived},magicCastUntil:p.magicCastUntil||0,activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};
 }
 module.exports={WORLD_W,WORLD_H,createTerrain,makeBattle,configurePlayer,applyInput,stepBattle,snapshot,carveCrater};
