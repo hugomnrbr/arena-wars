@@ -438,6 +438,11 @@ const ITEMS = [
   { id: 'w_greatsword', slot: 'weapon', visual: 'blade',    icon: '⚔️', name: 'Lâmina-Canhão Real',   rarity: 'rare',      price: 230, atk: 34, def: 5,  fireRate: 8,  moveSpeed: 0,  crit: 12, radius: 56, color: '#74c0fc', desc: 'Alto Ataque físico e visual de lâmina.' },
   { id: 'w_staff',      slot: 'weapon', visual: 'staff',    icon: '🪄', name: 'Cajado Estelar',       rarity: 'epic',      price: 360, atk: 42, def: 4,  fireRate: 16, moveSpeed: 4,  crit: 22, radius: 64, color: '#d0bfff', desc: 'Cajado arcano com orbe flutuante.' },
   { id: 'w_dragon',     slot: 'weapon', visual: 'dragon',   icon: '🐉', name: 'Bazuca Dracônica',     rarity: 'legendary', price: 620, atk: 58, def: 8,  fireRate: 20, moveSpeed: 0,  crit: 28, radius: 72, color: '#ff6b6b', desc: 'Arma lendária com cabeça de dragão.' },
+  { id: 'w_class_assassin', slot: 'weapon', classId: 'assassin', weaponType: 'melee', weaponSprite: 'armas/assassino.png', icon: 'armas/assassino.png', visual: 'blade', name: 'Adaga Sombria', rarity: 'epic', price: 390, atk: 42, def: 0, fireRate: 18, moveSpeed: 18, crit: 30, radius: 0, meleeRange: 88, meleeCooldownMs: 620, color: '#c77dff', desc: 'Adaga do Assassino: ataque corpo a corpo rápido, sem disparos.' },
+  { id: 'w_class_fighter', slot: 'weapon', classId: 'fighter', weaponSprite: 'armas/guerreiro.png', icon: 'armas/guerreiro.png', visual: 'blade', name: 'Espada do Guerreiro', rarity: 'epic', price: 390, atk: 38, def: 12, fireRate: 12, moveSpeed: 4, crit: 12, radius: 56, color: '#ff9f43', desc: 'Espada exclusiva do Guerreiro.' },
+  { id: 'w_class_tank', slot: 'weapon', classId: 'tank', weaponSprite: 'armas/tank.png', icon: 'armas/tank.png', visual: 'cannon', name: 'Canhão de Cerco do Tank', rarity: 'epic', price: 420, atk: 48, def: 18, fireRate: 6, moveSpeed: -4, crit: 8, radius: 68, color: '#3bc9db', desc: 'Canhão pesado exclusivo do Tank.' },
+  { id: 'w_class_mage', slot: 'weapon', classId: 'mage', weaponSprite: 'armas/mago.png', icon: 'armas/mago.png', visual: 'staff', name: 'Cajado Arcano do Mago', rarity: 'epic', price: 410, atk: 46, def: 4, fireRate: 16, moveSpeed: 4, crit: 22, radius: 64, color: '#b197fc', desc: 'Cajado exclusivo do Mago.' },
+  { id: 'w_class_healer', slot: 'weapon', classId: 'mage', weaponSprite: 'armas/curandeiro.png', icon: 'armas/curandeiro.png', visual: 'staff', name: 'Cetro do Curandeiro', rarity: 'rare', price: 340, atk: 32, def: 12, fireRate: 14, moveSpeed: 8, crit: 16, radius: 58, color: '#63e6be', desc: 'Cetro alternativo para a classe Mago/Curandeiro.' },
 
   // ARMADURAS
   { id: 'a_cloth',      slot: 'armor',  visual: 'tunic',    icon: '👕', name: 'Túnica de Aventureiro',rarity: 'common',    price: 0,   atk: 0,  def: 8,  fireRate: 0,  moveSpeed: 4,  crit: 0,  hp: 15, desc: 'Roupa leve inicial.' },
@@ -538,9 +543,10 @@ function applyAllAdminOverrides() {
       it.customSpriteScale = Number(custom.spriteScale) || 1.0;
       getItemSpriteImage(custom.icon);
     } else {
-      it.customSprite = null;
-      it.useCustomInGame = false;
+      it.customSprite = it.weaponSprite || null;
+      it.useCustomInGame = !!it.weaponSprite;
       it.customSpriteScale = 1.0;
+      if (it.weaponSprite) getItemSpriteImage(it.weaponSprite);
     }
   });
 
@@ -1129,8 +1135,9 @@ function drawCartoonHero(c, x, y, opts) {
   const wpnSprite = (wpn && wpn.useCustomInGame && wpn.customSprite) ? getItemSpriteImage(wpn.customSprite) : null;
   if (wpnSprite) {
     const sc = wpn.customSpriteScale || 1.0;
-    const sw = 44 * sc;
-    const sh = 26 * sc;
+    const sh = 27 * sc;
+    const ratio = wpnSprite.naturalWidth / Math.max(1, wpnSprite.naturalHeight);
+    const sw = Math.max(18, Math.min(62, sh * ratio));
     c.drawImage(wpnSprite, -6, -sh / 2, sw, sh);
   } else if (wpn.visual === 'crossbow') {
     c.fillStyle = '#862e9c';
@@ -1886,7 +1893,7 @@ function renderInventoryTab() {
           <div class="brawl-card-top">
             <div class="brawl-ribbon-row">
               <span class="brawl-badge-pill">${item.slot.toUpperCase()}</span>
-              <span class="brawl-badge-pill green">UNIVERSAL</span>
+              <span class="brawl-badge-pill green">${item.classId ? (CLASSES[item.classId]?.name || 'CLASSE') : 'UNIVERSAL'}</span>
             </div>
             <div class="brawl-art">${renderItemIcon(item.icon, '⚔️')}</div>
           </div>
@@ -1912,6 +1919,10 @@ function renderInventoryTab() {
     btn.onclick = () => {
       const item = ITEMS.find(i => i.id === btn.dataset.equipId);
       if (item) {
+        if (item.classId && item.classId !== playerState.selectedClass) {
+          showToast(`Esta arma é exclusiva da classe ${CLASSES[item.classId]?.name || item.classId}.`);
+          return;
+        }
         sfx.play('click');
         playerState.equipped[item.slot] = item.id;
         saveState();
@@ -1993,7 +2004,7 @@ function renderShopTab() {
         sfx.play('victory');
         playerState.gold -= item.price;
         playerState.ownedItems.push(item.id);
-        playerState.equipped[item.slot] = item.id;
+        if (!item.classId || item.classId === playerState.selectedClass) playerState.equipped[item.slot] = item.id;
         saveState();
         refreshLobbyUI();
       }
@@ -3349,7 +3360,10 @@ function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, class
     atkPotionTimer: 0,
     spdPotionTimer: 0,
     trapHitCooldown: 0,
-    aiTimer: 1.2 + Math.random() * 1.4,
+    aiTimer: 0.55 + Math.random() * 0.65,
+    aimPower: 78,
+    lastMeleeAt: 0,
+    meleeTimer: 0,
     aiSkillTimer: 3.5 + Math.random() * 2.5,
     aiMoveDir: 0,
     aiMoveTimer: 0
@@ -3994,6 +4008,7 @@ function updateCombatant(p, dt) {
   if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt * 1000);
   if (p.hurtFlash > 0) p.hurtFlash = Math.max(0, p.hurtFlash - dt * 4);
   if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 38);
+  if (p.meleeTimer > 0) p.meleeTimer = Math.max(0, p.meleeTimer - dt * 1000);
   if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.shieldTimer - dt);
   if (p.atkPotionTimer > 0) p.atkPotionTimer = Math.max(0, p.atkPotionTimer - dt);
   if (p.spdPotionTimer > 0) p.spdPotionTimer = Math.max(0, p.spdPotionTimer - dt);
@@ -4090,9 +4105,13 @@ function updateBotAI(bot, dt) {
     if (readyIdx >= 0) castSkillSlot(bot, readyIdx);
   }
 
-  bot.aiTimer -= dt;
+  bot.aimPower = Number.isFinite(bot.aimPower) ? bot.aimPower : 78;
+  bot.aiTimer = Number.isFinite(bot.aiTimer) ? bot.aiTimer - dt : 0;
   if (bot.aiTimer <= 0) {
-    bot.aiTimer = (bot.shotCdMs / 1000) + 0.45 + Math.random() * 0.7;
+    bot.aiTimer = Math.max(0.85, (Number(bot.shotCdMs) || 1100) / 1000) + 0.35 + Math.random() * 0.45;
+    bot.ammo = Number.isFinite(bot.ammo) ? bot.ammo : 5;
+    bot.reloadTimer = Number.isFinite(bot.reloadTimer) ? bot.reloadTimer : 0;
+    if (bot.ammo <= 0 && bot.reloadTimer <= 0) bot.ammo = 5;
     fire(bot);
   }
 }
@@ -4171,8 +4190,48 @@ function castSkillSlot(caster, slotIdx) {
   shockwaves.push({ x: caster.x, y: caster.y, r: 6, maxR: 50, alpha: 0.95, color: caster.color, lineWidth: 4 });
 }
 
+function performMeleeAttack(shooter, now = performance.now()) {
+  const weapon = ITEMS.find(i => i.id === shooter.equipped?.weapon);
+  const range = Math.max(70, Number(weapon?.meleeRange) || 88);
+  const cooldown = Math.max(350, Number(weapon?.meleeCooldownMs) || 620);
+  if (now - (shooter.lastMeleeAt || 0) < cooldown) return false;
+  shooter.lastMeleeAt = now;
+  shooter.meleeTimer = 260;
+  const direction = shooter.id === localCombatantId ? (Math.cos(dragAim.angle) >= 0 ? 1 : -1) : (shooter.facing || 1);
+  shooter.facing = direction;
+  shooter.recoil = 5;
+  shooter.squashX = 1.12; shooter.squashY = 0.9;
+  sfx.play('skill');
+  shockwaves.push({ x: shooter.x + direction * 34, y: shooter.y - 5, r: 8, maxR: range * 0.72, alpha: 0.85, color: '#c77dff', lineWidth: 4 });
+  let hit = false;
+  for (const target of combatants) {
+    if (!target || target.hp <= 0 || target.team === shooter.team) continue;
+    const dx = (target.x - shooter.x) * direction;
+    if (dx < -8 || dx > range || Math.abs(target.y - shooter.y) > 62) continue;
+    const crit = shooter.guaranteedCrit || Math.random() * 100 < shooter.stats.critChancePct;
+    const raw = shooter.stats.atk * 1.35 * (crit ? shooter.stats.critDmgMult : 1);
+    const damage = Math.min(target.hp, Math.max(8, Math.round(raw * (200 / (200 + target.stats.def)) * (target.shieldTimer > 0 ? 0.25 : 1))));
+    target.hp = Math.max(0, target.hp - damage);
+    target.vx += direction * 260; target.vy -= 90; target.onGround = false; target.hurtFlash = 1;
+    target.matchStats.damageReceived += damage;
+    target.matchStats.damageContributors[shooter.id] = (target.matchStats.damageContributors[shooter.id] || 0) + damage;
+    shooter.matchStats.damageDealt += damage;
+    if (target.hp <= 0) { target.matchStats.deaths++; shooter.matchStats.kills++; showKillFeed(`${shooter.name} eliminou ${target.name}`); }
+    spawnFloatingText(target.x, target.y - 36, `-${damage} HP${crit ? ' CRÍTICO!' : ''}`, crit ? '#ff6b6b' : '#c77dff');
+    hit = true;
+  }
+  shooter.guaranteedCrit = false;
+  if (hit) { shooter.combo++; hitstop = 0.025; } else shooter.combo = 0;
+  return true;
+}
+
 function fire(shooter, opts = {}) {
   if (gameOver || !shooter || shooter.hp <= 0) return;
+  const shooterWpn = ITEMS.find(i => i.id === shooter.equipped?.weapon);
+  if (shooter.classId === 'assassin' || shooterWpn?.weaponType === 'melee') {
+    if (!opts.ignoreWeaponCd) performMeleeAttack(shooter);
+    return;
+  }
   const now = performance.now();
   if (!opts.ignoreWeaponCd) {
     shooter.ammo = Number.isFinite(shooter.ammo) ? shooter.ammo : 5;
@@ -4204,7 +4263,6 @@ function fire(shooter, opts = {}) {
   if (!opts.ignoreWeaponCd) shooter.guaranteedCrit = false;
   if (isCrit) baseDamage *= shooter.stats.critDmgMult;
 
-  const shooterWpn = ITEMS.find(i => i.id === shooter.equipped?.weapon);
   const wpnSpeedMult = (shooterWpn?.speedMult || 1.0) * (shooter.stats.rangeSpeedMult || 1.0);
   const speed = pow * 6.8 * wpnSpeedMult;
   const muzzleX = shooter.x + Math.cos(a) * 26;
@@ -4804,10 +4862,16 @@ function updateHud() {
   if (me.combo > 1) { badge.textContent = `${me.combo}× COMBO`; badge.classList.add('active'); }
   else badge.classList.remove('active');
 
-  const ammo = Number.isFinite(me.ammo) ? me.ammo : 5;
-  const reloadLeft = Math.max(0, me.reloadTimer || 0);
-  $('ammo-fill').style.width = (reloadLeft > 0 ? (1 - reloadLeft / WEAPON_RELOAD_MS) : ammo / 5) * 100 + '%';
-  $('ammo-label').textContent = reloadLeft > 0 ? `REC ${(reloadLeft / 1000).toFixed(1)}s` : `${ammo}/5`;
+  const activeWeapon = ITEMS.find(i => i.id === me.equipped?.weapon);
+  if (me.classId === 'assassin' || activeWeapon?.weaponType === 'melee') {
+    $('ammo-fill').style.width = '100%';
+    $('ammo-label').textContent = 'ADAGA';
+  } else {
+    const ammo = Number.isFinite(me.ammo) ? me.ammo : 5;
+    const reloadLeft = Math.max(0, me.reloadTimer || 0);
+    $('ammo-fill').style.width = (reloadLeft > 0 ? (1 - reloadLeft / WEAPON_RELOAD_MS) : ammo / 5) * 100 + '%';
+    $('ammo-label').textContent = reloadLeft > 0 ? `REC ${(reloadLeft / 1000).toFixed(1)}s` : `${ammo}/5`;
+  }
 
   $('dash-fill').style.width = (1 - me.dashCooldown / me.dashMaxCd) * 100 + '%';
   $('dash-label').textContent = me.dashCooldown <= 0 ? 'PRONTO' : (me.dashCooldown / 1000).toFixed(1) + 's';
