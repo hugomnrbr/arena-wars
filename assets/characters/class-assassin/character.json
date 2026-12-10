@@ -7,11 +7,11 @@
   "portrait": "portrait.png",
   "frameWidth": 448,
   "frameHeight": 447.5,
-  "displayWidth": 84,
-  "displayHeight": 104,
-  "scale": 0.82,
+  "displayWidth": 124,
+  "displayHeight": 124,
+  "scale": 1,
   "anchor": "feet",
-  "footInset": 0.025,
+  "footInset": 0.04,
   "preCleaned": true,
   "animations": {
     "idle": {
