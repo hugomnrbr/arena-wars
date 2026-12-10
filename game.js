@@ -4797,7 +4797,7 @@ function drawArenaCombatant(p) {
 
   const customCharacterDrawn = window.ArenaCharacters?.drawForCombatant?.(ctx, p) === true;
   drawCartoonHero(ctx, p.x, p.y, {
-    skipWeapon: customCharacterDrawn,
+    skipWeapon: true,
     classColor: p.color,
     facing: p.facing,
     aimAngle: p.aimAngle,
