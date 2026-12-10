@@ -116,7 +116,7 @@ function configurePlayer(battle,userId,setup={}) {
   const p=battle.combatants.find(c=>c.userId===userId);
   if(!p)return false;
   const rawStats=setup.stats&&typeof setup.stats==="object"?setup.stats:{};
-  if(["assassin","fighter","tank","mage"].includes(setup.classId)) p.classId=setup.classId;
+  if(["assassin","fighter","tank","mage"].includes(rawStats.classId)) p.classId=rawStats.classId;
   const hp=clamp(Number(rawStats.hp)||p.maxHp,60,600);
   p.stats={
     ...p.stats,
