@@ -4651,10 +4651,10 @@ function drawTerrain() {
 }
 
 const WEAPON_PATH_BY_CLASS = {
-  assassin: '/armas/assassino.png',
-  fighter: '/armas/guerreiro.png',
-  tank: '/armas/tank.png',
-  mage: '/armas/mago.png'
+  assassin: 'armas/assassino.png',
+  fighter: 'armas/guerreiro.png',
+  tank: 'armas/tank.png',
+  mage: 'armas/mago.png'
 };
 const WEAPON_OPAQUE_BOUNDS = new WeakMap();
 function getWeaponOpaqueBounds(img) {
@@ -4693,7 +4693,7 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   // Usa sempre a imagem enviada para a classe. Armas equipadas com sprite próprio
   // (incluindo o Cetro do Curandeiro) continuam respeitando o inventário.
   const classDefault = classId === 'mage' && equippedWeapon?.id === 'w_class_healer'
-    ? '/armas/curandeiro.png'
+    ? 'armas/curandeiro.png'
     : (WEAPON_PATH_BY_CLASS[classId] || null);
   const equippedPath = equippedWeapon?.weaponSprite ||
     ((equippedWeapon?.useCustomInGame && equippedWeapon.customSprite) ? equippedWeapon.customSprite : null);
