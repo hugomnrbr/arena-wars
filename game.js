@@ -6129,6 +6129,7 @@ function startOnlineMatch(config, localUserId) {
     mult: sk.mult, rad: sk.rad, dur: sk.dur, amount: sk.amount
   }));
   const setupStats = me?.stats ? {
+    classId: me.classId,
     hp: me.stats.hp, atk: me.stats.atk, def: me.stats.def,
     actualPxSpeed: me.stats.actualPxSpeed,
     actualShotCdMs: me.stats.actualShotCdMs,
