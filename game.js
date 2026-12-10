@@ -5988,7 +5988,7 @@ function serializeOnlineState() {
     'jumpsLeft', 'slopeAngle', 'lastShotTime', 'ammo', 'reloadTimer', 'dashTime', 'dashCooldown',
     'dashMaxCd', 'invuln', 'walkAnim', 'idleAnim', 'squashX', 'squashY',
     'recoil', 'hurtFlash', 'tilt', 'combo', 'guaranteedCrit', 'damageMult', 'magicCastUntil',
-    'bonusRadius', 'shieldTimer', 'atkPotionTimer', 'spdPotionTimer',
+    'bonusRadius', 'shieldTimer', 'atkPotionTimer', 'spdPotionTimer', 'meleeTimer',
     'trapHitCooldown', 'isRemoteHuman'
   ];
   return {
