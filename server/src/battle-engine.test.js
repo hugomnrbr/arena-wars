@@ -100,3 +100,10 @@ test("mago conjura bola de fogo com dano ampliado e recarga fixa de 1,5s",()=>{
  stepBattle(b,1/30,11536);
  assert.equal(b.projectiles.length,2,"deve liberar novo disparo após 1,5s");
 });
+
+test("setup online identifica o mago e mantém recarga mágica em 1,5s",()=>{
+ const b=makeBattle({roomId:"mage-setup",players:[{id:"m",userId:"u1"},{id:"f",userId:"u2"}]});
+ configurePlayer(b,"u1",{classId:"mage",stats:{atk:100,actualShotCdMs:4200}});
+ assert.equal(b.combatants[0].classId,"mage");
+ assert.equal(b.combatants[0].shotCdMs,1500);
+});
