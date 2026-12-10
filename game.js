@@ -481,7 +481,7 @@ function getItemSpriteImage(src) {
   if (!isImg) return null;
   // Assets do jogo ficam na raiz do repositório; usar caminho absoluto evita
   // que páginas internas/telas de lobby procurem a imagem na pasta errada.
-  const resolvedSrc = (/^(data:|https?:\/\/|\/)/i.test(src)) ? src : `/${src.replace(/^\.\//, '')}`;
+  const resolvedSrc = src;
   if (!ITEM_SPRITE_CACHE[resolvedSrc]) {
     const img = new Image();
     img.src = resolvedSrc;
@@ -4790,27 +4790,30 @@ function drawArenaCombatant(p) {
     ctx.fill();
   }
 
+  // Desenha o sprite personalizado OU o boneco procedural antigo, nunca os dois.
   const customCharacterDrawn = window.ArenaCharacters?.drawForCombatant?.(ctx, p) === true;
-  drawCartoonHero(ctx, p.x, p.y, {
-    skipWeapon: true,
-    classColor: p.color,
-    facing: p.facing,
-    aimAngle: p.aimAngle,
-    walkAnim: p.walkAnim,
-    idleAnim: p.idleAnim,
-    onGround: p.onGround,
-    vx: p.vx,
-    squashX: p.squashX,
-    squashY: p.squashY,
-    tilt: p.tilt,
-    recoil: p.recoil,
-    hurtFlash: p.hurtFlash,
-    equipped: p.equipped,
-    shieldActive: p.shieldTimer > 0 || p.invuln > 0,
-    teamRing: p.team === 0 ? '#4dabf7' : '#ff6b6b',
-    atkBuff: p.atkPotionTimer > 0,
-    spdBuff: p.spdPotionTimer > 0
-  });
+  if (!customCharacterDrawn) {
+    drawCartoonHero(ctx, p.x, p.y, {
+      skipWeapon: true,
+      classColor: p.color,
+      facing: p.facing,
+      aimAngle: p.aimAngle,
+      walkAnim: p.walkAnim,
+      idleAnim: p.idleAnim,
+      onGround: p.onGround,
+      vx: p.vx,
+      squashX: p.squashX,
+      squashY: p.squashY,
+      tilt: p.tilt,
+      recoil: p.recoil,
+      hurtFlash: p.hurtFlash,
+      equipped: p.equipped,
+      shieldActive: p.shieldTimer > 0 || p.invuln > 0,
+      teamRing: p.team === 0 ? '#4dabf7' : '#ff6b6b',
+      atkBuff: p.atkPotionTimer > 0,
+      spdBuff: p.spdPotionTimer > 0
+    });
+  }
   drawCustomWeaponOverlay(p, customCharacterDrawn);
 
   drawMageCastCircle(p);
