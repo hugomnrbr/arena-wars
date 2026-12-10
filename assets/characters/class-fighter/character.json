@@ -5,56 +5,56 @@
   "description": "Sprite animado original da classe Guerreiro.",
   "sprite": "../../../meu-personagem/guerreiro2.png",
   "portrait": "portrait.png",
-  "frameWidth": 170,
-  "frameHeight": 190,
-  "displayWidth": 111,
+  "frameWidth": 224,
+  "frameHeight": 223.75,
+  "displayWidth": 124,
   "displayHeight": 124,
   "scale": 1,
   "animations": {
     "idle": {
       "row": 0,
-      "frames": 6,
+      "frames": 5,
       "fps": 7,
       "loop": true
     },
     "run": {
       "row": 1,
-      "frames": 8,
-      "fps": 12,
+      "frames": 5,
+      "fps": 10,
       "loop": true
     },
     "attack": {
       "row": 2,
-      "frames": 6,
-      "fps": 24,
+      "frames": 5,
+      "fps": 16,
       "loop": false
     },
     "jump": {
       "row": 3,
-      "frames": 6,
-      "fps": 10,
+      "frames": 5,
+      "fps": 9,
       "loop": false
     },
     "dash": {
-      "row": 4,
-      "frames": 6,
-      "fps": 18,
-      "loop": true
+      "row": 3,
+      "frames": 5,
+      "fps": 14,
+      "loop": false
     },
     "hurt": {
-      "row": 5,
-      "frames": 4,
-      "fps": 16,
+      "row": 2,
+      "frames": 1,
+      "fps": 1,
       "loop": false
     },
     "death": {
-      "row": 6,
-      "frames": 8,
-      "fps": 8,
+      "row": 2,
+      "frames": 1,
+      "fps": 1,
       "loop": false
     }
   },
   "anchor": "feet",
-  "footInset": 0.063,
+  "footInset": 0.04,
   "preCleaned": true
 }
