@@ -3,7 +3,7 @@
   "name": "Guerreiro",
   "classId": "fighter",
   "description": "Sprite animado original da classe Guerreiro.",
-  "sprite": "sprite.png",
+  "sprite": "../../../meu-personagem/guerreiro2.png",
   "portrait": "portrait.png",
   "frameWidth": 170,
   "frameHeight": 190,

@@ -242,7 +242,7 @@ const CLASSES = {
     shotCdBase: 1.05,
     color: '#38d9a9',
     dark: '#135c47',
-    desc: 'Atirador ágil com boa mobilidade e golpes críticos.',
+    desc: 'Especialista em combate corpo a corpo, aproximação rápida e golpes críticos com adaga.',
     growthLabel: '+2,8% Crítico & +2,2% Mobilidade',
     growthPct: { hp: 0, atk: 0.012, def: 0, fireRate: 0.022, moveSpeed: 0.022, crit: 0.028 },
     base: { hp: 220, atk: 85, def: 45, fireRate: 110, moveSpeed: 120, crit: 95 }
@@ -298,22 +298,22 @@ const CLASSES = {
 function buildClass20Skills(cid) {
   const templates = {
     assassin: [
-      { lvl: 1,  type: 'active',  name: 'Passo Sombrio',       icon: '💨', cd: 6,  kind: 'blink_crit', desc: 'Avança 145px e garante Crítico no próximo tiro!' },
-      { lvl: 2,  type: 'active',  name: 'Adaga Relâmpago',     icon: '🗡️', cd: 4,  kind: 'instant_shot', mult: 0.85, desc: 'Disparo instantâneo sem esperar a recarga da arma.' },
+      { lvl: 1,  type: 'active',  name: 'Passo Sombrio',       icon: '💨', cd: 6,  kind: 'blink_crit', desc: 'Avança 145px e garante Crítico no próximo golpe de adaga!' },
+      { lvl: 2,  type: 'active',  name: 'Adaga Relâmpago',     icon: '🗡️', cd: 4,  kind: 'instant_shot', mult: 0.85, desc: 'Golpe instantâneo de adaga, sem esperar a recarga do ataque.' },
       { lvl: 3,  type: 'active',  name: 'Cortina de Fumaça',   icon: '🌫️', cd: 8,  kind: 'stealth_speed', desc: 'Fica invulnerável por 1.8s e ganha velocidade extra.' },
-      { lvl: 4,  type: 'active',  name: 'Lâmina Envenenada',   icon: '🧪', cd: 7,  kind: 'buff_shot', mult: 1.35, rad: 12, desc: 'Próximo disparo causa 1.35x de dano.' },
+      { lvl: 4,  type: 'active',  name: 'Lâmina Envenenada',   icon: '🧪', cd: 7,  kind: 'buff_shot', mult: 1.35, rad: 12, desc: 'Próximo golpe corpo a corpo causa 1.35x de dano.' },
       { lvl: 5,  type: 'active',  name: 'Salto Acrobático',    icon: '🦘', cd: 5,  kind: 'high_jump', desc: 'Impulso vertical alto e zera recarga do Dash.' },
-      { lvl: 6,  type: 'active',  name: 'Leque de 3 Lâminas',  icon: '🔱', cd: 9,  kind: 'fan_3', mult: 0.6, desc: 'Dispara 3 projéteis velozes em leque.' },
-      { lvl: 7,  type: 'active',  name: 'Marca do Predador',   icon: '🎯', cd: 8,  kind: 'buff_shot', mult: 1.45, rad: 15, desc: 'Próximo tiro ganha +45% de dano concentrado.' },
+      { lvl: 6,  type: 'active',  name: 'Leque de 3 Lâminas',  icon: '🔱', cd: 9,  kind: 'fan_3', mult: 0.6, desc: 'Executa três cortes rápidos em sequência a curta distância.' },
+      { lvl: 7,  type: 'active',  name: 'Marca do Predador',   icon: '🎯', cd: 8,  kind: 'buff_shot', mult: 1.45, rad: 15, desc: 'Próximo golpe de adaga ganha +45% de dano concentrado.' },
       { lvl: 8,  type: 'active',  name: 'Sifão Vital',         icon: '🩸', cd: 9,  kind: 'heal', amount: 45, desc: 'Recupera 45 HP imediatamente.' },
       { lvl: 9,  type: 'active',  name: 'Frenesi Sombrio',     icon: '⚡', cd: 11, kind: 'cdr_burst', desc: 'Reduz 4s de todas as recargas ativas.' },
-      { lvl: 10, type: 'active',  name: 'Execução Rápida',     icon: '⚔️', cd: 10, kind: 'buff_shot', mult: 1.65, rad: 20, desc: 'Disparo perfurante com 1.65x de dano.' },
-      { lvl: 11, type: 'active',  name: 'Explosão de Pólvora', icon: '💣', cd: 10, kind: 'buff_shot', mult: 1.4, rad: 40, desc: 'Abre uma cratera gigante no terreno inimigo.' },
-      { lvl: 12, type: 'active',  name: 'Rajada Dupla',        icon: '🏹', cd: 8,  kind: 'double_shot', mult: 0.85, desc: 'Dispara 2 tiros seguidos instantaneamente.' },
+      { lvl: 10, type: 'active',  name: 'Execução Rápida',     icon: '⚔️', cd: 10, kind: 'buff_shot', mult: 1.65, rad: 20, desc: 'Golpe perfurante corpo a corpo com 1.65x de dano.' },
+      { lvl: 11, type: 'active',  name: 'Explosão de Pólvora', icon: '💣', cd: 10, kind: 'buff_shot', mult: 1.4, rad: 40, desc: 'Golpe explosivo de adaga que causa dano ampliado ao inimigo próximo.' },
+      { lvl: 12, type: 'active',  name: 'Rajada Dupla',        icon: '🏹', cd: 8,  kind: 'double_shot', mult: 0.85, desc: 'Executa dois golpes de adaga instantâneos.' },
       { lvl: 13, type: 'active',  name: 'Reflexo Fantasma',    icon: '👻', cd: 11, kind: 'shield', dur: 3.5, desc: 'Reduz 70% do dano recebido por 3.5s.' },
-      { lvl: 14, type: 'active',  name: 'Chuva de 5 Adagas',   icon: '🌪️', cd: 13, kind: 'fan_5', mult: 0.5, desc: 'Lança 5 lâminas em leque sobre a arena.' },
+      { lvl: 14, type: 'active',  name: 'Chuva de 5 Adagas',   icon: '🌪️', cd: 13, kind: 'fan_5', mult: 0.5, desc: 'Executa uma sequência de cinco cortes em curta distância.' },
       { lvl: 15, type: 'active',  name: 'Golpe nas Costas',    icon: '🌑', cd: 12, kind: 'blink_crit', desc: 'Teleporta 175px com crítico garantido.' },
-      { lvl: 16, type: 'active',  name: 'Dança da Morte',      icon: '💥', cd: 16, kind: 'buff_shot', mult: 2.25, rad: 38, desc: 'Golpe supremo de 2.25x de dano total!' },
+      { lvl: 16, type: 'active',  name: 'Dança da Morte',      icon: '💥', cd: 16, kind: 'buff_shot', mult: 2.25, rad: 38, desc: 'Combo supremo de adaga com 2.25x de dano!' },
       { lvl: 17, type: 'passive', name: 'Instinto Crítico',    icon: '🎯', kind: 'pas_crit', desc: '+45 Crítico e +25% Dano Crítico permanentes.' },
       { lvl: 18, type: 'passive', name: 'Passos Silenciosos',  icon: '🍃', kind: 'pas_speed', desc: '+30 Velocidade de Movimento e Dash mais rápido.' },
       { lvl: 19, type: 'passive', name: 'Gatilho Ágil',        icon: '⏱️', kind: 'pas_firerate', desc: '+35 Velocidade de Disparo permanente.' },
@@ -438,6 +438,11 @@ const ITEMS = [
   { id: 'w_greatsword', slot: 'weapon', visual: 'blade',    icon: '⚔️', name: 'Lâmina-Canhão Real',   rarity: 'rare',      price: 230, atk: 34, def: 5,  fireRate: 8,  moveSpeed: 0,  crit: 12, radius: 56, color: '#74c0fc', desc: 'Alto Ataque físico e visual de lâmina.' },
   { id: 'w_staff',      slot: 'weapon', visual: 'staff',    icon: '🪄', name: 'Cajado Estelar',       rarity: 'epic',      price: 360, atk: 42, def: 4,  fireRate: 16, moveSpeed: 4,  crit: 22, radius: 64, color: '#d0bfff', desc: 'Cajado arcano com orbe flutuante.' },
   { id: 'w_dragon',     slot: 'weapon', visual: 'dragon',   icon: '🐉', name: 'Bazuca Dracônica',     rarity: 'legendary', price: 620, atk: 58, def: 8,  fireRate: 20, moveSpeed: 0,  crit: 28, radius: 72, color: '#ff6b6b', desc: 'Arma lendária com cabeça de dragão.' },
+  { id: 'w_class_assassin', slot: 'weapon', classId: 'assassin', weaponType: 'melee', weaponSprite: 'armas/assassino.png', icon: 'armas/assassino.png', visual: 'blade', name: 'Adaga Sombria', rarity: 'epic', price: 390, atk: 42, def: 0, fireRate: 18, moveSpeed: 18, crit: 30, radius: 0, meleeRange: 88, meleeCooldownMs: 620, color: '#c77dff', desc: 'Adaga do Assassino: ataque corpo a corpo rápido, sem disparos.' },
+  { id: 'w_class_fighter', slot: 'weapon', classId: 'fighter', weaponSprite: 'armas/guerreiro.png', icon: 'armas/guerreiro.png', visual: 'blade', name: 'Espada do Guerreiro', rarity: 'epic', price: 390, atk: 38, def: 12, fireRate: 12, moveSpeed: 4, crit: 12, radius: 56, color: '#ff9f43', desc: 'Espada exclusiva do Guerreiro.' },
+  { id: 'w_class_tank', slot: 'weapon', classId: 'tank', weaponSprite: 'armas/tank.png', icon: 'armas/tank.png', visual: 'cannon', name: 'Canhão de Cerco do Tank', rarity: 'epic', price: 420, atk: 48, def: 18, fireRate: 6, moveSpeed: -4, crit: 8, radius: 68, color: '#3bc9db', desc: 'Canhão pesado exclusivo do Tank.' },
+  { id: 'w_class_mage', slot: 'weapon', classId: 'mage', weaponSprite: 'armas/mago.png', icon: 'armas/mago.png', visual: 'staff', name: 'Cajado Arcano do Mago', rarity: 'epic', price: 410, atk: 46, def: 4, fireRate: 16, moveSpeed: 4, crit: 22, radius: 64, color: '#b197fc', desc: 'Cajado exclusivo do Mago.' },
+  { id: 'w_class_healer', slot: 'weapon', classId: 'mage', weaponSprite: 'armas/curandeiro.png', icon: 'armas/curandeiro.png', visual: 'staff', name: 'Cetro do Curandeiro', rarity: 'rare', price: 340, atk: 32, def: 12, fireRate: 14, moveSpeed: 8, crit: 16, radius: 58, color: '#63e6be', desc: 'Cetro alternativo para a classe Mago/Curandeiro.' },
 
   // ARMADURAS
   { id: 'a_cloth',      slot: 'armor',  visual: 'tunic',    icon: '👕', name: 'Túnica de Aventureiro',rarity: 'common',    price: 0,   atk: 0,  def: 8,  fireRate: 0,  moveSpeed: 4,  crit: 0,  hp: 15, desc: 'Roupa leve inicial.' },
@@ -538,9 +543,10 @@ function applyAllAdminOverrides() {
       it.customSpriteScale = Number(custom.spriteScale) || 1.0;
       getItemSpriteImage(custom.icon);
     } else {
-      it.customSprite = null;
-      it.useCustomInGame = false;
+      it.customSprite = it.weaponSprite || null;
+      it.useCustomInGame = !!it.weaponSprite;
       it.customSpriteScale = 1.0;
+      if (it.weaponSprite) getItemSpriteImage(it.weaponSprite);
     }
   });
 
@@ -699,7 +705,7 @@ const defaultState = {
     tank:     { level: 1, xp: 0 },
     mage:     { level: 1, xp: 0 }
   },
-  ownedItems: ['w_rusty', 'a_cloth', 'r_ring'],
+  ownedItems: ['w_rusty', 'w_class_assassin', 'a_cloth', 'r_ring'],
   potionsCount: {
     p_heal_s: 2,
     p_heal_m: 1,
@@ -708,7 +714,7 @@ const defaultState = {
     p_spd: 1
   },
   equippedPotions: ['p_heal_s', 'p_atk'],
-  equipped: { weapon: 'w_rusty', armor: 'a_cloth', relic: 'r_ring' },
+  equipped: { weapon: 'w_class_assassin', armor: 'a_cloth', relic: 'r_ring' },
   builds: {
     assassin: { actives: ['assassin_s1', null, null, null, null], passive: null },
     fighter:  { actives: ['fighter_s1',  null, null, null, null], passive: null },
@@ -728,6 +734,13 @@ function loadState() {
       return {
         ...defaultState,
         ...p,
+        ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin'])],
+        equipped: {
+          ...defaultState.equipped,
+          ...(p.equipped || {}),
+          weapon: p.selectedClass === 'assassin' && (!p.equipped?.weapon || p.equipped.weapon === 'w_rusty')
+            ? 'w_class_assassin' : (p.equipped?.weapon || defaultState.equipped.weapon)
+        },
         rankPoints: Math.max(0, Math.min(MAX_RANK_POINTS, Number(p.rankPoints) || 0)),
         attrAlloc: { ...defaultState.attrAlloc, ...(p.attrAlloc || {}) },
         classProgress: { ...defaultState.classProgress, ...(p.classProgress || {}) },
@@ -1129,8 +1142,9 @@ function drawCartoonHero(c, x, y, opts) {
   const wpnSprite = (wpn && wpn.useCustomInGame && wpn.customSprite) ? getItemSpriteImage(wpn.customSprite) : null;
   if (wpnSprite) {
     const sc = wpn.customSpriteScale || 1.0;
-    const sw = 44 * sc;
-    const sh = 26 * sc;
+    const sh = 27 * sc;
+    const ratio = wpnSprite.naturalWidth / Math.max(1, wpnSprite.naturalHeight);
+    const sw = Math.max(18, Math.min(62, sh * ratio));
     c.drawImage(wpnSprite, -6, -sh / 2, sw, sh);
   } else if (wpn.visual === 'crossbow') {
     c.fillStyle = '#862e9c';
@@ -1713,6 +1727,13 @@ function renderClassesTab() {
     btn.onclick = () => {
       sfx.play('click');
       playerState.selectedClass = btn.dataset.selectClass;
+      const equippedWeapon = ITEMS.find(item => item.id === playerState.equipped.weapon);
+      if (equippedWeapon?.classId && equippedWeapon.classId !== playerState.selectedClass) {
+        playerState.equipped.weapon = playerState.selectedClass === 'assassin' && playerState.ownedItems.includes('w_class_assassin')
+          ? 'w_class_assassin' : 'w_rusty';
+      } else if (playerState.selectedClass === 'assassin' && playerState.equipped.weapon === 'w_rusty' && playerState.ownedItems.includes('w_class_assassin')) {
+        playerState.equipped.weapon = 'w_class_assassin';
+      }
       saveState();
       refreshLobbyUI();
     };
@@ -1886,7 +1907,7 @@ function renderInventoryTab() {
           <div class="brawl-card-top">
             <div class="brawl-ribbon-row">
               <span class="brawl-badge-pill">${item.slot.toUpperCase()}</span>
-              <span class="brawl-badge-pill green">UNIVERSAL</span>
+              <span class="brawl-badge-pill green">${item.classId ? (CLASSES[item.classId]?.name || 'CLASSE') : 'UNIVERSAL'}</span>
             </div>
             <div class="brawl-art">${renderItemIcon(item.icon, '⚔️')}</div>
           </div>
@@ -1912,6 +1933,10 @@ function renderInventoryTab() {
     btn.onclick = () => {
       const item = ITEMS.find(i => i.id === btn.dataset.equipId);
       if (item) {
+        if (item.classId && item.classId !== playerState.selectedClass) {
+          showToast(`Esta arma é exclusiva da classe ${CLASSES[item.classId]?.name || item.classId}.`);
+          return;
+        }
         sfx.play('click');
         playerState.equipped[item.slot] = item.id;
         saveState();
@@ -1953,6 +1978,7 @@ function renderShopTab() {
           <div class="brawl-ribbon-row">
             <span class="brawl-badge-pill">${isPotion ? 'CONSUMÍVEL' : item.slot.toUpperCase()}</span>
             <span class="brawl-badge-pill gold">${isPotion ? `NA MOCHILA: ${qty}` : item.rarity.toUpperCase()}</span>
+            ${item.classId ? `<span class="brawl-badge-pill">${CLASSES[item.classId]?.name || 'CLASSE'}</span>` : ''}
           </div>
           <div class="brawl-art">${renderItemIcon(item.icon, '⚔️')}</div>
         </div>
@@ -1993,7 +2019,7 @@ function renderShopTab() {
         sfx.play('victory');
         playerState.gold -= item.price;
         playerState.ownedItems.push(item.id);
-        playerState.equipped[item.slot] = item.id;
+        if (!item.classId || item.classId === playerState.selectedClass) playerState.equipped[item.slot] = item.id;
         saveState();
         refreshLobbyUI();
       }
@@ -3349,7 +3375,10 @@ function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, class
     atkPotionTimer: 0,
     spdPotionTimer: 0,
     trapHitCooldown: 0,
-    aiTimer: 1.2 + Math.random() * 1.4,
+    aiTimer: 0.55 + Math.random() * 0.65,
+    aimPower: 78,
+    lastMeleeAt: 0,
+    meleeTimer: 0,
     aiSkillTimer: 3.5 + Math.random() * 2.5,
     aiMoveDir: 0,
     aiMoveTimer: 0
@@ -3379,7 +3408,10 @@ function startMatch(cfg) {
 
   const p1ClassId = cfg.isOnline && CLASSES[cfg.hostClassId] ? cfg.hostClassId : playerState.selectedClass;
   const p1Build = playerState.builds[p1ClassId] || playerState.builds[playerState.selectedClass];
-  const p1Stats = computeCombatStats(p1ClassId, playerState.equipped, playerState.attrAlloc, p1Build.passive, playerState.accountLevel, statOpts);
+  const p1Equipped = p1ClassId === 'assassin'
+    ? { ...playerState.equipped, weapon: 'w_class_assassin' }
+    : { ...playerState.equipped };
+  const p1Stats = computeCombatStats(p1ClassId, p1Equipped, playerState.attrAlloc, p1Build.passive, playerState.accountLevel, statOpts);
   combatants.push(createCombatant({
     id: 'human_p1',
     name: `VOCÊ (${CLASSES[p1ClassId].name})`,
@@ -3388,7 +3420,7 @@ function startMatch(cfg) {
     classId: p1ClassId,
     spawnX: 180,
     stats: p1Stats,
-    equipped: { ...playerState.equipped },
+    equipped: p1Equipped,
     buildObj: p1Build
   }));
 
@@ -3424,6 +3456,7 @@ function startMatch(cfg) {
       armor: armorsPool[Math.min(armorsPool.length - 1, i % armorsPool.length)].id,
       relic: relicsPool[Math.min(relicsPool.length - 1, i % relicsPool.length)].id
     };
+    if (allyClass === 'assassin') allyEquip.weapon = 'w_class_assassin';
     const allyStats = computeCombatStats(allyClass, allyEquip, makeBotAlloc(0.75), null, playerState.accountLevel, statOpts);
     combatants.push(createCombatant({
       id: `ally_${i}`,
@@ -3446,6 +3479,7 @@ function startMatch(cfg) {
       armor: armorsPool[Math.min(armorsPool.length - 1, (j + 1) % armorsPool.length)].id,
       relic: relicsPool[Math.min(relicsPool.length - 1, (j + 1) % relicsPool.length)].id
     };
+    if (enemyClass === 'assassin') enemyEquip.weapon = 'w_class_assassin';
     const botScale = isHard ? 0.92 : 0.72;
     const enemyStats = computeCombatStats(enemyClass, enemyEquip, makeBotAlloc(botScale), null, playerState.accountLevel, statOpts);
     if (!isBalanced) {
@@ -3994,6 +4028,7 @@ function updateCombatant(p, dt) {
   if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt * 1000);
   if (p.hurtFlash > 0) p.hurtFlash = Math.max(0, p.hurtFlash - dt * 4);
   if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 38);
+  if (p.meleeTimer > 0) p.meleeTimer = Math.max(0, p.meleeTimer - dt * 1000);
   if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.shieldTimer - dt);
   if (p.atkPotionTimer > 0) p.atkPotionTimer = Math.max(0, p.atkPotionTimer - dt);
   if (p.spdPotionTimer > 0) p.spdPotionTimer = Math.max(0, p.spdPotionTimer - dt);
@@ -4061,6 +4096,13 @@ function updateBotAI(bot, dt) {
   bot.facing = dx >= 0 ? 1 : -1;
 
   const dist = Math.abs(dx);
+  if (bot.classId === 'assassin') {
+    const meleeRange = 88;
+    if (dist > meleeRange - 8) bot.aiMoveDir = Math.sign(dx);
+    else if (dist < meleeRange * 0.48) bot.aiMoveDir = -Math.sign(dx);
+    else bot.aiMoveDir = 0;
+    bot.aiMoveTimer = 0.25;
+  }
   const idealAngle = dx >= 0
     ? Math.max(0.32, Math.min(1.24, 0.46 + dist / 1600 - dy / 950))
     : Math.PI - Math.max(0.32, Math.min(1.24, 0.46 + dist / 1600 - dy / 950));
@@ -4090,9 +4132,13 @@ function updateBotAI(bot, dt) {
     if (readyIdx >= 0) castSkillSlot(bot, readyIdx);
   }
 
-  bot.aiTimer -= dt;
+  bot.aimPower = Number.isFinite(bot.aimPower) ? bot.aimPower : 78;
+  bot.aiTimer = Number.isFinite(bot.aiTimer) ? bot.aiTimer - dt : 0;
   if (bot.aiTimer <= 0) {
-    bot.aiTimer = (bot.shotCdMs / 1000) + 0.45 + Math.random() * 0.7;
+    bot.aiTimer = Math.max(0.85, (Number(bot.shotCdMs) || 1100) / 1000) + 0.35 + Math.random() * 0.45;
+    bot.ammo = Number.isFinite(bot.ammo) ? bot.ammo : 5;
+    bot.reloadTimer = Number.isFinite(bot.reloadTimer) ? bot.reloadTimer : 0;
+    if (bot.ammo <= 0 && bot.reloadTimer <= 0) bot.ammo = 5;
     fire(bot);
   }
 }
@@ -4171,8 +4217,50 @@ function castSkillSlot(caster, slotIdx) {
   shockwaves.push({ x: caster.x, y: caster.y, r: 6, maxR: 50, alpha: 0.95, color: caster.color, lineWidth: 4 });
 }
 
+function performMeleeAttack(shooter, now = performance.now(), damageScale = 1, ignoreCooldown = false) {
+  const weapon = ITEMS.find(i => i.id === shooter.equipped?.weapon);
+  const range = Math.max(70, Number(weapon?.meleeRange) || 88);
+  const cooldown = Math.max(350, Number(weapon?.meleeCooldownMs) || 620);
+  if (!ignoreCooldown && now - (shooter.lastMeleeAt || 0) < cooldown) return false;
+  shooter.lastMeleeAt = now;
+  shooter.meleeTimer = 260;
+  const direction = shooter.id === localCombatantId ? (Math.cos(dragAim.angle) >= 0 ? 1 : -1) : (shooter.facing || 1);
+  shooter.facing = direction;
+  shooter.recoil = 5;
+  shooter.squashX = 1.12; shooter.squashY = 0.9;
+  sfx.play('skill');
+  shockwaves.push({ x: shooter.x + direction * 34, y: shooter.y - 5, r: 8, maxR: range * 0.72, alpha: 0.85, color: '#c77dff', lineWidth: 4 });
+  let hit = false;
+  for (const target of combatants) {
+    if (!target || target.hp <= 0 || target.team === shooter.team) continue;
+    const dx = (target.x - shooter.x) * direction;
+    if (dx < -8 || dx > range || Math.abs(target.y - shooter.y) > 62) continue;
+    const crit = shooter.guaranteedCrit || Math.random() * 100 < shooter.stats.critChancePct;
+    const raw = shooter.stats.atk * 1.35 * (Number(shooter.damageMult) || 1) * (Number(damageScale) || 1) * (crit ? shooter.stats.critDmgMult : 1);
+    const damage = Math.min(target.hp, Math.max(8, Math.round(raw * (200 / (200 + target.stats.def)) * (target.shieldTimer > 0 ? 0.25 : 1))));
+    target.hp = Math.max(0, target.hp - damage);
+    target.vx += direction * 260; target.vy -= 90; target.onGround = false; target.hurtFlash = 1;
+    target.matchStats.damageReceived += damage;
+    target.matchStats.damageContributors[shooter.id] = (target.matchStats.damageContributors[shooter.id] || 0) + damage;
+    shooter.matchStats.damageDealt += damage;
+    if (target.hp <= 0) { target.matchStats.deaths++; shooter.matchStats.kills++; showKillFeed(`${shooter.name} eliminou ${target.name}`); }
+    spawnFloatingText(target.x, target.y - 36, `-${damage} HP${crit ? ' CRÍTICO!' : ''}`, crit ? '#ff6b6b' : '#c77dff');
+    hit = true;
+  }
+  shooter.guaranteedCrit = false;
+  shooter.damageMult = 1;
+  shooter.bonusRadius = 0;
+  if (hit) { shooter.combo++; hitstop = 0.025; } else shooter.combo = 0;
+  return true;
+}
+
 function fire(shooter, opts = {}) {
   if (gameOver || !shooter || shooter.hp <= 0) return;
+  const shooterWpn = ITEMS.find(i => i.id === shooter.equipped?.weapon);
+  if (shooter.classId === 'assassin' || shooterWpn?.weaponType === 'melee') {
+    performMeleeAttack(shooter, performance.now(), opts.dmgScale || 1, !!opts.ignoreWeaponCd);
+    return;
+  }
   const now = performance.now();
   if (!opts.ignoreWeaponCd) {
     shooter.ammo = Number.isFinite(shooter.ammo) ? shooter.ammo : 5;
@@ -4204,7 +4292,6 @@ function fire(shooter, opts = {}) {
   if (!opts.ignoreWeaponCd) shooter.guaranteedCrit = false;
   if (isCrit) baseDamage *= shooter.stats.critDmgMult;
 
-  const shooterWpn = ITEMS.find(i => i.id === shooter.equipped?.weapon);
   const wpnSpeedMult = (shooterWpn?.speedMult || 1.0) * (shooter.stats.rangeSpeedMult || 1.0);
   const speed = pow * 6.8 * wpnSpeedMult;
   const muzzleX = shooter.x + Math.cos(a) * 26;
@@ -4495,6 +4582,30 @@ function drawTerrain() {
   ctx.drawImage(terrainCanvas, 0, 0);
 }
 
+function drawCustomWeaponOverlay(p) {
+  const weapon = ITEMS.find(item => item.id === p.equipped?.weapon);
+  const imagePath = weapon?.weaponSprite || (weapon?.useCustomInGame ? weapon.customSprite : null);
+  const image = imagePath ? getItemSpriteImage(imagePath) : null;
+  if (!image) return;
+  ctx.save();
+  ctx.translate(p.x + (p.facing || 1) * 10, p.y - 10);
+  if ((p.facing || 1) < 0) ctx.scale(-1, 1);
+  const localAim = p.facing > 0 ? p.aimAngle : Math.PI - p.aimAngle;
+  ctx.rotate(-Math.max(-0.95, Math.min(0.95, localAim || 0)));
+  const height = weapon?.weaponType === 'melee' ? 25 : 23;
+  const ratio = image.naturalWidth / Math.max(1, image.naturalHeight);
+  const width = Math.max(18, Math.min(58, height * ratio));
+  ctx.drawImage(image, 4, -height / 2, width, height);
+  if (p.meleeTimer > 0) {
+    ctx.strokeStyle = 'rgba(199,125,255,0.95)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(width * 0.55, 0, weapon?.meleeRange || 88, -0.72, 0.72);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawArenaCombatant(p) {
   const dead = p.hp <= 0;
 
@@ -4509,7 +4620,8 @@ function drawArenaCombatant(p) {
   }
 
   const customCharacterDrawn = window.ArenaCharacters?.drawForCombatant?.(ctx, p) === true;
-  if (!customCharacterDrawn) drawCartoonHero(ctx, p.x, p.y, {
+  if (customCharacterDrawn) drawCustomWeaponOverlay(p);
+  else drawCartoonHero(ctx, p.x, p.y, {
     classColor: p.color,
     facing: p.facing,
     aimAngle: p.aimAngle,
@@ -4804,10 +4916,16 @@ function updateHud() {
   if (me.combo > 1) { badge.textContent = `${me.combo}× COMBO`; badge.classList.add('active'); }
   else badge.classList.remove('active');
 
-  const ammo = Number.isFinite(me.ammo) ? me.ammo : 5;
-  const reloadLeft = Math.max(0, me.reloadTimer || 0);
-  $('ammo-fill').style.width = (reloadLeft > 0 ? (1 - reloadLeft / WEAPON_RELOAD_MS) : ammo / 5) * 100 + '%';
-  $('ammo-label').textContent = reloadLeft > 0 ? `REC ${(reloadLeft / 1000).toFixed(1)}s` : `${ammo}/5`;
+  const activeWeapon = ITEMS.find(i => i.id === me.equipped?.weapon);
+  if (me.classId === 'assassin' || activeWeapon?.weaponType === 'melee') {
+    $('ammo-fill').style.width = '100%';
+    $('ammo-label').textContent = 'ADAGA';
+  } else {
+    const ammo = Number.isFinite(me.ammo) ? me.ammo : 5;
+    const reloadLeft = Math.max(0, me.reloadTimer || 0);
+    $('ammo-fill').style.width = (reloadLeft > 0 ? (1 - reloadLeft / WEAPON_RELOAD_MS) : ammo / 5) * 100 + '%';
+    $('ammo-label').textContent = reloadLeft > 0 ? `REC ${(reloadLeft / 1000).toFixed(1)}s` : `${ammo}/5`;
+  }
 
   $('dash-fill').style.width = (1 - me.dashCooldown / me.dashMaxCd) * 100 + '%';
   $('dash-label').textContent = me.dashCooldown <= 0 ? 'PRONTO' : (me.dashCooldown / 1000).toFixed(1) + 's';
