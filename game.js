@@ -4305,6 +4305,7 @@ function fire(shooter, opts = {}) {
   }
   const now = performance.now();
   const isMage = shooter.classId === 'mage';
+  const projectileKind = isMage ? 'fireball' : (shooter.classId === 'tank' ? 'heavy_shell' : (shooter.classId === 'fighter' ? 'blade_wave' : 'bullet'));
   if (isMage && !opts.ignoreWeaponCd && now - (Number.isFinite(shooter.lastShotTime) ? shooter.lastShotTime : -5000) < 1500) return;
   if (!opts.ignoreWeaponCd) {
     shooter.ammo = Number.isFinite(shooter.ammo) ? shooter.ammo : 5;
@@ -4360,8 +4361,8 @@ function fire(shooter, opts = {}) {
     damage: baseDamage,
     isCrit,
     radius: isMage ? Math.max(radius, 58) : radius,
-    color: isMage ? '#ff922b' : color,
-    kind: isMage ? 'fireball' : 'bullet',
+    color: isMage ? '#ff922b' : (projectileKind === 'heavy_shell' ? '#3bc9db' : (projectileKind === 'blade_wave' ? '#ff9f43' : color)),
+    kind: projectileKind,
     windResist: shooter.stats.windResistMult !== undefined ? shooter.stats.windResistMult : 1.0,
     trail: []
   });
@@ -4864,6 +4865,26 @@ function drawProjectiles() {
       ctx.beginPath(); ctx.arc(0, 0, b.isCrit ? 15 : 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff3bf'; ctx.beginPath(); ctx.arc(-3, -3, 5.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.ellipse(-8, 2, 5, 8, -0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (b.kind === 'blade_wave') {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(Math.atan2(b.vy, b.vx));
+      ctx.shadowColor = '#ff9f43'; ctx.shadowBlur = 16;
+      ctx.strokeStyle = '#fff3bf'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 13, -0.95, 0.95); ctx.stroke();
+      ctx.strokeStyle = '#ff9f43'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(0, 0, 11, -0.9, 0.9); ctx.stroke();
+      ctx.restore();
+    } else if (b.kind === 'heavy_shell') {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(Math.atan2(b.vy, b.vx));
+      ctx.shadowColor = '#3bc9db'; ctx.shadowBlur = 17;
+      ctx.fillStyle = '#adb5bd'; ctx.strokeStyle = '#172033'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3bc9db'; ctx.beginPath(); ctx.ellipse(-4, 0, 6, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, -5); ctx.lineTo(18, -5); ctx.stroke();
       ctx.restore();
     } else {
       ctx.fillStyle = b.color;
