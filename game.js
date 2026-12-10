@@ -705,7 +705,7 @@ const defaultState = {
     tank:     { level: 1, xp: 0 },
     mage:     { level: 1, xp: 0 }
   },
-  ownedItems: ['w_rusty', 'a_cloth', 'r_ring'],
+  ownedItems: ['w_rusty', 'w_class_assassin', 'a_cloth', 'r_ring'],
   potionsCount: {
     p_heal_s: 2,
     p_heal_m: 1,
@@ -714,7 +714,7 @@ const defaultState = {
     p_spd: 1
   },
   equippedPotions: ['p_heal_s', 'p_atk'],
-  equipped: { weapon: 'w_rusty', armor: 'a_cloth', relic: 'r_ring' },
+  equipped: { weapon: 'w_class_assassin', armor: 'a_cloth', relic: 'r_ring' },
   builds: {
     assassin: { actives: ['assassin_s1', null, null, null, null], passive: null },
     fighter:  { actives: ['fighter_s1',  null, null, null, null], passive: null },
@@ -734,6 +734,8 @@ function loadState() {
       return {
         ...defaultState,
         ...p,
+        ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin'])],
+        equipped: { ...defaultState.equipped, ...(p.equipped || {}) },
         rankPoints: Math.max(0, Math.min(MAX_RANK_POINTS, Number(p.rankPoints) || 0)),
         attrAlloc: { ...defaultState.attrAlloc, ...(p.attrAlloc || {}) },
         classProgress: { ...defaultState.classProgress, ...(p.classProgress || {}) },
@@ -1720,6 +1722,13 @@ function renderClassesTab() {
     btn.onclick = () => {
       sfx.play('click');
       playerState.selectedClass = btn.dataset.selectClass;
+      const equippedWeapon = ITEMS.find(item => item.id === playerState.equipped.weapon);
+      if (equippedWeapon?.classId && equippedWeapon.classId !== playerState.selectedClass) {
+        playerState.equipped.weapon = playerState.selectedClass === 'assassin' && playerState.ownedItems.includes('w_class_assassin')
+          ? 'w_class_assassin' : 'w_rusty';
+      } else if (playerState.selectedClass === 'assassin' && playerState.equipped.weapon === 'w_rusty' && playerState.ownedItems.includes('w_class_assassin')) {
+        playerState.equipped.weapon = 'w_class_assassin';
+      }
       saveState();
       refreshLobbyUI();
     };
@@ -4076,6 +4085,13 @@ function updateBotAI(bot, dt) {
   bot.facing = dx >= 0 ? 1 : -1;
 
   const dist = Math.abs(dx);
+  if (bot.classId === 'assassin') {
+    const meleeRange = 88;
+    if (dist > meleeRange - 8) bot.aiMoveDir = Math.sign(dx);
+    else if (dist < meleeRange * 0.48) bot.aiMoveDir = -Math.sign(dx);
+    else bot.aiMoveDir = 0;
+    bot.aiMoveTimer = 0.25;
+  }
   const idealAngle = dx >= 0
     ? Math.max(0.32, Math.min(1.24, 0.46 + dist / 1600 - dy / 950))
     : Math.PI - Math.max(0.32, Math.min(1.24, 0.46 + dist / 1600 - dy / 950));
