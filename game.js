@@ -4574,6 +4574,30 @@ function drawTerrain() {
   ctx.drawImage(terrainCanvas, 0, 0);
 }
 
+function drawCustomWeaponOverlay(p) {
+  const weapon = ITEMS.find(item => item.id === p.equipped?.weapon);
+  const imagePath = weapon?.weaponSprite || (weapon?.useCustomInGame ? weapon.customSprite : null);
+  const image = imagePath ? getItemSpriteImage(imagePath) : null;
+  if (!image) return;
+  ctx.save();
+  ctx.translate(p.x + (p.facing || 1) * 10, p.y - 10);
+  if ((p.facing || 1) < 0) ctx.scale(-1, 1);
+  const localAim = p.facing > 0 ? p.aimAngle : Math.PI - p.aimAngle;
+  ctx.rotate(-Math.max(-0.95, Math.min(0.95, localAim || 0)));
+  const height = weapon?.weaponType === 'melee' ? 25 : 23;
+  const ratio = image.naturalWidth / Math.max(1, image.naturalHeight);
+  const width = Math.max(18, Math.min(58, height * ratio));
+  ctx.drawImage(image, 4, -height / 2, width, height);
+  if (p.meleeTimer > 0) {
+    ctx.strokeStyle = 'rgba(199,125,255,0.95)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(width * 0.55, 0, weapon?.meleeRange || 88, -0.72, 0.72);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawArenaCombatant(p) {
   const dead = p.hp <= 0;
 
@@ -4588,7 +4612,8 @@ function drawArenaCombatant(p) {
   }
 
   const customCharacterDrawn = window.ArenaCharacters?.drawForCombatant?.(ctx, p) === true;
-  if (!customCharacterDrawn) drawCartoonHero(ctx, p.x, p.y, {
+  if (customCharacterDrawn) drawCustomWeaponOverlay(p);
+  else drawCartoonHero(ctx, p.x, p.y, {
     classColor: p.color,
     facing: p.facing,
     aimAngle: p.aimAngle,
