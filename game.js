@@ -615,7 +615,8 @@ const MAPS_INFO = {
   islands: { name: '🏝️ Ilhas Celestes',     sky1: '#0c8599', sky2: '#c5f6fa', top: [56, 217, 169],  mid: [230, 179, 108], deep: [70, 95, 120],   bgStyle: 'floating', indestructibleStyle: 'crystal_monolith' },
   volcano: { name: '🌋 Cratera Vulcânica',  sky1: '#2b060a', sky2: '#b02a2a', top: [255, 107, 107], mid: [73, 80, 87],    deep: [33, 37, 41],    bgStyle: 'volcanoes',indestructibleStyle: 'obsidian_anvil' },
   glacier: { name: '❄️ Geleira Polar',      sky1: '#1864ab', sky2: '#e7f5ff', top: [227, 250, 252], mid: [116, 192, 252], deep: [51, 154, 240],  bgStyle: 'peaks',    indestructibleStyle: 'ice_fortress' },
-  ruins:   { name: '🏛️ Ruínas Antigas',     sky1: '#343a40', sky2: '#dee2e6', top: [148, 216, 45],  mid: [134, 142, 150], deep: [73, 80, 87],    bgStyle: 'pillars',  indestructibleStyle: 'ancient_gate' }
+  ruins:   { name: '🏛️ Ruínas Antigas',     sky1: '#343a40', sky2: '#dee2e6', top: [148, 216, 45],  mid: [134, 142, 150], deep: [73, 80, 87],    bgStyle: 'pillars',  indestructibleStyle: 'ancient_gate' },
+  citadel: { name: '🏭 Cidadela Industrial', sky1: '#1c2430', sky2: '#435368', top: [138, 134, 128], mid: [96, 92, 88], deep: [52, 56, 64], bgStyle: 'citadel', indestructibleStyle: 'ancient_gate', bgImage: 'mapas/mapa1.jpeg' }
 };
 
 
@@ -3666,6 +3667,18 @@ function showToast(text) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
 }
 
+const MAP_BG_CACHE = {};
+function getMapBgImage(src) {
+  if (!src) return null;
+  if (!MAP_BG_CACHE[src]) {
+    const img = new Image();
+    img.src = src;
+    MAP_BG_CACHE[src] = img;
+  }
+  const img = MAP_BG_CACHE[src];
+  return (img.complete && img.naturalWidth > 0) ? img : null;
+}
+
 // ================= GERAÇÃO DE MAPAS GIGANTES COM PLATAFORMAS, OBJETOS INDESTRUTÍVEIS E ARMADILHAS =================
 function fillRectTerrain(x1, y1, x2, y2, mat) {
   const sx = Math.max(0, Math.floor(x1));
@@ -3712,6 +3725,19 @@ function makeTerrain(mapType = 'classic') {
       // Degraus e rampas de gelo com picos
       const step = Math.sin(x * 0.0055) * 65 + Math.abs(Math.sin(x * 0.014)) * -32;
       top = Math.round(GROUND + step);
+    } else if (mapType === 'citadel') {
+      // Piso inferior com degraus laterais elevados e pátio central rebaixado.
+      if (x < 430 || x > WORLD_W - 430) {
+        top = GROUND - 26;
+      } else if (x < 570) {
+        const t = (x - 430) / 140;
+        top = Math.round((GROUND - 26) + t * 44);
+      } else if (x > WORLD_W - 570) {
+        const t = (WORLD_W - 430 - x) / 140;
+        top = Math.round((GROUND - 26) + t * 44);
+      } else {
+        top = GROUND + 18;
+      }
     } else if (mapType === 'ruins') {
       // Terraços escalonados de templo antigo
       const terrace = Math.floor(x / 287);
@@ -3790,6 +3816,20 @@ function makeTerrain(mapType = 'classic') {
       { type: 'spikes', x: 1120, y: GROUND - 20, w: 85, h: 16, dmg: 25, label: '⚠️ ESPINHOS' },
       { type: 'spring', x: 1340, y: GROUND - 35, w: 54, h: 16, bounceVy: -730, label: '🔼 MOLA' }
     ];
+  } else if (mapType === 'citadel') {
+    // Passarelas e plataformas metálicas destrutíveis alinhadas ao cenário da Cidadela Industrial.
+    [
+      [110, 565, 335, 22],
+      [1735, 2190, 335, 22],
+      [545, 1755, 415, 24],
+      [90, 355, 480, 20],
+      [1945, 2210, 480, 20],
+      [355, 960, 550, 22],
+      [1340, 1945, 550, 22]
+    ].forEach(([x1, x2, y, h]) => {
+      fillRectTerrain(x1, y, x2, y + 6, 1);
+      fillRectTerrain(x1, y + 6, x2, y + h, 2);
+    });
   } else {
     // ruins: Arcos e colunas de templo
     [[420, 700, 420, 24], [950, 1350, 360, 26], [1600, 1880, 420, 24]]
@@ -4460,6 +4500,20 @@ function drawBackground() {
   g.addColorStop(1, activeMapTheme.sky2);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, viewW, viewH);
+
+  // Imagem de fundo exclusiva da Cidadela Industrial.
+  if (activeMapTheme.bgImage) {
+    const bgImg = getMapBgImage(activeMapTheme.bgImage);
+    if (bgImg) {
+      const maxCamX = Math.max(1, WORLD_W - viewW);
+      const scrollRatio = Math.max(0, Math.min(1, camX / maxCamX));
+      const drawW = viewW * 1.28;
+      const drawH = viewH;
+      const offsetX = -scrollRatio * (drawW - viewW);
+      ctx.drawImage(bgImg, offsetX, 0, drawW, drawH);
+      return;
+    }
+  }
 
   // Sol / Lua / Estrela temática
   ctx.fillStyle = activeMapTheme.bgStyle === 'volcanoes' ? '#ff922b' : (activeMapTheme.bgStyle === 'glacier' ? '#e7f5ff' : '#ffd43b');
