@@ -479,12 +479,15 @@ function getItemSpriteImage(src) {
   if (!src || typeof src !== 'string') return null;
   const isImg = src.startsWith('data:image') || src.endsWith('.png') || src.endsWith('.jpg') || src.endsWith('.jpeg') || src.endsWith('.webp') || src.endsWith('.svg') || src.includes('/');
   if (!isImg) return null;
-  if (!ITEM_SPRITE_CACHE[src]) {
+  // Assets do jogo ficam na raiz do repositório; usar caminho absoluto evita
+  // que páginas internas/telas de lobby procurem a imagem na pasta errada.
+  const resolvedSrc = (/^(data:|https?:\/\/|\/)/i.test(src)) ? src : `/${src.replace(/^\.\//, '')}`;
+  if (!ITEM_SPRITE_CACHE[resolvedSrc]) {
     const img = new Image();
-    img.src = src;
-    ITEM_SPRITE_CACHE[src] = img;
+    img.src = resolvedSrc;
+    ITEM_SPRITE_CACHE[resolvedSrc] = img;
   }
-  const cached = ITEM_SPRITE_CACHE[src];
+  const cached = ITEM_SPRITE_CACHE[resolvedSrc];
   return (cached.complete && cached.naturalWidth > 0) ? cached : null;
 }
 
@@ -4648,10 +4651,10 @@ function drawTerrain() {
 }
 
 const WEAPON_PATH_BY_CLASS = {
-  assassin: 'armas/assassino.png',
-  fighter: 'armas/guerreiro.png',
-  tank: 'armas/tank.png',
-  mage: 'armas/mago.png'
+  assassin: '/armas/assassino.png',
+  fighter: '/armas/guerreiro.png',
+  tank: '/armas/tank.png',
+  mage: '/armas/mago.png'
 };
 const WEAPON_OPAQUE_BOUNDS = new WeakMap();
 function getWeaponOpaqueBounds(img) {
@@ -4685,22 +4688,28 @@ function getWeaponOpaqueBounds(img) {
   return bounds;
 }
 function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
+  const classId = p.classId || (p.id === localCombatantId ? playerState.selectedClass : 'fighter');
   const equippedWeapon = ITEMS.find(item => item.id === p.equipped?.weapon);
-  const classDefault = WEAPON_PATH_BY_CLASS[p.classId];
-  const imagePath = equippedWeapon?.weaponSprite ||
-    ((equippedWeapon?.useCustomInGame && equippedWeapon.customSprite) ? equippedWeapon.customSprite : classDefault);
+  // Usa sempre a imagem enviada para a classe. Armas equipadas com sprite próprio
+  // (incluindo o Cetro do Curandeiro) continuam respeitando o inventário.
+  const classDefault = classId === 'mage' && equippedWeapon?.id === 'w_class_healer'
+    ? '/armas/curandeiro.png'
+    : (WEAPON_PATH_BY_CLASS[classId] || null);
+  const equippedPath = equippedWeapon?.weaponSprite ||
+    ((equippedWeapon?.useCustomInGame && equippedWeapon.customSprite) ? equippedWeapon.customSprite : null);
+  const imagePath = equippedPath || classDefault;
   const image = imagePath ? getItemSpriteImage(imagePath) : null;
   const facing = (p.facing || 1) < 0 ? -1 : 1;
   const aimAngle = Number.isFinite(p.aimAngle) ? p.aimAngle : 0;
   const localAim = facing > 0 ? aimAngle : Math.PI - aimAngle;
   const aim = Math.max(-1.35, Math.min(1.35, localAim));
   const displayHeight = customCharacterDrawn
-    ? (window.ArenaCharacters?.getDisplayHeight?.(p.classId) || 112)
+    ? (window.ArenaCharacters?.getDisplayHeight?.(classId) || 112)
     : 50;
   const feetY = p.y + (p.h || 50) / 2;
-  // Ponto da mão: sprites customizados são desenhados pelos pés; o boneco procedural usa o centro da hitbox.
-  const handX = p.x + facing * (customCharacterDrawn ? displayHeight * 0.145 : 14);
-  const handY = customCharacterDrawn ? feetY - displayHeight * 0.51 : p.y + 1;
+  // Âncora ajustada para a mão do personagem, em vez do centro do corpo.
+  const handX = p.x + facing * (customCharacterDrawn ? displayHeight * 0.19 : 14);
+  const handY = customCharacterDrawn ? feetY - displayHeight * 0.53 : p.y + 1;
 
   ctx.save();
   ctx.translate(handX, handY);
@@ -4708,36 +4717,21 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   ctx.rotate(-aim);
   ctx.translate(-(p.recoil || 0) * 0.45, 0);
 
+  // Não desenha armas geométricas genéricas: mostra exclusivamente o PNG real.
   if (image) {
     const crop = getWeaponOpaqueBounds(image);
     const ratio = crop.sw / Math.max(1,crop.sh);
-    const maxLong = p.classId === 'tank' ? 82 : (p.classId === 'fighter' ? 72 : 58);
-    const maxShort = p.classId === 'tank' ? 40 : 31;
+    const maxLong = classId === 'tank' ? 112 : (classId === 'fighter' ? 104 : 92);
+    const maxShort = classId === 'tank' ? 56 : 48;
     let width = maxLong, height = width / Math.max(.35,ratio);
     if(height>maxShort){height=maxShort;width=height*ratio;}
-    // A origem fica no punho; a ponta da arma aponta para a mira.
-    ctx.shadowColor = p.classId === 'mage' ? '#b197fc' : (p.classId === 'tank' ? '#3bc9db' : '#ffffff');
-    ctx.shadowBlur = 5;
-    ctx.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh, -7,-height/2,width,height);
+    ctx.shadowColor = classId === 'mage' ? '#b197fc' : (classId === 'tank' ? '#3bc9db' : '#ffffff');
+    ctx.shadowBlur = 4;
+    ctx.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh, -8,-height/2,width,height);
     ctx.shadowBlur = 0;
-  } else {
-    // Fallback somente enquanto a imagem real ainda está carregando.
-    ctx.lineCap='round'; ctx.lineJoin='round';
-    if(p.classId==='assassin'||p.classId==='fighter'){
-      ctx.strokeStyle='#273044';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-8,3);ctx.lineTo(36,-2);ctx.stroke();
-      ctx.fillStyle=p.classId==='assassin'?'#c77dff':'#74c0fc';
-      ctx.beginPath();ctx.moveTo(1,-6);ctx.lineTo(44,-2);ctx.lineTo(1,4);ctx.closePath();ctx.fill();ctx.stroke();
-    } else if(p.classId==='mage'){
-      ctx.strokeStyle='#49318f';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-8,12);ctx.lineTo(32,-20);ctx.stroke();
-      ctx.shadowColor='#b197fc';ctx.shadowBlur=16;ctx.fillStyle='#e5dbff';ctx.beginPath();ctx.arc(34,-22,8,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-    } else {
-      ctx.fillStyle='#495057';ctx.strokeStyle='#172033';ctx.lineWidth=3;
-      ctx.beginPath();ctx.roundRect(-7,-9,58,18,5);ctx.fill();ctx.stroke();
-      ctx.fillStyle='#3bc9db';ctx.fillRect(34,-5,25,10);
-    }
   }
 
-  if(p.classId==='assassin' && p.meleeTimer>0){
+  if(classId==='assassin' && p.meleeTimer>0){
     const t=Math.max(0,Math.min(1,p.meleeTimer/260));
     ctx.globalAlpha=t;
     ctx.shadowColor='#c77dff';ctx.shadowBlur=20;
@@ -4755,6 +4749,7 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   }
   ctx.restore();
 }
+
 function drawMageCastCircle(p) {
   if (p.classId !== 'mage' || !p.magicCastUntil) return;
   const remaining = Math.max(0, Math.min(1, (p.magicCastUntil - Date.now()) / 460));
