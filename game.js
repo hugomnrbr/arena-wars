@@ -1142,11 +1142,11 @@ function drawCartoonHero(c, x, y, opts) {
 
   const wpnSprite = (wpn && wpn.useCustomInGame && wpn.customSprite) ? getItemSpriteImage(wpn.customSprite) : null;
   if (wpnSprite) {
-    const sc = wpn.customSpriteScale || 1.0;
-    const sh = 27 * sc;
+    const sc = Math.max(0.65, Math.min(1.8, Number(wpn.customSpriteScale) || 1));
+    const sh = Math.min(58, (wpn.weaponType === 'melee' ? 48 : 43) * sc);
     const ratio = wpnSprite.naturalWidth / Math.max(1, wpnSprite.naturalHeight);
-    const sw = Math.max(18, Math.min(62, sh * ratio));
-    c.drawImage(wpnSprite, -6, -sh / 2, sw, sh);
+    const sw = Math.max(34, Math.min(92, sh * ratio));
+    c.drawImage(wpnSprite, -sw * 0.34, -sh / 2, sw, sh);
   } else if (wpn.visual === 'crossbow') {
     c.fillStyle = '#862e9c';
     c.beginPath(); c.roundRect(-2, -4, 26, 8, 3); c.fill(); c.stroke();
@@ -4641,20 +4641,29 @@ function drawCustomWeaponOverlay(p) {
   const imagePath = weapon?.weaponSprite || (weapon?.useCustomInGame ? weapon.customSprite : null);
   const image = imagePath ? getItemSpriteImage(imagePath) : null;
   if (!image) return;
-  ctx.save();
-  ctx.translate(p.x + (p.facing || 1) * 10, p.y - 10);
-  if ((p.facing || 1) < 0) ctx.scale(-1, 1);
-  const localAim = p.facing > 0 ? p.aimAngle : Math.PI - p.aimAngle;
-  ctx.rotate(-Math.max(-0.95, Math.min(0.95, localAim || 0)));
-  const height = weapon?.weaponType === 'melee' ? 25 : 23;
+
+  // Arma independente do sprite, presa visualmente à região do tronco.
+  const facing = (p.facing || 1) < 0 ? -1 : 1;
+  const localAim = facing > 0 ? (p.aimAngle || 0) : Math.PI - (p.aimAngle || 0);
+  const aim = Math.max(-1.12, Math.min(1.12, localAim));
   const ratio = image.naturalWidth / Math.max(1, image.naturalHeight);
-  const width = Math.max(18, Math.min(58, height * ratio));
-  ctx.drawImage(image, 4, -height / 2, width, height);
+  const customScale = Math.max(0.65, Math.min(1.8, Number(weapon?.customSpriteScale) || 1));
+  const height = Math.min(58, (weapon?.weaponType === 'melee' ? 48 : 43) * customScale);
+  const width = Math.max(34, Math.min(92, height * ratio));
+
+  ctx.save();
+  // Pivô no peito: a arma gira com a mira sem ficar deslocada à frente do personagem.
+  ctx.translate(p.x + facing * 3, p.y - 34);
+  if (facing < 0) ctx.scale(-1, 1);
+  ctx.rotate(-aim);
+  ctx.translate(-(p.recoil || 0) * 0.45, 0);
+  ctx.drawImage(image, -width * 0.34, -height / 2, width, height);
+
   if (p.meleeTimer > 0) {
     ctx.strokeStyle = 'rgba(199,125,255,0.95)';
     ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.arc(width * 0.55, 0, weapon?.meleeRange || 88, -0.72, 0.72);
+    ctx.arc(width * 0.42, 0, weapon?.meleeRange || 88, -0.72, 0.72);
     ctx.stroke();
   }
   ctx.restore();
