@@ -2411,6 +2411,36 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
 }
 
 
+
+/* Ajuste fino: encerrar a área rolável antes do painel de detalhes. */
+body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-col{
+  min-height:0!important;
+  height:100%!important;
+  overflow:hidden!important;
+}
+body:not(.in-match-fullscreen) #game-shell #tab-inventory #bag-grid{
+  flex:1 1 0!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  overflow-y:auto!important;
+}
+body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-detail-panel{
+  flex:0 0 142px!important;
+  min-height:142px!important;
+  margin:1px 8px 8px!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:900px){
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-detail-panel{
+    flex-basis:118px!important;
+    min-height:118px!important;
+    margin:1px 5px 5px!important;
+  }
+}
+
 /* INVENTÁRIO — lista compacta e painel de detalhes separado, mantendo as proporções originais. */
 #game-shell #tab-inventory .inv-bag-col{display:flex!important;flex-direction:column!important;gap:0!important;min-height:0!important}
 #game-shell #tab-inventory .inv-bag-toolbar{flex:0 0 auto!important}
