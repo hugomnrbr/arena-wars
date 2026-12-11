@@ -2333,12 +2333,21 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
 }
 
 
-/* AJUSTE INVENTÁRIO MOBILE — aproxima as tabelas e centraliza o personagem no palco. */
+/* AJUSTE INVENTÁRIO MOBILE — alinha a base dos atributos à lista de itens. */
 @media (max-width:900px){
+  #game-shell #tab-inventory .inventory-layout{
+    align-items:stretch!important;
+  }
   #game-shell #tab-inventory .inv-showcase-col{
-    grid-template-rows:98px minmax(140px,auto)!important;
+    height:100%!important;
+    min-height:0!important;
+    grid-template-rows:98px minmax(0,1fr)!important;
     gap:1px!important;
-    align-content:start!important;
+    align-content:stretch!important;
+  }
+  #game-shell #tab-inventory .inv-bag-col{
+    height:100%!important;
+    min-height:0!important;
   }
   #game-shell #tab-inventory .inv-hero-stage{
     height:98px!important;
@@ -2391,8 +2400,11 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
     max-width:150px!important;font-size:7px!important;
   }
   #game-shell #tab-inventory .inv-stats-compare-box{
-    margin-top:6px!important;
-    align-self:start!important;
+    margin-top:1px!important;
+    height:100%!important;
+    min-height:0!important;
+    box-sizing:border-box!important;
+    align-self:stretch!important;
     position:relative!important;
     z-index:1!important;
   }
