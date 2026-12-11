@@ -1427,3 +1427,51 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
     width:16px!important;height:16px!important;
   }
 }
+
+
+/* INVENTARIO MOBILE LANDSCAPE — manter vitrine e itens lado a lado como no desktop. */
+@media (max-width:900px) and (orientation:landscape){
+  body:not(.in-match-fullscreen) #tab-inventory .inventory-layout{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    align-items:stretch!important;
+    gap:7px!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory .inv-showcase-col,
+  body:not(.in-match-fullscreen) #tab-inventory #bag-grid{
+    min-width:0!important;
+    width:100%!important;
+    max-width:100%!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory .inv-showcase-col{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:6px!important;
+    align-content:start!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory .inv-hero-stage{
+    min-height:150px!important;
+    height:150px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory #inventory-preview-canvas{
+    max-height:105px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory .inv-stats-compare-box{
+    min-width:0!important;
+    width:100%!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory #bag-grid{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    grid-auto-rows:min-content!important;
+    gap:5px!important;
+    align-content:start!important;
+  }
+  body:not(.in-match-fullscreen) #tab-inventory #bag-grid>*{min-width:0!important}
+  body:not(.in-match-fullscreen) #tab-inventory #inv-filters{
+    flex-wrap:wrap!important;
+    min-width:0!important;
+  }
+}
