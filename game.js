@@ -196,11 +196,14 @@ function exitFullscreenIfNeeded() {
   } catch (e) {}
 }
 
-$('btn-fullscreen').onclick = () => {
-  sfx.play('click');
-  if (document.fullscreenElement || document.webkitFullscreenElement) exitFullscreenIfNeeded();
-  else requestLandscapeFullscreen();
-};
+const desktopFullscreenButton = $('btn-fullscreen');
+if (desktopFullscreenButton) {
+  desktopFullscreenButton.onclick = () => {
+    sfx.play('click');
+    if (document.fullscreenElement || document.webkitFullscreenElement) exitFullscreenIfNeeded();
+    else requestLandscapeFullscreen();
+  };
+}
 async function handleMobileFullscreenRequest() {
   sfx.play('click');
   const entered = await requestLandscapeFullscreen();
