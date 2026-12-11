@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261208-lobby-scroll1">
-<link rel="stylesheet" href="lobby-cyber.css?v=20261211-skills-reference-layout2">
+<link rel="stylesheet" href="lobby-cyber.css?v=20261211-skills-reference-final1">
 <style>html.auth-required #game-shell{visibility:hidden!important;pointer-events:none!important}</style>
 </head>
 <body>
@@ -335,11 +335,12 @@
 
     <!-- ABA 3: BUILD DE HABILIDADES EM GRADE + TOOLTIP HOVER / 1 TOQUE -->
     <div id="tab-build" class="tab-panel">
-      <div class="panel-header split">
-        <div>
+      <div class="panel-header split build-skills-heading">
+        <div class="build-skills-heading-copy">
           <h2>⚡ Habilidades — <span id="build-class-label">Assassino (Nv. 1 / 20)</span></h2>
-          <p class="muted-text">Passe o mouse (ou dê <b>1 toque no celular</b>) em qualquer emblema de habilidade para abrir os detalhes e equipar na sua barra!</p>
+          <p class="muted-text">Selecione uma habilidade para ver detalhes e equipar na barra da classe ativa.</p>
         </div>
+        <div class="pill-cartoon class-pill build-heading-count" id="build-unlocked-count">MAGO: 1 / 20 DESBLOQUEADAS</div>
       </div>
 
       <!-- FILTRO DE HABILIDADES POR CLASSE -->
@@ -350,7 +351,6 @@
         <button class="filter-btn" data-skill-class="fighter">⚔️ Guerreiro (Lutador)</button>
         <button class="filter-btn" data-skill-class="tank">🛡️ Tank</button>
         <button class="filter-btn" data-skill-class="mage">🔮 Mago</button>
-        <div class="pill-cartoon class-pill" id="build-unlocked-count">1 / 20 Desbloqueadas</div>
       </div>
 
       <div class="build-deck-box">
