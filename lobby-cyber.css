@@ -1204,3 +1204,65 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
     top:2px!important;padding:0 3px!important;font-size:7px!important;line-height:9px!important;
   }
 }
+
+
+/* BARRA EQUIPADA: reduzir os seis cards para liberar altura às grades abaixo.
+   Mantém 6 colunas e não altera o desenho/posicionamento das demais seções. */
+@media (max-width:1100px) and (orientation:landscape){
+  body:not(.in-match-fullscreen) #tab-build .build-deck-box{
+    padding:7px 10px 9px!important;
+    margin:0!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .build-deck-box h3{
+    margin:0 0 5px!important;
+    font-size:12px!important;
+    line-height:1.1!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slots{
+    display:grid!important;
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    grid-auto-rows:88px!important;
+    gap:5px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot{
+    box-sizing:border-box!important;
+    width:100%!important;
+    height:88px!important;
+    min-height:88px!important;
+    max-height:88px!important;
+    padding:5px 3px!important;
+    gap:2px!important;
+    border-width:2px!important;
+    border-radius:10px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot.selected-slot{
+    border-width:2px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot .slot-key{
+    margin:0 0 1px!important;
+    padding:2px 5px!important;
+    font-size:8px!important;
+    line-height:1!important;
+    border-width:1px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot .s-icon{
+    height:27px!important;
+    min-height:27px!important;
+    font-size:22px!important;
+    line-height:1!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot .s-icon img.item-sprite-icon{
+    width:23px!important;
+    height:23px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot strong{
+    font-size:9px!important;
+    line-height:1.05!important;
+    white-space:normal!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot small{
+    margin-top:0!important;
+    font-size:8px!important;
+    line-height:1!important;
+  }
+}
