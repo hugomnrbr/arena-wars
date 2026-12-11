@@ -2021,3 +2021,47 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
     height:78px!important;min-height:78px!important;max-height:78px!important;
   }
 }
+
+
+/* Loja: somente categorias no topo; rolagem vertical restrita à lista de itens. */
+#game-shell #tab-shop.active{
+  display:flex!important;flex-direction:column!important;
+  min-height:0!important;height:100%!important;
+  overflow:hidden!important;gap:8px!important;
+}
+#game-shell #tab-shop .shop-categories-only{
+  flex:0 0 auto!important;min-height:0!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  padding:7px 10px!important;gap:0!important;
+}
+#game-shell #tab-shop .shop-categories-only #shop-filters{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+  gap:7px!important;width:100%!important;margin:0!important;
+}
+#game-shell #tab-shop .shop-categories-only #shop-filters .filter-btn{
+  flex:0 0 auto!important;
+}
+#game-shell #tab-shop .shop-content-layout{
+  flex:1 1 0!important;min-height:0!important;height:0!important;
+  overflow:hidden!important;align-items:stretch!important;
+}
+#game-shell #tab-shop .shop-content-layout > .shop-grid{
+  min-height:0!important;height:100%!important;max-height:100%!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain!important;scrollbar-width:thin!important;
+  scrollbar-color:#d5a640 rgba(5,16,30,.65)!important;
+  align-content:start!important;
+}
+#game-shell #tab-shop .shop-content-layout > .shop-grid::-webkit-scrollbar{width:8px}
+#game-shell #tab-shop .shop-content-layout > .shop-grid::-webkit-scrollbar-track{background:rgba(5,16,30,.65);border-radius:8px}
+#game-shell #tab-shop .shop-content-layout > .shop-grid::-webkit-scrollbar-thumb{background:#b88e36;border:1px solid #f3d27a;border-radius:8px}
+@media (max-width:900px) and (orientation:landscape){
+  #game-shell #tab-shop .shop-categories-only{padding:5px 7px!important}
+  #game-shell #tab-shop .shop-categories-only #shop-filters{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none!important}
+  #game-shell #tab-shop .shop-categories-only #shop-filters::-webkit-scrollbar{display:none}
+  #game-shell #tab-shop .shop-content-layout{grid-template-columns:minmax(0,1fr) minmax(185px,225px)!important}
+}
+@media (max-width:600px) and (orientation:portrait){
+  #game-shell #tab-shop .shop-content-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
+  #game-shell #tab-shop .shop-content-layout > .shop-grid{height:100%!important}
+}
