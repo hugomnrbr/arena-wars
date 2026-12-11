@@ -2357,7 +2357,7 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   #game-shell #tab-inventory #inventory-preview-canvas{
     width:min(100%,190px)!important;
     max-height:94px!important;
-    transform:translateY(-4px)!important;
+    transform:translateY(-8px)!important;
   }
   #game-shell #tab-inventory .inv-stage-top{
     top:3px!important;
