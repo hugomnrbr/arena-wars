@@ -450,6 +450,11 @@ const ITEMS = [
   { id: 'a_knight',     slot: 'armor',  visual: 'plate',    icon: '🛡️', name: 'Armadura de Paladino', rarity: 'epic',      price: 340, atk: 6,  def: 38, fireRate: 0,  moveSpeed: -4, crit: 4,  hp: 75, desc: 'Elmo com pluma dourada e ombreiras de aço.' },
   { id: 'a_archmage',   slot: 'armor',  visual: 'hat',      icon: '🎩', name: 'Chapéu Arquimago',     rarity: 'legendary', price: 540, atk: 24, def: 24, fireRate: 18, moveSpeed: 10, crit: 20, hp: 55, desc: 'Chapéu pontudo de mago com estrelas.' },
 
+  // CAPACETES
+  { id: 'h_leather', slot: 'helmet', visual: 'leather_helmet', icon: '🪖', name: 'Elmo de Couro', rarity: 'common', price: 0, atk: 0, def: 8, fireRate: 0, moveSpeed: 2, crit: 0, hp: 15, desc: 'Capacete leve inicial para proteger a cabeça.' },
+  { id: 'h_iron', slot: 'helmet', visual: 'iron_helmet', icon: '⛑️', name: 'Elmo de Ferro', rarity: 'rare', price: 220, atk: 2, def: 20, fireRate: 0, moveSpeed: -2, crit: 0, hp: 35, desc: 'Elmo reforçado que aumenta a defesa e a vida.' },
+  { id: 'h_arcane', slot: 'helmet', visual: 'arcane_helmet', icon: '🔮', name: 'Diadema Arcano', rarity: 'epic', price: 390, atk: 12, def: 12, fireRate: 8, moveSpeed: 4, crit: 8, hp: 25, desc: 'Diadema mágico que equilibra poder e proteção.' },
+
   // RELÍQUIAS
   { id: 'r_ring',       slot: 'relic',  visual: 'orb',      icon: '🔮', name: 'Esfera de Quartzo',    rarity: 'common',    price: 0,   atk: 4,  def: 4,  fireRate: 4,  moveSpeed: 4,  crit: 4,  desc: 'Orbe flutuante básico.' },
   { id: 'r_wings',      slot: 'relic',  visual: 'wings',    icon: '🪽', name: 'Asas Celestiais',      rarity: 'epic',      price: 350, atk: 12, def: 10, fireRate: 18, moveSpeed: 28, crit: 14, desc: 'Asas douradas nas costas do personagem.' },
@@ -709,7 +714,7 @@ const defaultState = {
     tank:     { level: 1, xp: 0 },
     mage:     { level: 1, xp: 0 }
   },
-  ownedItems: ['w_rusty', 'w_class_assassin', 'a_cloth', 'r_ring'],
+  ownedItems: ['w_rusty', 'w_class_assassin', 'a_cloth', 'h_leather', 'r_ring'],
   potionsCount: {
     p_heal_s: 2,
     p_heal_m: 1,
@@ -718,7 +723,7 @@ const defaultState = {
     p_spd: 1
   },
   equippedPotions: ['p_heal_s', 'p_atk'],
-  equipped: { weapon: 'w_class_assassin', armor: 'a_cloth', relic: 'r_ring' },
+  equipped: { weapon: 'w_class_assassin', armor: 'a_cloth', helmet: 'h_leather', relic: 'r_ring' },
   builds: {
     assassin: { actives: ['assassin_s1', null, null, null, null], passive: null },
     fighter:  { actives: ['fighter_s1',  null, null, null, null], passive: null },
@@ -825,13 +830,14 @@ function computeCombatStats(classId = playerState.selectedClass, equippedIds = p
     const eq = equippedIds || {};
     const wItem = ITEMS.find(it => it.id === eq.weapon);
     const aItem = ITEMS.find(it => it.id === eq.armor);
+    const hItem = ITEMS.find(it => it.id === eq.helmet);
     const rItem = ITEMS.find(it => it.id === eq.relic);
     const pasId = passiveId !== undefined ? passiveId : (playerState.builds[classId] && playerState.builds[classId].passive);
     const pasObj = pasId ? ALL_CLASS_SKILLS[classId].find(s => s.id === pasId) : null;
     const critDmgMult = pasObj && pasObj.kind === 'pas_crit' ? 1.75 : 1.50;
     const hpRegen = pasObj && pasObj.kind === 'pas_def' ? 3 : 0;
-    const eqPrec = (wItem && wItem.precision) || (aItem && aItem.precision) || (rItem && rItem.precision) || 0;
-    const eqRange = (wItem && wItem.range) || (aItem && aItem.range) || (rItem && rItem.range) || 0;
+    const eqPrec = (wItem && wItem.precision) || (aItem && aItem.precision) || (hItem && hItem.precision) || (rItem && rItem.precision) || 0;
+    const eqRange = (wItem && wItem.range) || (aItem && aItem.range) || (hItem && hItem.range) || (rItem && rItem.range) || 0;
     const blastRadius = (wItem && wItem.radius) || 48;
     const projColor = (wItem && wItem.color) || cls.color || '#ffe066';
     const eqStats = {
@@ -887,7 +893,7 @@ function computeCombatStats(classId = playerState.selectedClass, equippedIds = p
   let projColor = '#ffe066';
 
   if (equippedIds) {
-    for (const slot of ['weapon', 'armor', 'relic']) {
+    for (const slot of ['weapon', 'armor', 'helmet', 'relic']) {
       const item = ITEMS.find(it => it.id === equippedIds[slot]);
       if (!item) continue;
       equipBonus.atk += item.atk || 0;
@@ -980,6 +986,7 @@ function drawCartoonHero(c, x, y, opts) {
 
   const wpn = ITEMS.find(i => i.id === equipped.weapon) || ITEMS.find(i => i.slot === 'weapon');
   const arm = ITEMS.find(i => i.id === equipped.armor) || ITEMS.find(i => i.slot === 'armor');
+  const helmet = ITEMS.find(i => i.id === equipped.helmet) || ITEMS.find(i => i.slot === 'helmet');
   const rel = ITEMS.find(i => i.id === equipped.relic) || ITEMS.find(i => i.slot === 'relic');
 
   const speed = Math.abs(vx);
@@ -1124,6 +1131,25 @@ function drawCartoonHero(c, x, y, opts) {
   c.beginPath(); c.ellipse(6, -6, 5.6, 7.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
   c.fillStyle = '#0d1526';
   c.beginPath(); c.arc(7 + Math.cos(localAim) * 2, -6 - Math.sin(localAim) * 2, 2.8, 0, Math.PI * 2); c.fill();
+
+  // Capacete equipado: camada visual independente da armadura.
+  const helmetSprite = (helmet && helmet.useCustomInGame && helmet.customSprite) ? getItemSpriteImage(helmet.customSprite) : null;
+  if (helmetSprite) {
+    const sc = Math.max(0.55, Math.min(1.8, Number(helmet.customSpriteScale) || 1));
+    c.drawImage(helmetSprite, -19 * sc, -43 * sc, 38 * sc, 25 * sc);
+  } else if (helmet && helmet.visual === 'iron_helmet') {
+    c.fillStyle = '#adb5bd';
+    c.beginPath(); c.roundRect(-17, -31, 34, 17, 8); c.fill(); c.stroke();
+    c.fillStyle = '#495057'; c.fillRect(-2, -28, 4, 12);
+  } else if (helmet && helmet.visual === 'arcane_helmet') {
+    c.fillStyle = '#7950f2';
+    c.beginPath(); c.roundRect(-17, -30, 34, 13, 6); c.fill(); c.stroke();
+    c.fillStyle = '#ffd43b';
+    c.beginPath(); c.moveTo(-5, -28); c.lineTo(0, -43); c.lineTo(5, -28); c.closePath(); c.fill(); c.stroke();
+  } else if (helmet) {
+    c.fillStyle = '#9c6644';
+    c.beginPath(); c.roundRect(-16, -29, 32, 13, 7); c.fill(); c.stroke();
+  }
 
   if (!relSprite && rel.visual === 'halo') {
     c.strokeStyle = '#ffd43b';
@@ -1790,7 +1816,7 @@ function renderInventoryTab() {
   renderInventoryPreviewHero();
 
   // Comparativo de Atributos: SEM vs COM equipamentos
-  const statsWithoutEquip = computeCombatStats(cid, { weapon: null, armor: null, relic: null }, playerState.attrAlloc);
+  const statsWithoutEquip = computeCombatStats(cid, { weapon: null, armor: null, helmet: null, relic: null }, playerState.attrAlloc);
   const statsWithEquip = computeCombatStats(cid, playerState.equipped, playerState.attrAlloc);
 
   const compareRows = [
@@ -1832,8 +1858,8 @@ function renderInventoryTab() {
     `;
   }
 
-  const slotNames = { weapon: 'ARMA', armor: 'ARMADURA', relic: 'RELÍQUIA' };
-  const equippedEntries = ['weapon', 'armor', 'relic'].map(slot => {
+  const slotNames = { weapon: 'ARMA', armor: 'ARMADURA', helmet: 'CAPACETE', relic: 'RELÍQUIA' };
+  const equippedEntries = ['weapon', 'armor', 'helmet', 'relic'].map(slot => {
     const item = ITEMS.find(i => i.id === playerState.equipped[slot]) || ITEMS.find(i => i.slot === slot);
     return { key: slot, label: slotNames[slot], item, quantity: null };
   });
@@ -1871,7 +1897,9 @@ function renderInventoryTab() {
   // Lista de equipamentos + poções possuídas
   const ownedEquip = ITEMS.filter(i => i.slot !== 'potion' && playerState.ownedItems.includes(i.id));
   const ownedPotions = ITEMS.filter(i => i.slot === 'potion' && (playerState.potionsCount[i.id] || 0) > 0);
-  let allBag = [...ownedPotions, ...ownedEquip];
+  const slotOrder = { weapon: 0, armor: 1, helmet: 2, relic: 3, potion: 4 };
+  ownedEquip.sort((a, b) => slotOrder[a.slot] - slotOrder[b.slot]);
+  let allBag = [...ownedEquip, ...ownedPotions];
   if (currentInvFilter !== 'all') {
     allBag = allBag.filter(i => i.slot === currentInvFilter);
   }
@@ -2389,6 +2417,7 @@ function updateAdminToolbarFilters() {
       <button class="filter-btn ${currentAdminFilter === 'all' ? 'active' : ''}" data-admin-filter="all">⭐ Todos os Itens</button>
       <button class="filter-btn ${currentAdminFilter === 'weapon' ? 'active' : ''}" data-admin-filter="weapon">🔫 Armas</button>
       <button class="filter-btn ${currentAdminFilter === 'armor' ? 'active' : ''}" data-admin-filter="armor">🛡️ Armaduras</button>
+      <button class="filter-btn ${currentAdminFilter === 'helmet' ? 'active' : ''}" data-admin-filter="helmet">🪖 Capacetes</button>
       <button class="filter-btn ${currentAdminFilter === 'relic' ? 'active' : ''}" data-admin-filter="relic">💎 Relíquias</button>
       <button class="filter-btn ${currentAdminFilter === 'potion' ? 'active' : ''}" data-admin-filter="potion">🧪 Poções</button>
     `;
@@ -2429,7 +2458,7 @@ function renderAdminAssetsTab() {
       return true;
     });
 
-    const slotLabels = { weapon: '🔫 ARMA', armor: '🛡️ ARMADURA', relic: '💎 RELÍQUIA', potion: '🧪 POÇÃO' };
+    const slotLabels = { weapon: '🔫 ARMA', armor: '🛡️ ARMADURA', helmet: '🪖 CAPACETE', relic: '💎 RELÍQUIA', potion: '🧪 POÇÃO' };
 
     grid.innerHTML = list.map(item => {
       const custom = customAdminData.items[item.id] || {};
