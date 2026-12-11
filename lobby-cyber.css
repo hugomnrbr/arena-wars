@@ -1523,8 +1523,9 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
 #game-shell #tab-inventory .inv-equip-orbit:nth-child(1){right:2px;top:5px;left:auto;bottom:auto}
 #game-shell #tab-inventory .inv-equip-orbit:nth-child(2){right:2px;top:calc(50% - 31px);left:auto;bottom:auto}
 #game-shell #tab-inventory .inv-equip-orbit:nth-child(3){left:2px;top:5px;right:auto;bottom:auto}
-#game-shell #tab-inventory .inv-equip-orbit:nth-child(4){left:2px;top:calc(50% - 31px);right:auto;bottom:auto}
-#game-shell #tab-inventory .inv-equip-orbit:nth-child(5){left:2px;bottom:5px;right:auto;top:auto;transform:none}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(4){right:2px;bottom:5px;left:auto;top:auto}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(5){left:2px;top:calc(50% - 31px);right:auto;bottom:auto}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(6){left:2px;bottom:5px;right:auto;top:auto;transform:none}
 #game-shell #tab-inventory .inv-equip-orbit:hover,
 #game-shell #tab-inventory .inv-equip-orbit:focus-visible,
 #game-shell #tab-inventory .inv-equip-orbit.selected{
@@ -1666,3 +1667,8 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   #game-shell #tab-inventory .bag-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
   #game-shell #tab-inventory .bag-grid>.brawl-card{min-height:58px!important;max-height:68px!important}
 }
+
+/* Slot de capacete independente — ícone e destaque próprios */
+#game-shell #tab-inventory .inv-equip-orbit[data-equip-info="helmet"]{border-color:#c7a5ff!important;background:linear-gradient(145deg,#34294d,#101a31)!important}
+#game-shell #tab-inventory .inv-equip-orbit[data-equip-info="helmet"] .inv-equip-slot-label{color:#e2d2ff!important}
+#game-shell #tab-inventory .inv-equip-orbit[data-equip-info="helmet"].selected{border-color:#e0c5ff!important;box-shadow:0 0 0 2px rgba(210,170,255,.22),0 0 15px rgba(190,140,255,.32)!important}
