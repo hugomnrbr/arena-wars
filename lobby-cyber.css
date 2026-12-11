@@ -1888,3 +1888,136 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   #game-shell #tab-shop .shop-detail-description{font-size:9px!important}
   #game-shell #tab-shop .shop-buy-button{min-height:34px!important;padding:6px!important;font-size:9px!important}
 }
+
+
+/* CORREÇÃO REAL: slots sem deslocamentos antigos, atributos com scroll e tiles menores. */
+#game-shell #tab-inventory .equipped-slots{
+  display:grid!important;
+  grid-template-columns:38px minmax(0,1fr) 38px!important;
+  grid-template-rows:repeat(3,minmax(34px,1fr))!important;
+  align-items:center!important;justify-items:center!important;
+  gap:4px 6px!important;
+  inset:7px 4px 23px!important;
+}
+#game-shell #tab-inventory .equipped-slots > .inv-equip-orbit{
+  position:relative!important;
+  inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  transform:none!important;float:none!important;
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  max-width:34px!important;max-height:34px!important;margin:0!important;
+  padding:2px!important;box-sizing:border-box!important;
+}
+#game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(1){grid-column:1!important;grid-row:1!important}
+#game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(2){grid-column:3!important;grid-row:1!important}
+#game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(3){grid-column:1!important;grid-row:2!important}
+#game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(4){grid-column:3!important;grid-row:2!important}
+#game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(5){grid-column:1!important;grid-row:3!important}
+#game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(6){grid-column:3!important;grid-row:3!important}
+#game-shell #tab-inventory .equipped-slots > .inv-equip-tooltip{
+  position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:2px!important;
+  transform:translateX(-50%)!important;width:calc(100% - 82px)!important;
+  max-width:260px!important;z-index:9!important;
+}
+#game-shell #tab-inventory #inventory-preview-canvas{
+  position:relative!important;z-index:2!important;
+  width:min(100%,145px)!important;max-height:calc(100% - 22px)!important;
+}
+
+/* A aba passa a rolar por dentro: nenhum atributo fica escondido abaixo da dobra. */
+@media (max-width:900px) and (orientation:landscape){
+  #game-shell #tab-attributes.active{
+    display:flex!important;flex-direction:column!important;
+    height:100%!important;min-height:0!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    padding-bottom:12px!important;
+  }
+  #game-shell #tab-attributes .panel-header{flex:0 0 auto!important}
+  #game-shell #tab-attributes .attr-allocator-grid{
+    display:grid!important;flex:0 0 auto!important;
+    height:auto!important;min-height:max-content!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(138px,auto)!important;
+    align-items:stretch!important;gap:7px!important;
+    overflow:visible!important;padding-bottom:8px!important;
+  }
+  #game-shell #tab-attributes .attr-card{
+    min-height:138px!important;height:auto!important;
+    padding:7px 6px!important;gap:5px!important;
+    overflow:visible!important;justify-content:space-between!important;
+  }
+  #game-shell #tab-attributes .attr-card-top{min-height:24px!important}
+  #game-shell #tab-attributes .attr-icon{font-size:21px!important}
+  #game-shell #tab-attributes .attr-val-big{font-size:22px!important;line-height:1.1!important}
+  #game-shell #tab-attributes .attr-card h3{font-size:11px!important;line-height:1.15!important}
+  #game-shell #tab-attributes .attr-card .muted-text{font-size:8px!important;line-height:1.2!important}
+  #game-shell #tab-attributes .attr-breakdown{font-size:8px!important;line-height:1.25!important;padding:3px 4px!important;white-space:normal!important}
+  #game-shell #tab-attributes .attr-controls{gap:3px!important}
+  #game-shell #tab-attributes .attr-controls button{min-height:26px!important;padding:4px 2px!important;font-size:8px!important}
+  #game-shell #tab-attributes .attr-controls span{font-size:8px!important}
+}
+@media (max-width:600px) and (orientation:portrait){
+  #game-shell #tab-attributes.active{
+    display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important;
+    overflow-x:hidden!important;overflow-y:auto!important;padding-bottom:12px!important;
+  }
+  #game-shell #tab-attributes .attr-allocator-grid{
+    display:grid!important;flex:0 0 auto!important;height:auto!important;min-height:max-content!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(142px,auto)!important;overflow:visible!important;
+  }
+  #game-shell #tab-attributes .attr-card{height:auto!important;min-height:142px!important;overflow:visible!important}
+}
+
+/* Os cartões da loja agora têm largura e altura menores de verdade (não só o desenho). */
+#game-shell #tab-shop .shop-grid{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fill,minmax(78px,86px))!important;
+  justify-content:start!important;align-content:start!important;
+  gap:8px!important;padding:8px 2px 16px!important;
+}
+#game-shell #tab-shop .shop-grid > .shop-item-tile{
+  box-sizing:border-box!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-between!important;
+  width:86px!important;min-width:86px!important;max-width:86px!important;
+  height:86px!important;min-height:86px!important;max-height:86px!important;
+  aspect-ratio:auto!important;padding:5px!important;gap:2px!important;overflow:hidden!important;
+}
+#game-shell #tab-shop .shop-grid > .shop-item-tile .shop-item-icon-art{
+  flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;
+  max-height:35px!important;font-size:27px!important;line-height:1!important;
+}
+#game-shell #tab-shop .shop-grid > .shop-item-tile .shop-item-icon-art img{
+  width:auto!important;height:auto!important;max-width:34px!important;max-height:34px!important;object-fit:contain!important;
+}
+#game-shell #tab-shop .shop-grid > .shop-item-tile .shop-item-name{
+  flex:0 0 auto!important;font-size:9px!important;line-height:1.05!important;
+}
+#game-shell #tab-shop .shop-grid > .shop-item-tile .shop-item-price{
+  flex:0 0 auto!important;padding:2px!important;font-size:9px!important;line-height:1!important;
+}
+@media (max-width:900px) and (orientation:landscape){
+  #game-shell #tab-inventory .equipped-slots{grid-template-columns:32px minmax(0,1fr) 32px!important;inset:5px 3px 19px!important;gap:3px!important}
+  #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit{
+    width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;
+    max-width:29px!important;max-height:29px!important;
+  }
+  #game-shell #tab-inventory .inv-equip-icon{font-size:15px!important}
+  #game-shell #tab-inventory .inv-equip-icon img.item-sprite-icon{width:19px!important;height:19px!important}
+  #game-shell #tab-shop .shop-grid{grid-template-columns:repeat(auto-fill,minmax(62px,72px))!important;gap:6px!important}
+  #game-shell #tab-shop .shop-grid > .shop-item-tile{
+    width:72px!important;min-width:72px!important;max-width:72px!important;
+    height:72px!important;min-height:72px!important;max-height:72px!important;padding:4px!important;
+  }
+  #game-shell #tab-shop .shop-grid > .shop-item-tile .shop-item-icon-art{max-height:26px!important;font-size:22px!important}
+  #game-shell #tab-shop .shop-grid > .shop-item-tile .shop-item-icon-art img{max-width:25px!important;max-height:25px!important}
+  #game-shell #tab-shop .shop-grid > .shop-item-tile .shop-item-name,
+  #game-shell #tab-shop .shop-grid > .shop-item-tile .shop-item-price{font-size:8px!important}
+}
+@media (max-width:600px) and (orientation:portrait){
+  #game-shell #tab-shop .shop-grid{grid-template-columns:repeat(auto-fill,minmax(68px,78px))!important}
+  #game-shell #tab-shop .shop-grid > .shop-item-tile{
+    width:78px!important;min-width:78px!important;max-width:78px!important;
+    height:78px!important;min-height:78px!important;max-height:78px!important;
+  }
+}
