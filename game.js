@@ -1933,9 +1933,14 @@ function renderInventoryTab() {
     }).join('');
 
   $('bag-grid').querySelectorAll('[data-item-info-toggle]').forEach(toggle => {
+    const tile = toggle.closest('[data-item-tile]');
+    tile.addEventListener('mouseenter', () => {
+      tile.classList.add('info-hover');
+      positionItemInfoPopover(tile);
+    });
+    tile.addEventListener('mouseleave', () => tile.classList.remove('info-hover'));
     toggle.addEventListener('click', event => {
       event.stopPropagation();
-      const tile = toggle.closest('[data-item-tile]');
       const willOpen = !tile.classList.contains('info-open');
       $('bag-grid').querySelectorAll('[data-item-tile].info-open').forEach(el => {
         el.classList.remove('info-open');
@@ -1943,6 +1948,7 @@ function renderInventoryTab() {
       });
       tile.classList.toggle('info-open', willOpen);
       toggle.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) positionItemInfoPopover(tile);
     });
   });
 
@@ -2009,9 +2015,14 @@ function renderShopTab() {
   }).join('');
 
   $('shop-grid').querySelectorAll('[data-item-info-toggle]').forEach(toggle => {
+    const tile = toggle.closest('[data-item-tile]');
+    tile.addEventListener('mouseenter', () => {
+      tile.classList.add('info-hover');
+      positionItemInfoPopover(tile);
+    });
+    tile.addEventListener('mouseleave', () => tile.classList.remove('info-hover'));
     toggle.addEventListener('click', event => {
       event.stopPropagation();
-      const tile = toggle.closest('[data-item-tile]');
       const willOpen = !tile.classList.contains('info-open');
       $('shop-grid').querySelectorAll('[data-item-tile].info-open').forEach(el => {
         el.classList.remove('info-open');
@@ -2019,6 +2030,7 @@ function renderShopTab() {
       });
       tile.classList.toggle('info-open', willOpen);
       toggle.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) positionItemInfoPopover(tile);
     });
   });
 
@@ -2047,6 +2059,23 @@ function renderShopTab() {
       }
     };
   });
+}
+
+function positionItemInfoPopover(tile) {
+  const pop = tile?.querySelector('.inv-item-popover, .shop-item-popover');
+  if (!tile || !pop) return;
+  pop.style.display = 'flex';
+  pop.style.flexDirection = 'column';
+  const rect = tile.getBoundingClientRect();
+  const popRect = pop.getBoundingClientRect();
+  const margin = 8;
+  let left = rect.left + rect.width / 2 - popRect.width / 2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - popRect.width - margin));
+  let top = rect.bottom + 7;
+  if (top + popRect.height > window.innerHeight - margin) top = rect.top - popRect.height - 7;
+  top = Math.max(margin, Math.min(top, window.innerHeight - popRect.height - margin));
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.top = `${Math.round(top)}px`;
 }
 
 function renderItemIcon(icon, fallback = '⚔️', cls = '') {
