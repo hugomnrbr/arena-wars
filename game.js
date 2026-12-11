@@ -2001,7 +2001,9 @@ function renderShopTab() {
           ${owned ? '<span class="shop-item-owned-mark">✓</span>' : ''}
           ${isPotion && qty ? `<span class="shop-item-qty">x${qty}</span>` : ''}
         </button>
+        <span class="shop-item-price">🪙 ${item.price}</span>
         <div class="shop-item-popover" role="group" aria-label="Informações de ${item.name}">
+          <button type="button" class="shop-info-close" data-shop-info-close aria-label="Fechar informações">×</button>
           <span class="shop-item-type">${isPotion ? 'CONSUMÍVEL' : item.slot.toUpperCase()} · ${item.rarity.toUpperCase()}</span>
           <strong>${item.name}</strong>
           <p>${item.desc || ''}</p>
@@ -2016,11 +2018,6 @@ function renderShopTab() {
 
   $('shop-grid').querySelectorAll('[data-item-info-toggle]').forEach(toggle => {
     const tile = toggle.closest('[data-item-tile]');
-    tile.addEventListener('mouseenter', () => {
-      tile.classList.add('info-hover');
-      positionItemInfoPopover(tile);
-    });
-    tile.addEventListener('mouseleave', () => tile.classList.remove('info-hover'));
     toggle.addEventListener('click', event => {
       event.stopPropagation();
       const willOpen = !tile.classList.contains('info-open');
@@ -2031,6 +2028,11 @@ function renderShopTab() {
       tile.classList.toggle('info-open', willOpen);
       toggle.setAttribute('aria-expanded', String(willOpen));
       if (willOpen) positionItemInfoPopover(tile);
+    });
+    tile.querySelector('[data-shop-info-close]')?.addEventListener('click', event => {
+      event.stopPropagation();
+      tile.classList.remove('info-open', 'info-hover');
+      toggle.setAttribute('aria-expanded', 'false');
     });
   });
 
