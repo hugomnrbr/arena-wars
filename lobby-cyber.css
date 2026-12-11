@@ -2164,3 +2164,27 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   #game-shell #tab-shop .shop-detail-price strong{font-size:12px!important}
   #game-shell #tab-shop .shop-buy-button{min-height:26px!important;padding:3px 5px!important;font-size:8px!important}
 }
+
+/* INVENTÁRIO: separar os cards na rolagem e posicionar corretamente os detalhes. */
+#game-shell #tab-inventory #bag-grid{
+  grid-auto-rows:clamp(76px, 8vw, 104px)!important;
+  grid-auto-flow:row!important;
+  align-content:start!important;
+  align-items:stretch!important;
+  row-gap:9px!important;
+}
+#game-shell #tab-inventory #bag-grid > .inv-item-tile{
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  aspect-ratio:auto!important;
+  align-self:stretch!important;
+  margin:0!important;
+}
+#game-shell #tab-inventory .inv-item-popover{
+  position:fixed!important;
+  transform:none!important;
+  z-index:1000!important;
+  max-width:calc(100vw - 16px)!important;
+}
