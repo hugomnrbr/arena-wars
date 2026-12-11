@@ -1598,11 +1598,9 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   background:linear-gradient(155deg,#173858,#08182c);color:#edf6ff;
   box-shadow:0 12px 30px rgba(0,0,0,.65);text-align:left;
 }
-#game-shell #tab-inventory .inv-item-tile:hover .inv-item-popover,
-#game-shell #tab-inventory .inv-item-tile:focus-within .inv-item-popover,
+#game-shell #tab-inventory .inv-item-tile.info-hover .inv-item-popover,
 #game-shell #tab-inventory .inv-item-tile.info-open .inv-item-popover,
-#game-shell #tab-shop .shop-item-tile:hover .shop-item-popover,
-#game-shell #tab-shop .shop-item-tile:focus-within .shop-item-popover,
+#game-shell #tab-shop .shop-item-tile.info-hover .shop-item-popover,
 #game-shell #tab-shop .shop-item-tile.info-open .shop-item-popover{display:flex;flex-direction:column;gap:7px}
 #game-shell #tab-inventory .inv-item-popover strong,
 #game-shell #tab-shop .shop-item-popover strong{color:#ffd36b;font-size:13px}
