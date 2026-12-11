@@ -1840,16 +1840,16 @@ function renderInventoryTab() {
   }
 
   const slotNames = { weapon: 'ARMA', armor: 'ARMADURA', relic: 'RELÍQUIA', helmet: 'CAPACETE' };
-  const equippedEntries = ['weapon', 'armor', 'relic', 'helmet'].map(slot => {
+  const equippedEntries = ['relic', 'potion-0', 'potion-1', 'weapon', 'armor', 'helmet'].map(slot => {
+    if (slot.startsWith('potion-')) {
+      const idx = Number(slot.slice(-1));
+      const pid = playerState.equippedPotions[idx];
+      const pot = ITEMS.find(i => i.id === pid);
+      const qty = pot ? (playerState.potionsCount[pot.id] || 0) : 0;
+      return { key: slot, label: `POÇÃO [${idx === 0 ? 'Q' : 'E'}]`, item: pot, quantity: qty };
+    }
     const item = ITEMS.find(i => i.id === playerState.equipped[slot]) || ITEMS.find(i => i.slot === slot);
     return { key: slot, label: slotNames[slot], item, quantity: null };
-  });
-  const potKeys = ['Q', 'E'];
-  [0, 1].forEach(idx => {
-    const pid = playerState.equippedPotions[idx];
-    const pot = ITEMS.find(i => i.id === pid);
-    const qty = pot ? (playerState.potionsCount[pot.id] || 0) : 0;
-    equippedEntries.push({ key: `potion-${idx}`, label: `POÇÃO [${potKeys[idx]}]`, item: pot, quantity: qty });
   });
   const equippedHtml = equippedEntries.map(entry => {
     const item = entry.item;
