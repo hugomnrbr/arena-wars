@@ -1557,7 +1557,7 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
 #game-shell #tab-inventory #bag-grid{
   flex:1 1 0!important;height:0!important;min-height:0!important;width:100%!important;
   display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
-  grid-auto-rows:min-content!important;align-content:start!important;gap:8px!important;
+  grid-auto-rows:minmax(68px,auto)!important;align-content:start!important;gap:8px!important;
   padding:10px!important;overflow-y:auto!important;overflow-x:hidden!important;
   overscroll-behavior:contain!important;scrollbar-width:thin!important;
 }
