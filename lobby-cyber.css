@@ -1672,3 +1672,107 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
 #game-shell #tab-inventory .inv-equip-orbit[data-equip-info="helmet"]{border-color:#c7a5ff!important;background:linear-gradient(145deg,#34294d,#101a31)!important}
 #game-shell #tab-inventory .inv-equip-orbit[data-equip-info="helmet"] .inv-equip-slot-label{color:#e2d2ff!important}
 #game-shell #tab-inventory .inv-equip-orbit[data-equip-info="helmet"].selected{border-color:#e0c5ff!important;box-shadow:0 0 0 2px rgba(210,170,255,.22),0 0 15px rgba(190,140,255,.32)!important}
+
+/* INVENTÁRIO — composição e proporções da referência estilonovoinventario.jpeg */
+#game-shell #tab-inventory{
+  padding:0!important;gap:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;overflow:hidden!important;
+}
+#game-shell #tab-inventory .inventory-layout{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr);align-items:stretch;gap:12px!important;
+  width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden;
+}
+#game-shell #tab-inventory .inv-showcase-col{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(265px,1.02fr) minmax(220px,.88fr)!important;
+  gap:10px!important;min-height:0;height:100%;
+}
+#game-shell #tab-inventory .inv-hero-stage{
+  min-height:0!important;height:100%!important;padding:12px!important;
+  border:2px solid #d2a83e!important;border-radius:12px!important;
+  background:radial-gradient(ellipse at 50% 48%,#174778 0%,#0b2341 58%,#06172c 100%)!important;
+}
+#game-shell #tab-inventory #inventory-preview-canvas{
+  position:absolute!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-43%)!important;width:min(52%,340px)!important;
+  height:auto!important;max-height:82%!important;z-index:1;
+}
+#game-shell #tab-inventory .inv-stage-top{margin:0!important}
+#game-shell #tab-inventory .inv-stage-top .brawl-badge-pill{font-size:11px!important;padding:6px 10px!important}
+#game-shell #tab-inventory .equipped-slots{inset:0!important}
+#game-shell #tab-inventory .inv-equip-orbit{
+  width:66px!important;height:66px!important;border-radius:9px!important;
+  background:linear-gradient(145deg,#173657,#0b1b30)!important;
+}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(1){left:5%;top:38%;right:auto;bottom:auto}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(2){left:22%;top:38%;right:auto;bottom:auto}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(3){left:39%;top:38%;right:auto;bottom:auto}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(4){right:31%;top:38%;left:auto;bottom:auto}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(5){right:14%;top:38%;left:auto;bottom:auto}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(6){right:1%;top:38%;left:auto;bottom:auto}
+#game-shell #tab-inventory .inv-equip-slot-label{bottom:-18px!important;font-size:10px!important}
+#game-shell #tab-inventory .inv-equip-icon{font-size:34px!important}
+#game-shell #tab-inventory .inv-stage-caption{display:none!important}
+#game-shell #tab-inventory .inv-stats-compare-box{
+  min-height:0;height:100%;overflow:hidden;padding:12px 14px!important;
+  border:2px solid #d2a83e!important;border-radius:12px!important;
+  background:linear-gradient(180deg,#102743,#091a30)!important;
+}
+#game-shell #tab-inventory .inv-stats-compare-box h4{
+  display:flex;justify-content:space-between;align-items:center;
+  margin:0 0 8px!important;font-size:16px!important;
+}
+#game-shell #tab-inventory .inv-compare-table th{font-size:12px!important;padding:5px 6px!important}
+#game-shell #tab-inventory .inv-compare-table td{font-size:13px!important;padding:6px!important}
+#game-shell #tab-inventory .inv-inventory-col{
+  display:grid;grid-template-rows:56px minmax(0,1fr);gap:10px;min-width:0;min-height:0;height:100%;
+}
+#game-shell #tab-inventory .inv-filter-bar{
+  display:flex!important;flex-wrap:nowrap!important;align-items:stretch;gap:7px!important;
+  min-width:0;overflow-x:auto;overflow-y:hidden;padding:0!important;margin:0!important;
+}
+#game-shell #tab-inventory .inv-filter-bar .filter-btn{
+  height:54px!important;min-height:54px!important;padding:7px 12px!important;
+  font-size:12px!important;border-radius:7px!important;flex:1 0 auto!important;
+}
+#game-shell #tab-inventory .inv-bag-panel{
+  min-height:0;height:100%;overflow:hidden;padding:12px!important;
+  border:2px solid #d2a83e!important;border-radius:12px!important;
+}
+#game-shell #tab-inventory .inv-bag-heading{margin:0 0 12px!important;padding:0 4px 9px!important}
+#game-shell #tab-inventory .inv-bag-heading h3{font-size:18px!important}
+#game-shell #tab-inventory .bag-grid{
+  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  grid-auto-rows:min-content;gap:8px!important;overflow-y:auto;overflow-x:hidden;
+  align-content:start;min-height:0;padding:0 2px 6px!important;
+}
+#game-shell #tab-inventory .bag-grid>.brawl-card{
+  min-height:72px!important;max-height:none!important;aspect-ratio:1/1!important;
+  border:1px solid #4d7198!important;border-radius:8px!important;
+}
+#game-shell #tab-inventory .bag-grid .brawl-art{font-size:36px!important}
+#game-shell #tab-inventory .bag-grid .brawl-art img.item-sprite-icon{
+  width:88%!important;height:88%!important;max-width:58px!important;max-height:58px!important;
+}
+#game-shell #tab-inventory .bag-grid .brawl-price-footer .cartoon-btn{
+  min-height:16px!important;height:16px!important;font-size:8px!important;
+}
+@media(max-width:1000px){
+ #game-shell #tab-inventory .inv-equip-orbit{width:54px!important;height:54px!important}
+ #game-shell #tab-inventory .inv-equip-slot-label{font-size:8px!important}
+ #game-shell #tab-inventory .bag-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+ #game-shell #tab-inventory .inventory-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto;height:auto;max-height:none;overflow:visible}
+ #game-shell #tab-inventory .inv-showcase-col{grid-template-rows:250px auto!important}
+ #game-shell #tab-inventory .inv-inventory-col{grid-template-rows:48px minmax(300px,1fr);min-height:420px}
+ #game-shell #tab-inventory .inv-filter-bar .filter-btn{height:46px!important;min-height:46px!important;padding:5px 9px!important;font-size:10px!important}
+ #game-shell #tab-inventory .inv-bag-panel{min-height:380px}
+ #game-shell #tab-inventory .bag-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
+@media(max-width:480px){
+ #game-shell #tab-inventory .bag-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #game-shell #tab-inventory .inv-equip-orbit{width:48px!important;height:48px!important}
+ #game-shell #tab-inventory .inv-equip-slot-label{font-size:7px!important}
+}
