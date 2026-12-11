@@ -1796,6 +1796,15 @@ function renderInventoryPreviewHero() {
   const ctx = invCanvas.getContext('2d');
   ctx.clearRect(0, 0, invCanvas.width, invCanvas.height);
 
+  // Amplia o desenho real do personagem no preview mobile, não apenas o elemento canvas.
+  const mobilePreview = window.matchMedia('(max-width: 900px)').matches;
+  if (mobilePreview) {
+    ctx.save();
+    ctx.translate(130, 140);
+    ctx.scale(1.28, 1.28);
+    ctx.translate(-130, -140);
+  }
+
   const cls = CLASSES[playerState.selectedClass];
   // Plataforma luminosa sob o personagem
   ctx.fillStyle = 'rgba(13,21,38,0.48)';
@@ -1818,6 +1827,7 @@ function renderInventoryPreviewHero() {
     onGround: true,
     equipped: playerState.equipped
   });
+  if (mobilePreview) ctx.restore();
 }
 
 function renderInventoryTab() {
