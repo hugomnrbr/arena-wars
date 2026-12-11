@@ -2102,3 +2102,65 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   #game-shell #tab-shop .shop-detail-stock{font-size:8px!important}
   #game-shell #tab-shop .shop-buy-button{min-height:29px!important;padding:4px 6px!important;font-size:8px!important}
 }
+
+
+/* Detalhes da loja: sem barra de rolagem, conteúdo compacto e centralizado no painel. */
+#game-shell #tab-shop .shop-content-layout{
+  min-height:0!important;align-items:stretch!important;
+}
+#game-shell #tab-shop .shop-detail-panel{
+  position:relative!important;top:auto!important;align-self:center!important;
+  box-sizing:border-box!important;width:100%!important;height:auto!important;
+  max-height:none!important;min-height:0!important;
+  overflow:visible!important;overflow-y:visible!important;overflow-x:visible!important;
+  display:flex!important;flex-direction:column!important;
+  justify-content:center!important;align-items:stretch!important;
+  gap:5px!important;padding:8px!important;
+}
+#game-shell #tab-shop .shop-detail-topline{flex:0 0 auto!important;font-size:8px!important}
+#game-shell #tab-shop .shop-detail-art{
+  flex:0 0 48px!important;align-self:center!important;
+  width:54px!important;height:48px!important;min-height:48px!important;
+  font-size:28px!important;
+}
+#game-shell #tab-shop .shop-detail-art img{max-width:90%!important;max-height:90%!important}
+#game-shell #tab-shop .shop-detail-panel .shop-item-type{flex:0 0 auto!important;font-size:8px!important;text-align:center!important}
+#game-shell #tab-shop .shop-detail-panel h3{
+  flex:0 0 auto!important;margin:0!important;text-align:center!important;
+  font-size:14px!important;line-height:1.12!important;
+}
+#game-shell #tab-shop .shop-detail-description{
+  flex:0 0 auto!important;margin:0!important;text-align:center!important;
+  font-size:9px!important;line-height:1.22!important;
+}
+#game-shell #tab-shop .shop-detail-bonuses{
+  flex:0 0 auto!important;gap:3px!important;padding:5px!important;
+  font-size:9px!important;line-height:1.2!important;text-align:center!important;
+}
+#game-shell #tab-shop .shop-detail-bonuses strong{font-size:8px!important}
+#game-shell #tab-shop .shop-detail-bonuses span{line-height:1.2!important;overflow-wrap:anywhere!important}
+#game-shell #tab-shop .shop-detail-stock{flex:0 0 auto!important;font-size:8px!important;text-align:center!important}
+#game-shell #tab-shop .shop-detail-footer{
+  flex:0 0 auto!important;display:flex!important;flex-direction:column!important;
+  gap:5px!important;margin:0!important;
+}
+#game-shell #tab-shop .shop-detail-price{flex:0 0 auto!important}
+#game-shell #tab-shop .shop-detail-price strong{font-size:14px!important}
+#game-shell #tab-shop .shop-buy-button{
+  flex:0 0 auto!important;width:100%!important;min-height:31px!important;
+  padding:5px 6px!important;font-size:9px!important;line-height:1.1!important;
+}
+#game-shell #tab-shop .shop-detail-empty{
+  flex:0 0 auto!important;min-height:0!important;padding:10px 5px!important;
+  justify-content:center!important;text-align:center!important;
+}
+@media (max-width:900px) and (orientation:landscape){
+  #game-shell #tab-shop .shop-detail-panel{gap:3px!important;padding:5px!important}
+  #game-shell #tab-shop .shop-detail-art{flex-basis:34px!important;width:40px!important;height:34px!important;min-height:34px!important;font-size:21px!important}
+  #game-shell #tab-shop .shop-detail-panel h3{font-size:11px!important}
+  #game-shell #tab-shop .shop-detail-description{font-size:8px!important;line-height:1.15!important}
+  #game-shell #tab-shop .shop-detail-bonuses{padding:3px!important;font-size:8px!important}
+  #game-shell #tab-shop .shop-detail-stock{font-size:7px!important}
+  #game-shell #tab-shop .shop-detail-price strong{font-size:12px!important}
+  #game-shell #tab-shop .shop-buy-button{min-height:26px!important;padding:3px 5px!important;font-size:8px!important}
+}
