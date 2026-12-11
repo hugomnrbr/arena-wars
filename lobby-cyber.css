@@ -2188,3 +2188,64 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   z-index:1000!important;
   max-width:calc(100vw - 16px)!important;
 }
+
+
+/* INVENTARIO — acabamento cyber da referência (somente cores e efeitos; sem alterar geometria). */
+#game-shell #tab-inventory .inv-hero-stage{
+  border-color:#dcae43!important;
+  background:
+    radial-gradient(ellipse at 50% 46%,rgba(39,115,166,.38),transparent 62%),
+    linear-gradient(145deg,#0b1d35 0%,#071326 100%)!important;
+  box-shadow:inset 0 0 22px rgba(48,190,255,.16),0 0 12px rgba(24,146,218,.16)!important;
+}
+#game-shell #tab-inventory .inv-stats-compare-box,
+#game-shell #tab-inventory .inv-bag-col{
+  border-color:#dcae43!important;
+  background:linear-gradient(150deg,#0d2340 0%,#071529 100%)!important;
+  box-shadow:inset 0 0 18px rgba(54,166,226,.12),0 4px 14px rgba(0,0,0,.32)!important;
+}
+#game-shell #tab-inventory .inv-stats-compare-box h4,
+#game-shell #tab-inventory .inv-bag-toolbar{
+  color:#f5c95f!important;
+  border-color:#2674a5!important;
+  background:linear-gradient(90deg,rgba(16,57,91,.94),rgba(8,28,51,.96))!important;
+}
+#game-shell #tab-inventory .inv-bag-heading strong,
+#game-shell #tab-inventory .inv-compare-table th{
+  color:#f5c95f!important;
+}
+#game-shell #tab-inventory .inv-bag-heading span,
+#game-shell #tab-inventory .inv-compare-table td{
+  color:#b9d5ee!important;
+}
+#game-shell #tab-inventory #inv-filters .filter-btn{
+  border-color:#286b9a!important;
+  color:#c6e7ff!important;
+  background:linear-gradient(145deg,#123457,#091a30)!important;
+  box-shadow:inset 0 0 9px rgba(56,174,238,.10)!important;
+}
+#game-shell #tab-inventory #inv-filters .filter-btn.active,
+#game-shell #tab-inventory #inv-filters .filter-btn:hover{
+  border-color:#f0bd4c!important;
+  color:#ffe19a!important;
+  background:linear-gradient(145deg,#25496b,#102743)!important;
+  box-shadow:0 0 10px rgba(62,183,255,.22),inset 0 0 9px rgba(255,204,92,.12)!important;
+}
+#game-shell #tab-inventory .inv-item-tile{
+  border-color:#347eac!important;
+  background:linear-gradient(145deg,#123657,#081a30)!important;
+  box-shadow:inset 0 0 12px rgba(62,177,239,.15),0 3px 9px rgba(0,0,0,.34)!important;
+}
+#game-shell #tab-inventory .inv-item-tile.selected-brawl,
+#game-shell #tab-inventory .inv-item-tile.info-open{
+  border-color:#f0c45b!important;
+  box-shadow:0 0 0 1px rgba(240,196,91,.75),0 0 14px rgba(48,176,239,.26)!important;
+}
+#game-shell #tab-inventory .inv-item-popover{
+  border-color:#e2b64d!important;
+  background:linear-gradient(150deg,#153b5d,#07182d)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.68),0 0 12px rgba(46,170,235,.16)!important;
+}
+#game-shell #tab-inventory .inv-item-popover strong{
+  color:#ffda79!important;
+}
