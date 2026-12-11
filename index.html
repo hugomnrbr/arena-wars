@@ -393,21 +393,23 @@
           </div>
           <div class="inv-stats-compare-box" id="inv-stats-compare"></div>
         </div>
-        <section class="inv-bag-col" aria-label="Mochila de itens">
-          <div class="inv-bag-toolbar">
-            <div class="inv-bag-heading"><strong>LISTA DE ITENS</strong><span>Equipamentos, poções e relíquias</span></div>
-            <div class="shop-filters" id="inv-filters">
-              <button class="filter-btn active" data-inv-filter="all">Todos</button>
-              <button class="filter-btn" data-inv-filter="weapon">🔫 Armas</button>
-              <button class="filter-btn" data-inv-filter="armor">🛡️ Armaduras</button>
-              <button class="filter-btn" data-inv-filter="helmet">🪖 Capacetes</button>
-              <button class="filter-btn" data-inv-filter="relic">💎 Relíquias</button>
-              <button class="filter-btn" data-inv-filter="potion">🧪 Poções</button>
+        <div class="inv-bag-area" aria-label="Mochila e detalhes dos itens">
+          <section class="inv-bag-col" aria-label="Lista de itens">
+            <div class="inv-bag-toolbar">
+              <div class="inv-bag-heading"><strong>LISTA DE ITENS</strong><span>Equipamentos, poções e relíquias</span></div>
+              <div class="shop-filters" id="inv-filters">
+                <button class="filter-btn active" data-inv-filter="all">Todos</button>
+                <button class="filter-btn" data-inv-filter="weapon">🔫 Armas</button>
+                <button class="filter-btn" data-inv-filter="armor">🛡️ Armaduras</button>
+                <button class="filter-btn" data-inv-filter="helmet">🪖 Capacetes</button>
+                <button class="filter-btn" data-inv-filter="relic">💎 Relíquias</button>
+                <button class="filter-btn" data-inv-filter="potion">🧪 Poções</button>
+              </div>
             </div>
-          </div>
-          <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
+            <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
+          </section>
           <section class="inv-bag-detail-panel" id="bag-detail-panel" aria-live="polite" aria-label="Detalhes do item selecionado"></section>
-        </section>
+        </div>
       </div>
     </div>
 
