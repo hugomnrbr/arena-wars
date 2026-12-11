@@ -2249,3 +2249,37 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
 #game-shell #tab-inventory .inv-item-popover strong{
   color:#ffda79!important;
 }
+
+
+/* CORREÇÃO DESKTOP — impedir que a vitrine e a mochila colapsem para altura zero. */
+@media (min-width:901px){
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory.active{
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:480px!important;
+    height:auto!important;
+    overflow:visible!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inventory-layout{
+    display:grid!important;
+    grid-template-columns:minmax(280px,.85fr) minmax(0,1.15fr)!important;
+    flex:1 0 auto!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:450px!important;
+    overflow:visible!important;
+    align-items:stretch!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-showcase-col{
+    min-height:450px!important;
+    grid-template-rows:minmax(220px,1fr) minmax(180px,.8fr)!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-col{
+    min-height:450px!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory #bag-grid{
+    flex:1 1 auto!important;
+    height:auto!important;
+    min-height:280px!important;
+  }
+}
