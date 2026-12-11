@@ -1176,3 +1176,113 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   #game-shell #tab-build .skill-emblem-icon img.item-sprite-icon{width:25px!important;height:25px!important}
   #game-shell #tab-build .skill-emblem-lvl{font-size:9px!important;bottom:5px!important}
 }
+
+
+/* AJUSTE FINO — HABILIDADES COMPACTAS, SEM ROLAGEM */
+body:not(.in-match-fullscreen) #tab-build.active{
+  display:flex!important;flex-direction:column!important;
+  gap:8px!important;padding:8px!important;
+  height:100%!important;min-height:0!important;max-height:100%!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+}
+body:not(.in-match-fullscreen) #tab-build.active>*{min-width:0!important;max-width:100%!important}
+body:not(.in-match-fullscreen) #tab-build .skill-filter-bar{
+  flex:0 0 auto!important;min-height:44px!important;max-height:48px!important;
+  gap:5px!important;padding:5px 8px!important;overflow:hidden!important;
+}
+body:not(.in-match-fullscreen) #tab-build .skill-filter-bar .filter-label{font-size:12px!important}
+body:not(.in-match-fullscreen) #tab-build .skill-filter-bar .filter-btn{
+  min-height:31px!important;padding:4px 8px!important;font-size:10px!important;
+}
+body:not(.in-match-fullscreen) #tab-build #build-unlocked-count{
+  padding:5px 8px!important;font-size:10px!important;white-space:nowrap!important;
+}
+body:not(.in-match-fullscreen) #tab-build .build-deck-box{
+  flex:0 0 auto!important;padding:8px 10px!important;
+}
+body:not(.in-match-fullscreen) #tab-build .build-deck-box h3{
+  margin:0 0 7px!important;font-size:13px!important;line-height:1.1!important;
+}
+body:not(.in-match-fullscreen) #tab-build .deck-slots{
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:7px!important;
+}
+body:not(.in-match-fullscreen) #tab-build .deck-slot{
+  min-height:105px!important;height:105px!important;padding:6px 4px!important;gap:2px!important;
+  border-width:1.5px!important;border-radius:9px!important;
+}
+body:not(.in-match-fullscreen) #tab-build .deck-slot .slot-key{
+  margin:0 0 2px!important;padding:2px 6px!important;font-size:9px!important;border-width:1px!important;
+}
+body:not(.in-match-fullscreen) #tab-build .deck-slot .s-icon{
+  min-height:29px!important;font-size:24px!important;
+}
+body:not(.in-match-fullscreen) #tab-build .deck-slot .s-icon img.item-sprite-icon{
+  width:27px!important;height:27px!important;
+}
+body:not(.in-match-fullscreen) #tab-build .deck-slot strong{
+  font-size:10px!important;line-height:1.05!important;
+}
+body:not(.in-match-fullscreen) #tab-build .deck-slot small{font-size:9px!important}
+body:not(.in-match-fullscreen) #tab-build .skill-emblem-layout{
+  flex:1 1 0!important;min-height:0!important;
+  grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)!important;
+  gap:9px!important;align-items:stretch!important;
+}
+body:not(.in-match-fullscreen) #tab-build .skill-branch-box{
+  min-height:0!important;overflow:hidden!important;padding:8px 9px!important;
+}
+body:not(.in-match-fullscreen) #tab-build .skill-branch-box h3{
+  margin:0 0 7px!important;font-size:13px!important;line-height:1.1!important;
+}
+body:not(.in-match-fullscreen) #tab-build .skill-emblem-grid{
+  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  gap:4px 3px!important;padding:2px 0!important;
+}
+body:not(.in-match-fullscreen) #tab-build .passive-emblem-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:4px 3px!important;
+}
+body:not(.in-match-fullscreen) #tab-build .skill-emblem{
+  width:clamp(39px,4.1vw,59px)!important;
+  height:clamp(43px,4.6vw,65px)!important;
+}
+body:not(.in-match-fullscreen) #tab-build .skill-emblem::before{inset:4px!important}
+body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon{font-size:clamp(17px,2vw,25px)!important}
+body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon img.item-sprite-icon{
+  width:clamp(20px,2.1vw,29px)!important;height:clamp(20px,2.1vw,29px)!important;
+}
+body:not(.in-match-fullscreen) #tab-build .skill-emblem-lvl{
+  bottom:4px!important;padding:1px 4px!important;font-size:9px!important;
+}
+body:not(.in-match-fullscreen) #tab-build .skill-emblem-slot-badge{
+  top:3px!important;padding:1px 3px!important;font-size:8px!important;
+}
+@media(max-width:900px){
+  body:not(.in-match-fullscreen) #tab-build .skill-filter-bar .filter-btn{
+    font-size:9px!important;padding:3px 5px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-filter-bar .filter-label{font-size:10px!important}
+  body:not(.in-match-fullscreen) #tab-build .deck-slots{gap:4px!important}
+  body:not(.in-match-fullscreen) #tab-build .deck-slot{min-height:88px!important;height:88px!important}
+  body:not(.in-match-fullscreen) #tab-build .deck-slot strong{font-size:9px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-layout{
+    grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)!important;gap:6px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem{
+    width:clamp(30px,5.1vw,45px)!important;height:clamp(34px,5.7vw,50px)!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon{font-size:17px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon img.item-sprite-icon{
+    width:19px!important;height:19px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-lvl{font-size:7px!important;bottom:3px!important}
+}
+@media(max-height:620px){
+  body:not(.in-match-fullscreen) #tab-build.active{gap:5px!important;padding:5px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-filter-bar{min-height:36px!important;max-height:39px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-filter-bar .filter-btn{min-height:27px!important}
+  body:not(.in-match-fullscreen) #tab-build .deck-slot{height:76px!important;min-height:76px!important}
+  body:not(.in-match-fullscreen) #tab-build .deck-slot .s-icon{min-height:22px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-branch-box{padding:5px 7px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem{width:36px!important;height:40px!important}
+}
