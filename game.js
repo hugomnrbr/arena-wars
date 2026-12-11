@@ -398,9 +398,6 @@ const ALL_CLASS_SKILLS = {
 
 // ================= ITENS: ARMAS, ARMADURAS, RELÍQUIAS & POÇÕES ESSENCIAIS =================
 const ITEMS = [
-  // CAPACETE INICIAL (slot independente; itens reais podem ser adicionados depois)
-  { id: 'h_training', slot: 'helmet', icon: '🪖', name: 'Capacete de Treino', rarity: 'common', price: 0, hp: 20, def: 8, desc: 'Capacete básico de treinamento. Slot independente de armadura.' },
-
   // POÇÕES ESSENCIAIS (CONSUMÍVEIS DE BATALHA)
   {
     id: 'p_heal_s', slot: 'potion', potionKind: 'heal', icon: '🧪',
@@ -712,7 +709,7 @@ const defaultState = {
     tank:     { level: 1, xp: 0 },
     mage:     { level: 1, xp: 0 }
   },
-  ownedItems: ['w_rusty', 'w_class_assassin', 'a_cloth', 'r_ring', 'h_training'],
+  ownedItems: ['w_rusty', 'w_class_assassin', 'a_cloth', 'r_ring'],
   potionsCount: {
     p_heal_s: 2,
     p_heal_m: 1,
@@ -721,7 +718,7 @@ const defaultState = {
     p_spd: 1
   },
   equippedPotions: ['p_heal_s', 'p_atk'],
-  equipped: { weapon: 'w_class_assassin', armor: 'a_cloth', relic: 'r_ring', helmet: 'h_training' },
+  equipped: { weapon: 'w_class_assassin', armor: 'a_cloth', relic: 'r_ring' },
   builds: {
     assassin: { actives: ['assassin_s1', null, null, null, null], passive: null },
     fighter:  { actives: ['fighter_s1',  null, null, null, null], passive: null },
@@ -741,11 +738,10 @@ function loadState() {
       return {
         ...defaultState,
         ...p,
-        ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin', 'h_training'])],
+        ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin'])],
         equipped: {
           ...defaultState.equipped,
           ...(p.equipped || {}),
-          helmet: p.equipped?.helmet || defaultState.equipped.helmet,
           weapon: p.selectedClass === 'assassin' && (!p.equipped?.weapon || p.equipped.weapon === 'w_rusty')
             ? 'w_class_assassin' : (p.equipped?.weapon || defaultState.equipped.weapon)
         },
@@ -830,13 +826,12 @@ function computeCombatStats(classId = playerState.selectedClass, equippedIds = p
     const wItem = ITEMS.find(it => it.id === eq.weapon);
     const aItem = ITEMS.find(it => it.id === eq.armor);
     const rItem = ITEMS.find(it => it.id === eq.relic);
-    const hItem = ITEMS.find(it => it.id === eq.helmet);
     const pasId = passiveId !== undefined ? passiveId : (playerState.builds[classId] && playerState.builds[classId].passive);
     const pasObj = pasId ? ALL_CLASS_SKILLS[classId].find(s => s.id === pasId) : null;
     const critDmgMult = pasObj && pasObj.kind === 'pas_crit' ? 1.75 : 1.50;
     const hpRegen = pasObj && pasObj.kind === 'pas_def' ? 3 : 0;
-    const eqPrec = (wItem && wItem.precision) || (aItem && aItem.precision) || (rItem && rItem.precision) || (hItem && hItem.precision) || 0;
-    const eqRange = (wItem && wItem.range) || (aItem && aItem.range) || (rItem && rItem.range) || (hItem && hItem.range) || 0;
+    const eqPrec = (wItem && wItem.precision) || (aItem && aItem.precision) || (rItem && rItem.precision) || 0;
+    const eqRange = (wItem && wItem.range) || (aItem && aItem.range) || (rItem && rItem.range) || 0;
     const blastRadius = (wItem && wItem.radius) || 48;
     const projColor = (wItem && wItem.color) || cls.color || '#ffe066';
     const eqStats = {
@@ -856,8 +851,6 @@ function computeCombatStats(classId = playerState.selectedClass, equippedIds = p
       windResistMult: Math.max(0.15, 1 - Math.min(85, Math.max(0, eqPrec)) / 100),
       breakdown: {}
     };
-    eqStats.hp += (hItem && hItem.hp) || 0;
-    eqStats.def += (hItem && hItem.def) || 0;
     for (const k of ['hp', 'atk', 'def', 'fireRate', 'moveSpeed', 'crit']) {
       eqStats.breakdown[k] = { base: eqStats[k], upgraded: 0, equip: 0, passive: 0, growthPct: 0, growthVal: 0, total: eqStats[k] };
     }
@@ -894,7 +887,7 @@ function computeCombatStats(classId = playerState.selectedClass, equippedIds = p
   let projColor = '#ffe066';
 
   if (equippedIds) {
-    for (const slot of ['weapon', 'armor', 'relic', 'helmet']) {
+    for (const slot of ['weapon', 'armor', 'relic']) {
       const item = ITEMS.find(it => it.id === equippedIds[slot]);
       if (!item) continue;
       equipBonus.atk += item.atk || 0;
@@ -1797,7 +1790,7 @@ function renderInventoryTab() {
   renderInventoryPreviewHero();
 
   // Comparativo de Atributos: SEM vs COM equipamentos
-  const statsWithoutEquip = computeCombatStats(cid, { weapon: null, armor: null, relic: null, helmet: null }, playerState.attrAlloc);
+  const statsWithoutEquip = computeCombatStats(cid, { weapon: null, armor: null, relic: null }, playerState.attrAlloc);
   const statsWithEquip = computeCombatStats(cid, playerState.equipped, playerState.attrAlloc);
 
   const compareRows = [
@@ -1839,17 +1832,17 @@ function renderInventoryTab() {
     `;
   }
 
-  const slotNames = { weapon: 'ARMA', armor: 'ARMADURA', relic: 'RELÍQUIA', helmet: 'CAPACETE' };
-  const equippedEntries = ['relic', 'potion-0', 'potion-1', 'weapon', 'armor', 'helmet'].map(slot => {
-    if (slot.startsWith('potion-')) {
-      const idx = Number(slot.slice(-1));
-      const pid = playerState.equippedPotions[idx];
-      const pot = ITEMS.find(i => i.id === pid);
-      const qty = pot ? (playerState.potionsCount[pot.id] || 0) : 0;
-      return { key: slot, label: `POÇÃO [${idx === 0 ? 'Q' : 'E'}]`, item: pot, quantity: qty };
-    }
+  const slotNames = { weapon: 'ARMA', armor: 'ARMADURA', relic: 'RELÍQUIA' };
+  const equippedEntries = ['weapon', 'armor', 'relic'].map(slot => {
     const item = ITEMS.find(i => i.id === playerState.equipped[slot]) || ITEMS.find(i => i.slot === slot);
     return { key: slot, label: slotNames[slot], item, quantity: null };
+  });
+  const potKeys = ['Q', 'E'];
+  [0, 1].forEach(idx => {
+    const pid = playerState.equippedPotions[idx];
+    const pot = ITEMS.find(i => i.id === pid);
+    const qty = pot ? (playerState.potionsCount[pot.id] || 0) : 0;
+    equippedEntries.push({ key: `potion-${idx}`, label: `POÇÃO [${potKeys[idx]}]`, item: pot, quantity: qty });
   });
   const equippedHtml = equippedEntries.map(entry => {
     const item = entry.item;
