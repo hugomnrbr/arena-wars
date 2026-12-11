@@ -1269,6 +1269,7 @@ function drawCartoonHero(c, x, y, opts) {
 // ================= LOBBY UI & INTERAÇÃO =================
 let selectedQueueMode = '1v1';
 let currentShopFilter = 'all';
+let selectedShopItemId = null;
 let currentInvFilter = 'all';
 let currentSkillClassFilter = 'current';
 let selectedBuildSlot = 0;
@@ -2002,78 +2003,86 @@ function renderInventoryTab() {
 
 // ================= ABA LOJA ESTILO BRAWL =================
 function renderShopTab() {
+  const grid = $('shop-grid');
+  const detail = $('shop-detail-panel');
+  if (!grid || !detail) return;
+
   const filtered = ITEMS.filter(i => i.price > 0 && (currentShopFilter === 'all' || i.slot === currentShopFilter));
-  $('shop-grid').innerHTML = filtered.map(item => {
+  if (!filtered.some(i => i.id === selectedShopItemId)) {
+    selectedShopItemId = filtered[0]?.id || null;
+  }
+
+  grid.innerHTML = filtered.map(item => {
     const isPotion = item.slot === 'potion';
     const owned = !isPotion && playerState.ownedItems.includes(item.id);
     const qty = isPotion ? (playerState.potionsCount[item.id] || 0) : 0;
-    const canBuy = playerState.gold >= item.price;
+    const selected = item.id === selectedShopItemId;
     return `
-      <div class="shop-item-tile rarity-${item.rarity || 'common'}" data-item-tile>
-        <button type="button" class="shop-item-icon-button" data-item-info-toggle aria-label="Ver informações de ${item.name}" aria-expanded="false">
-          <span class="shop-item-icon-art">${renderItemIcon(item.icon, isPotion ? '🧪' : '⚔️')}</span>
-          ${owned ? '<span class="shop-item-owned-mark">✓</span>' : ''}
-          ${isPotion && qty ? `<span class="shop-item-qty">x${qty}</span>` : ''}
-        </button>
+      <button type="button" class="shop-item-tile rarity-${item.rarity || 'common'} ${selected ? 'selected-shop-item' : ''}" data-shop-select="${item.id}" aria-pressed="${selected}">
+        <span class="shop-item-icon-art">${renderItemIcon(item.icon, isPotion ? '🧪' : '⚔️')}</span>
+        <span class="shop-item-name">${item.name}</span>
         <span class="shop-item-price">🪙 ${item.price}</span>
-        <div class="shop-item-popover" role="group" aria-label="Informações de ${item.name}">
-          <button type="button" class="shop-info-close" data-shop-info-close aria-label="Fechar informações">×</button>
-          <span class="shop-item-type">${isPotion ? 'CONSUMÍVEL' : item.slot.toUpperCase()} · ${item.rarity.toUpperCase()}</span>
-          <strong>${item.name}</strong>
-          <p>${item.desc || ''}</p>
-          <small>${formatItemBonuses(item)}</small>
-          <button class="cartoon-btn gold-btn" data-buy-id="${item.id}" ${(owned || !canBuy) ? 'disabled' : ''}>
-            ${owned ? '✓ ADQUIRIDO' : canBuy ? `🪙 ${item.price} COMPRAR` : `🪙 ${item.price} (FALTA OURO)`}
-          </button>
-        </div>
-      </div>
+        ${owned ? '<span class="shop-item-owned-mark">✓</span>' : ''}
+        ${isPotion && qty ? `<span class="shop-item-qty">x${qty}</span>` : ''}
+      </button>
     `;
-  }).join('');
+  }).join('') || '<div class="inv-empty-state">Nenhum produto nesta categoria.</div>';
 
-  $('shop-grid').querySelectorAll('[data-item-info-toggle]').forEach(toggle => {
-    const tile = toggle.closest('[data-item-tile]');
-    toggle.addEventListener('click', event => {
-      event.stopPropagation();
-      const willOpen = !tile.classList.contains('info-open');
-      $('shop-grid').querySelectorAll('[data-item-tile].info-open').forEach(el => {
-        el.classList.remove('info-open');
-        el.querySelector('[data-item-info-toggle]')?.setAttribute('aria-expanded', 'false');
-      });
-      tile.classList.toggle('info-open', willOpen);
-      toggle.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) positionItemInfoPopover(tile);
-    });
-    tile.querySelector('[data-shop-info-close]')?.addEventListener('click', event => {
-      event.stopPropagation();
-      tile.classList.remove('info-open', 'info-hover');
-      toggle.setAttribute('aria-expanded', 'false');
-    });
+  const selectedItem = filtered.find(i => i.id === selectedShopItemId);
+  if (!selectedItem) {
+    detail.innerHTML = '<div class="shop-detail-empty"><span>🛒</span><strong>Selecione um produto</strong><p>Escolha um item na grade para ver seus detalhes.</p></div>';
+    return;
+  }
+
+  const isPotion = selectedItem.slot === 'potion';
+  const owned = !isPotion && playerState.ownedItems.includes(selectedItem.id);
+  const qty = isPotion ? (playerState.potionsCount[selectedItem.id] || 0) : 0;
+  const canBuy = playerState.gold >= selectedItem.price;
+  const canUseClass = !selectedItem.classId || selectedItem.classId === playerState.selectedClass;
+  const buyLabel = owned ? '✓ ADQUIRIDO' : !canUseClass ? 'EXCLUSIVO DE OUTRA CLASSE' : canBuy ? `🪙 COMPRAR · ${selectedItem.price} OURO` : `FALTAM ${selectedItem.price - playerState.gold} OURO`;
+
+  detail.innerHTML = `
+    <div class="shop-detail-topline"><span>DETALHES DO PRODUTO</span><span class="shop-detail-rarity">${(selectedItem.rarity || 'comum').toUpperCase()}</span></div>
+    <div class="shop-detail-art">${renderItemIcon(selectedItem.icon, isPotion ? '🧪' : '⚔️')}</div>
+    <span class="shop-item-type">${isPotion ? 'CONSUMÍVEL' : selectedItem.slot.toUpperCase()}</span>
+    <h3>${selectedItem.name}</h3>
+    <p class="shop-detail-description">${selectedItem.desc || 'Equipamento para sua jornada na Arena.'}</p>
+    <div class="shop-detail-bonuses"><strong>ATRIBUTOS</strong><span>${formatItemBonuses(selectedItem)}</span></div>
+    ${isPotion ? `<div class="shop-detail-stock">Em seu inventário: <b>x${qty}</b></div>` : ''}
+    <div class="shop-detail-footer">
+      <div class="shop-detail-price"><small>PREÇO</small><strong>🪙 ${selectedItem.price}</strong></div>
+      <button type="button" class="shop-buy-button ${owned ? 'is-owned' : ''}" data-buy-id="${selectedItem.id}" ${(owned || !canBuy || !canUseClass) ? 'disabled' : ''}>${buyLabel}</button>
+    </div>
+  `;
+
+  grid.querySelectorAll('[data-shop-select]').forEach(button => {
+    button.onclick = () => {
+      selectedShopItemId = button.dataset.shopSelect;
+      sfx.play('click');
+      renderShopTab();
+    };
   });
 
-  $('shop-grid').querySelectorAll('[data-buy-id]').forEach(btn => {
-    btn.onclick = () => {
-      const item = ITEMS.find(i => i.id === btn.dataset.buyId);
-      if (!item || playerState.gold < item.price) return;
+  detail.querySelector('[data-buy-id]')?.addEventListener('click', () => {
+    const item = ITEMS.find(i => i.id === selectedItem.id);
+    if (!item || playerState.gold < item.price || (!isPotion && playerState.ownedItems.includes(item.id))) return;
 
-      if (item.slot === 'potion') {
-        sfx.play('victory');
-        playerState.gold -= item.price;
-        playerState.potionsCount[item.id] = (playerState.potionsCount[item.id] || 0) + 1;
-        if (!playerState.equippedPotions.includes(item.id)) {
-          if (!playerState.equippedPotions[0]) playerState.equippedPotions[0] = item.id;
-          else if (!playerState.equippedPotions[1]) playerState.equippedPotions[1] = item.id;
-        }
-        saveState();
-        refreshLobbyUI();
-      } else if (!playerState.ownedItems.includes(item.id)) {
-        sfx.play('victory');
-        playerState.gold -= item.price;
-        playerState.ownedItems.push(item.id);
-        if (!item.classId || item.classId === playerState.selectedClass) playerState.equipped[item.slot] = item.id;
-        saveState();
-        refreshLobbyUI();
+    if (item.slot === 'potion') {
+      sfx.play('victory');
+      playerState.gold -= item.price;
+      playerState.potionsCount[item.id] = (playerState.potionsCount[item.id] || 0) + 1;
+      if (!playerState.equippedPotions.includes(item.id)) {
+        if (!playerState.equippedPotions[0]) playerState.equippedPotions[0] = item.id;
+        else if (!playerState.equippedPotions[1]) playerState.equippedPotions[1] = item.id;
       }
-    };
+    } else {
+      sfx.play('victory');
+      playerState.gold -= item.price;
+      playerState.ownedItems.push(item.id);
+      if (!item.classId || item.classId === playerState.selectedClass) playerState.equipped[item.slot] = item.id;
+    }
+    saveState();
+    refreshLobbyUI();
   });
 }
 
