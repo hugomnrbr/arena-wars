@@ -2565,3 +2565,64 @@ body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-detail-panel{
     height:100%!important;
   }
 }
+
+/* ESTRUTURA DEFINITIVA: janela da lista e painel de detalhes são caixas irmãs. */
+#game-shell #tab-inventory .inv-bag-area{
+  display:flex!important;
+  flex-direction:column!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:100%!important;
+  overflow:hidden!important;
+  gap:1px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#game-shell #tab-inventory .inv-bag-area > .inv-bag-col{
+  display:flex!important;
+  flex:1 1 0!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#game-shell #tab-inventory .inv-bag-area > .inv-bag-detail-panel{
+  flex:0 0 142px!important;
+  height:142px!important;
+  min-height:142px!important;
+  max-height:142px!important;
+  margin:0 0 0!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:900px){
+  #game-shell #tab-inventory .inv-bag-area{
+    height:100%!important;
+    min-height:0!important;
+    gap:1px!important;
+  }
+  #game-shell #tab-inventory .inv-bag-area > .inv-bag-col{
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+  }
+  #game-shell #tab-inventory .inv-bag-area > .inv-bag-detail-panel{
+    flex:0 0 118px!important;
+    height:118px!important;
+    min-height:118px!important;
+    max-height:118px!important;
+    margin:0!important;
+    padding:7px!important;
+  }
+}
+@media(max-width:900px) and (orientation:landscape){
+  #game-shell #tab-inventory .inventory-layout{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  }
+  #game-shell #tab-inventory .inv-bag-area{
+    min-height:0!important;
+    height:100%!important;
+  }
+}
