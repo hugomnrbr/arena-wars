@@ -379,28 +379,14 @@
       <div class="classes-grid brawl-cards-grid" id="classes-grid"></div>
     </div>
 
-    <!-- ABA 5: INVENTÁRIO — layout de referência; IDs funcionais preservados -->
+    <!-- ABA 5: INVENTÁRIO — estrutura alinhada à referência -->
     <div id="tab-inventory" class="tab-panel">
-      <div class="inv-page-heading">
-        <div class="inv-page-title">
-          <h2><span aria-hidden="true">🎒</span> Inventário, Equipamentos &amp; Poções</h2>
-          <p class="muted-text">Gerencie seus equipamentos, poções e relíquias e compare os atributos do personagem.</p>
-        </div>
-      </div>
-      <div class="shop-filters inv-filter-bar" id="inv-filters" aria-label="Filtrar itens do inventário">
-        <button class="filter-btn active" data-inv-filter="all">TODOS</button>
-        <button class="filter-btn" data-inv-filter="potion">🧪 POÇÕES</button>
-        <button class="filter-btn" data-inv-filter="weapon">⚔️ ARMAS</button>
-        <button class="filter-btn" data-inv-filter="armor">🛡️ ARMADURAS</button>
-        <button class="filter-btn" data-inv-filter="relic">💎 RELÍQUIAS</button>
-        <button class="filter-btn" data-inv-filter="helmet">🪖 CAPACETES</button>
-      </div>
       <div class="inventory-layout enhanced-inv-layout">
         <div class="inv-showcase-col">
           <div class="inv-hero-stage">
             <div class="inv-stage-top">
               <span class="brawl-badge-pill" id="inv-hero-class-badge">🗡️ ASSASSINO</span>
-              <span class="brawl-badge-pill gold" id="inv-hero-lvl-badge">NV. 1</span>
+              <span class="brawl-badge-pill gold" id="inv-hero-lvl-badge">CONTA NV.1 · CLASSE NV.1</span>
             </div>
             <canvas id="inventory-preview-canvas" width="260" height="190"></canvas>
             <div class="equipped-slots" id="equipped-slots" aria-label="Equipamentos ao redor do personagem"></div>
@@ -408,13 +394,23 @@
           </div>
           <div class="inv-stats-compare-box" id="inv-stats-compare"></div>
         </div>
-        <section class="inv-bag-panel" aria-label="Lista de itens">
-          <div class="inv-bag-heading">
-            <h3>Lista de Itens</h3>
-            <p>Equipamentos, Poções &amp; Relíquias</p>
+        <div class="inv-inventory-col">
+          <div class="shop-filters inv-filter-bar" id="inv-filters" aria-label="Filtrar itens do inventário">
+            <button class="filter-btn active" data-inv-filter="all">TODOS</button>
+            <button class="filter-btn" data-inv-filter="potion">🧪 POÇÕES</button>
+            <button class="filter-btn" data-inv-filter="weapon">⚔️ ARMAS</button>
+            <button class="filter-btn" data-inv-filter="armor">🛡️ ARMADURAS</button>
+            <button class="filter-btn" data-inv-filter="relic">💎 RELÍQUIAS</button>
+            <button class="filter-btn" data-inv-filter="helmet">🪖 CAPACETES</button>
           </div>
-          <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
-        </section>
+          <section class="inv-bag-panel" aria-label="Lista de itens">
+            <div class="inv-bag-heading">
+              <h3>Lista de Itens</h3>
+              <p>Equipamentos, Poções &amp; Relíquias</p>
+            </div>
+            <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
+          </section>
+        </div>
       </div>
     </div>
 
