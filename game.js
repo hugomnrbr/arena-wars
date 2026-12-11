@@ -1281,7 +1281,9 @@ function refreshLobbyUI() {
   const availPts = availableAttrPoints();
   const build = playerState.builds[cid];
 
-  $('top-class-badge').innerHTML = `<svg class="ic"><use href="#i-swords"/></svg>${cls.name.toUpperCase()} - NV. CLASSE ${cp.level}/20`;
+  // O selo de classe no topo foi removido do HTML; atualize-o apenas se existir.
+  const topClassBadge = $('top-class-badge');
+  if (topClassBadge) topClassBadge.innerHTML = `<svg class="ic"><use href="#i-swords"/></svg>${cls.name.toUpperCase()} - NV. CLASSE ${cp.level}/20`;
   $('top-level').textContent = `CONTA NV. ${playerState.accountLevel} / 100`;
   const reqAcc = accountXpNeeded(playerState.accountLevel);
   $('top-xp-text').textContent = playerState.accountLevel >= 100 ? 'MÁX' : `${playerState.accountXp}/${reqAcc}`;
