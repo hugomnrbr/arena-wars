@@ -1403,3 +1403,27 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
     font-size:6px!important;line-height:8px!important;
   }
 }
+
+
+/* Ajuste fino: ampliar um pouco os emblemas ativos e passivos para aproveitar a altura livre */
+@media (max-width:1100px) and (orientation:landscape){
+  #game-shell #tab-build .skill-emblem-grid{
+    grid-template-rows:repeat(2,42px)!important;
+    grid-auto-rows:42px!important;
+    row-gap:3px!important;
+  }
+  #game-shell #tab-build .passive-emblem-grid{
+    grid-template-rows:42px!important;
+    grid-auto-rows:42px!important;
+    row-gap:3px!important;
+  }
+  #game-shell #tab-build .skill-emblem{
+    width:36px!important;height:40px!important;
+    min-width:36px!important;max-width:36px!important;
+    min-height:40px!important;max-height:40px!important;
+  }
+  #game-shell #tab-build .skill-emblem-icon{font-size:15px!important}
+  #game-shell #tab-build .skill-emblem-icon img.item-sprite-icon{
+    width:16px!important;height:16px!important;
+  }
+}
