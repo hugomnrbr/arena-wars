@@ -2331,3 +2331,65 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
     align-self:start!important;
   }
 }
+
+
+/* AJUSTE INVENTÁRIO MOBILE — poções ao lado dos slots correspondentes. */
+@media (max-width:900px){
+  #game-shell #tab-inventory .inv-showcase-col{
+    grid-template-rows:112px minmax(112px,1fr)!important;
+    gap:4px!important;
+  }
+  #game-shell #tab-inventory .inv-hero-stage{
+    height:112px!important;
+    min-height:112px!important;
+    padding:3px!important;
+  }
+  #game-shell #tab-inventory #inventory-preview-canvas{
+    width:min(100%,112px)!important;
+    max-height:76px!important;
+  }
+  #game-shell #tab-inventory .inv-stage-top{
+    top:3px!important;
+  }
+  #game-shell #tab-inventory .equipped-slots{
+    display:block!important;
+    position:absolute!important;
+    inset:20px 3px 17px!important;
+    pointer-events:none!important;
+  }
+  #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit{
+    position:absolute!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    pointer-events:auto!important;
+    width:25px!important;height:25px!important;
+    min-width:25px!important;min-height:25px!important;
+    max-width:25px!important;max-height:25px!important;
+    padding:1px!important;margin:0!important;
+    transform:none!important;
+  }
+  #game-shell #tab-inventory .inv-equip-icon{font-size:14px!important;line-height:1!important}
+  #game-shell #tab-inventory .inv-equip-icon img.item-sprite-icon{width:18px!important;height:18px!important}
+  #game-shell #tab-inventory .inv-equip-slot-label{
+    font-size:6px!important;line-height:1!important;
+    position:absolute!important;left:50%!important;bottom:-8px!important;
+    transform:translateX(-50%)!important;white-space:nowrap!important;
+  }
+  /* Arma e armadura nas laterais superiores. */
+  #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(1){left:3px!important;top:1px!important;right:auto!important;bottom:auto!important}
+  #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(2){right:3px!important;top:1px!important;left:auto!important;bottom:auto!important}
+  /* Capacete + poção Q à esquerda; relíquia + poção E à direita. */
+  #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(3){left:3px!important;top:auto!important;right:auto!important;bottom:1px!important}
+  #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(5){left:33px!important;top:auto!important;right:auto!important;bottom:1px!important}
+  #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(4){right:3px!important;top:auto!important;left:auto!important;bottom:1px!important}
+  #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(6){right:33px!important;top:auto!important;left:auto!important;bottom:1px!important}
+  #game-shell #tab-inventory .equipped-slots > .inv-equip-tooltip{
+    left:50%!important;bottom:-1px!important;width:calc(100% - 120px)!important;
+    max-width:150px!important;font-size:7px!important;
+  }
+  #game-shell #tab-inventory .inv-stats-compare-box{
+    margin-top:-3px!important;
+    align-self:start!important;
+  }
+}
