@@ -1905,65 +1905,46 @@ function renderInventoryTab() {
   }
 
   $('bag-grid').innerHTML = allBag.length === 0
-    ? `<div class="slot-card"><p>Nenhum item nesta categoria. Visite a Loja Brawl para comprar poções e equipamentos!</p></div>`
+    ? `<div class="inv-empty-state">Nenhum item nesta categoria. Visite a Loja Brawl para adquirir equipamentos e poções.</div>`
     : allBag.map(item => {
-      if (item.slot === 'potion') {
-        const qty = playerState.potionsCount[item.id] || 0;
-        const eqIdx = playerState.equippedPotions.indexOf(item.id);
-        return `
-          <div class="brawl-card rarity-potion ${eqIdx >= 0 ? 'selected-brawl' : ''}">
-            <div class="brawl-card-top">
-              <div class="brawl-ribbon-row">
-                <span class="brawl-badge-pill">POÇÃO</span>
-                <span class="brawl-badge-pill gold">QTD: ${qty}</span>
-              </div>
-              <div class="brawl-art">${renderItemIcon(item.icon, '🧪')}</div>
-            </div>
-            <div class="brawl-card-body">
-              <div>
-                <h4 class="brawl-card-title">${item.name}</h4>
-                <p class="brawl-card-desc">${item.desc}</p>
-                <div class="brawl-stat-chips">
-                  <span class="brawl-chip">${formatItemBonuses(item)}</span>
-                </div>
-              </div>
-            </div>
-            <div class="brawl-price-footer">
-              <button class="cartoon-btn ${eqIdx >= 0 ? 'green-btn' : 'blue-btn'}" data-equip-potion="${item.id}">
-                ${eqIdx >= 0 ? `✓ NO SLOT [${potKeys[eqIdx]}]` : 'EQUIPAR NA BATALHA'}
-              </button>
-            </div>
-          </div>
-        `;
-      }
-
-      const isEq = playerState.equipped[item.slot] === item.id;
+      const isPotion = item.slot === 'potion';
+      const qty = isPotion ? (playerState.potionsCount[item.id] || 0) : 0;
+      const eqIdx = isPotion ? playerState.equippedPotions.indexOf(item.id) : -1;
+      const isEq = !isPotion && playerState.equipped[item.slot] === item.id;
+      const title = isPotion ? `${item.name} · QTD: ${qty}` : item.name;
+      const details = `${item.desc || ''} · ${formatItemBonuses(item)}`;
+      const action = isPotion
+        ? `<button class="cartoon-btn small-btn blue-btn" data-equip-potion="${item.id}">${eqIdx >= 0 ? `✓ NO SLOT [${potKeys[eqIdx]}]` : 'EQUIPAR NA BATALHA'}</button>`
+        : `<button class="cartoon-btn small-btn ${isEq ? 'green-btn' : 'blue-btn'}" data-equip-id="${item.id}" ${isEq ? 'disabled' : ''}>${isEq ? '✓ EQUIPADO' : 'EQUIPAR'}</button>`;
       return `
-        <div class="brawl-card rarity-${item.rarity} ${isEq ? 'selected-brawl' : ''}">
-          <div class="brawl-card-top">
-            <div class="brawl-ribbon-row">
-              <span class="brawl-badge-pill">${item.slot.toUpperCase()}</span>
-              <span class="brawl-badge-pill green">${item.classId ? (CLASSES[item.classId]?.name || 'CLASSE') : 'UNIVERSAL'}</span>
-            </div>
-            <div class="brawl-art">${renderItemIcon(item.icon, '⚔️')}</div>
-          </div>
-          <div class="brawl-card-body">
-            <div>
-              <h4 class="brawl-card-title">${item.name}</h4>
-              <p class="brawl-card-desc">${item.desc}</p>
-              <div class="brawl-stat-chips">
-                <span class="brawl-chip">${formatItemBonuses(item)}</span>
-              </div>
-            </div>
-          </div>
-          <div class="brawl-price-footer">
-            <button class="cartoon-btn ${isEq ? 'green-btn' : 'blue-btn'}" data-equip-id="${item.id}" ${isEq ? 'disabled' : ''}>
-              ${isEq ? '✓ EQUIPADO' : 'EQUIPAR'}
-            </button>
+        <div class="inv-item-tile rarity-${item.rarity || 'common'} ${isEq || eqIdx >= 0 ? 'selected-brawl' : ''}" data-item-tile>
+          <button type="button" class="inv-item-icon-button" data-item-info-toggle aria-label="Ver informações de ${item.name}" aria-expanded="false">
+            <span class="inv-item-icon-art">${renderItemIcon(item.icon, isPotion ? '🧪' : '⚔️')}</span>
+            ${isPotion ? `<span class="inv-item-qty">x${qty}</span>` : ''}
+            ${isEq ? '<span class="inv-item-equipped-mark">✓</span>' : ''}
+          </button>
+          <div class="inv-item-popover" role="group" aria-label="Informações de ${item.name}">
+            <strong>${title}</strong>
+            <p>${details}</p>
+            ${action}
           </div>
         </div>
       `;
     }).join('');
+
+  $('bag-grid').querySelectorAll('[data-item-info-toggle]').forEach(toggle => {
+    toggle.addEventListener('click', event => {
+      event.stopPropagation();
+      const tile = toggle.closest('[data-item-tile]');
+      const willOpen = !tile.classList.contains('info-open');
+      $('bag-grid').querySelectorAll('[data-item-tile].info-open').forEach(el => {
+        el.classList.remove('info-open');
+        el.querySelector('[data-item-info-toggle]')?.setAttribute('aria-expanded', 'false');
+      });
+      tile.classList.toggle('info-open', willOpen);
+      toggle.setAttribute('aria-expanded', String(willOpen));
+    });
+  });
 
   $('bag-grid').querySelectorAll('[data-equip-id]').forEach(btn => {
     btn.onclick = () => {
@@ -2007,34 +1988,39 @@ function renderShopTab() {
     const owned = !isPotion && playerState.ownedItems.includes(item.id);
     const qty = isPotion ? (playerState.potionsCount[item.id] || 0) : 0;
     const canBuy = playerState.gold >= item.price;
-
     return `
-      <div class="brawl-card rarity-${item.rarity}">
-        <div class="brawl-card-top">
-          <div class="brawl-ribbon-row">
-            <span class="brawl-badge-pill">${isPotion ? 'CONSUMÍVEL' : item.slot.toUpperCase()}</span>
-            <span class="brawl-badge-pill gold">${isPotion ? `NA MOCHILA: ${qty}` : item.rarity.toUpperCase()}</span>
-            ${item.classId ? `<span class="brawl-badge-pill">${CLASSES[item.classId]?.name || 'CLASSE'}</span>` : ''}
-          </div>
-          <div class="brawl-art">${renderItemIcon(item.icon, '⚔️')}</div>
-        </div>
-        <div class="brawl-card-body">
-          <div>
-            <h4 class="brawl-card-title">${item.name}</h4>
-            <p class="brawl-card-desc">${item.desc}</p>
-            <div class="brawl-stat-chips">
-              <span class="brawl-chip">${formatItemBonuses(item)}</span>
-            </div>
-          </div>
-        </div>
-        <div class="brawl-price-footer">
-          <button class="cartoon-btn ${owned ? 'green-btn' : canBuy ? 'gold-btn' : 'alt'}" data-buy-id="${item.id}" ${(owned || !canBuy) ? 'disabled' : ''}>
+      <div class="shop-item-tile rarity-${item.rarity || 'common'}" data-item-tile>
+        <button type="button" class="shop-item-icon-button" data-item-info-toggle aria-label="Ver informações de ${item.name}" aria-expanded="false">
+          <span class="shop-item-icon-art">${renderItemIcon(item.icon, isPotion ? '🧪' : '⚔️')}</span>
+          ${owned ? '<span class="shop-item-owned-mark">✓</span>' : ''}
+          ${isPotion && qty ? `<span class="shop-item-qty">x${qty}</span>` : ''}
+        </button>
+        <div class="shop-item-popover" role="group" aria-label="Informações de ${item.name}">
+          <span class="shop-item-type">${isPotion ? 'CONSUMÍVEL' : item.slot.toUpperCase()} · ${item.rarity.toUpperCase()}</span>
+          <strong>${item.name}</strong>
+          <p>${item.desc || ''}</p>
+          <small>${formatItemBonuses(item)}</small>
+          <button class="cartoon-btn gold-btn" data-buy-id="${item.id}" ${(owned || !canBuy) ? 'disabled' : ''}>
             ${owned ? '✓ ADQUIRIDO' : canBuy ? `🪙 ${item.price} COMPRAR` : `🪙 ${item.price} (FALTA OURO)`}
           </button>
         </div>
       </div>
     `;
   }).join('');
+
+  $('shop-grid').querySelectorAll('[data-item-info-toggle]').forEach(toggle => {
+    toggle.addEventListener('click', event => {
+      event.stopPropagation();
+      const tile = toggle.closest('[data-item-tile]');
+      const willOpen = !tile.classList.contains('info-open');
+      $('shop-grid').querySelectorAll('[data-item-tile].info-open').forEach(el => {
+        el.classList.remove('info-open');
+        el.querySelector('[data-item-info-toggle]')?.setAttribute('aria-expanded', 'false');
+      });
+      tile.classList.toggle('info-open', willOpen);
+      toggle.setAttribute('aria-expanded', String(willOpen));
+    });
+  });
 
   $('shop-grid').querySelectorAll('[data-buy-id]').forEach(btn => {
     btn.onclick = () => {
