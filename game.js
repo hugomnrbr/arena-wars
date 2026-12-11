@@ -750,31 +750,95 @@ const defaultState = {
 let playerState = loadState();
 
 function loadState() {
+  const safeObject = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const finiteNumber = (value, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  };
+
   try {
     const raw = localStorage.getItem('arena_wars_save_v7');
-    if (raw) {
-      const p = JSON.parse(raw);
-      return {
-        ...defaultState,
-        ...p,
-        ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin', 'h_leather'])],
-        equipped: {
-          ...defaultState.equipped,
-          ...(p.equipped || {}),
-          weapon: p.selectedClass === 'assassin' && (!p.equipped?.weapon || p.equipped.weapon === 'w_rusty')
-            ? 'w_class_assassin' : (p.equipped?.weapon || defaultState.equipped.weapon)
-        },
-        rankPoints: Math.max(0, Math.min(MAX_RANK_POINTS, Number(p.rankPoints) || 0)),
-        attrAlloc: { ...defaultState.attrAlloc, ...(p.attrAlloc || {}) },
-        classProgress: { ...defaultState.classProgress, ...(p.classProgress || {}) },
-        potionsCount: { ...defaultState.potionsCount, ...(p.potionsCount || {}) },
-        equippedPotions: Array.isArray(p.equippedPotions) ? p.equippedPotions : ['p_heal_s', 'p_atk'],
-        builds: { ...defaultState.builds, ...(p.builds || {}) },
-        friends: p.friends || ['Kael_Pro']
+    if (!raw) return JSON.parse(JSON.stringify(defaultState));
+
+    const p = safeObject(JSON.parse(raw));
+    const savedProgress = safeObject(p.classProgress);
+    const savedBuilds = safeObject(p.builds);
+    const classProgress = {};
+    const builds = {};
+
+    // Mescla cada classe individualmente para não perder classes que não existiam
+    // em salvamentos antigos ou incompletos.
+    Object.entries(defaultState.classProgress).forEach(([classId, defaults]) => {
+      const saved = safeObject(savedProgress[classId]);
+      classProgress[classId] = {
+        ...defaults,
+        ...saved,
+        level: finiteNumber(saved.level, defaults.level, 1, 20),
+        xp: finiteNumber(saved.xp, defaults.xp)
       };
-    }
-  } catch (e) {}
-  return JSON.parse(JSON.stringify(defaultState));
+
+      const defaultBuild = defaultState.builds[classId];
+      const savedBuild = safeObject(savedBuilds[classId]);
+      const savedActives = Array.isArray(savedBuild.actives)
+        ? savedBuild.actives.slice(0, 5)
+        : [...defaultBuild.actives];
+      while (savedActives.length < 5) savedActives.push(null);
+      builds[classId] = {
+        actives: savedActives,
+        passive: typeof savedBuild.passive === 'string' ? savedBuild.passive : null
+      };
+    });
+
+    const selectedClass = CLASSES[p.selectedClass] ? p.selectedClass : defaultState.selectedClass;
+    const savedEquipped = safeObject(p.equipped);
+    const savedAttrAlloc = safeObject(p.attrAlloc);
+    const savedPotions = safeObject(p.potionsCount);
+    const equippedPotions = Array.isArray(p.equippedPotions)
+      ? p.equippedPotions.slice(0, 2)
+      : [...defaultState.equippedPotions];
+    while (equippedPotions.length < 2) equippedPotions.push(null);
+
+    return {
+      ...JSON.parse(JSON.stringify(defaultState)),
+      ...p,
+      accountLevel: finiteNumber(p.accountLevel, defaultState.accountLevel, 1, 100),
+      accountXp: finiteNumber(p.accountXp, defaultState.accountXp),
+      rankPoints: finiteNumber(p.rankPoints, defaultState.rankPoints, 0, MAX_RANK_POINTS),
+      gold: finiteNumber(p.gold, defaultState.gold),
+      selectedClass,
+      ownedItems: [...new Set([
+        ...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems),
+        'w_class_assassin',
+        'h_leather'
+      ])],
+      equipped: {
+        ...defaultState.equipped,
+        ...savedEquipped,
+        weapon: selectedClass === 'assassin' && (!savedEquipped.weapon || savedEquipped.weapon === 'w_rusty')
+          ? 'w_class_assassin'
+          : (savedEquipped.weapon || defaultState.equipped.weapon)
+      },
+      attrAlloc: Object.fromEntries(
+        Object.keys(defaultState.attrAlloc).map(key => [
+          key,
+          finiteNumber(savedAttrAlloc[key], defaultState.attrAlloc[key])
+        ])
+      ),
+      classProgress,
+      potionsCount: Object.fromEntries(
+        Object.keys(defaultState.potionsCount).map(key => [
+          key,
+          finiteNumber(savedPotions[key], defaultState.potionsCount[key])
+        ])
+      ),
+      equippedPotions,
+      builds,
+      friends: Array.isArray(p.friends) ? p.friends : [...defaultState.friends]
+    };
+  } catch (error) {
+    console.warn('[Arena Wars] Salvamento inválido; usando dados padrão com segurança:', error);
+    return JSON.parse(JSON.stringify(defaultState));
+  }
 }
 
 function saveState() {
@@ -1276,6 +1340,14 @@ let queueInterval = null;
 let queueSeconds = 0;
 let previewAnimTime = 0;
 
+function renderLobbySectionSafely(sectionName, renderFn) {
+  try {
+    renderFn();
+  } catch (error) {
+    console.error(`[Arena Wars] Falha ao renderizar a aba "${sectionName}":`, error);
+  }
+}
+
 function refreshLobbyUI() {
   const cid = playerState.selectedClass;
   const cls = CLASSES[cid];
@@ -1343,16 +1415,18 @@ function refreshLobbyUI() {
     <div class="stat-item"><span>❤️ VIDA MÁXIMA</span><b>${stats.hp} HP</b></div>
   `;
 
-  renderAttributesTab();
-  renderBuildTab();
-  renderClassesTab();
-  renderInventoryTab();
-  renderShopTab();
-  renderAdminAssetsTab();
-  renderRankUI();
-  renderCustomRooms();
-  renderRoomLobbyPanel();
-  renderFriendsList();
+  // Cada painel é renderizado de forma independente: uma falha isolada não
+  // impede que as demais abas do lobby sejam preenchidas.
+  renderLobbySectionSafely('Atributos', renderAttributesTab);
+  renderLobbySectionSafely('Habilidades', renderBuildTab);
+  renderLobbySectionSafely('Classes', renderClassesTab);
+  renderLobbySectionSafely('Inventário', renderInventoryTab);
+  renderLobbySectionSafely('Loja', renderShopTab);
+  renderLobbySectionSafely('Admin Assets', renderAdminAssetsTab);
+  renderLobbySectionSafely('Patente', renderRankUI);
+  renderLobbySectionSafely('Salas personalizadas', renderCustomRooms);
+  renderLobbySectionSafely('Sala atual', renderRoomLobbyPanel);
+  renderLobbySectionSafely('Amigos', renderFriendsList);
 }
 
 function renderAttributesTab() {
