@@ -2283,3 +2283,51 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
     min-height:280px!important;
   }
 }
+
+
+/* INVENTÁRIO DESKTOP — personagem mais compacto, atributos elevados e poções junto aos slots. */
+@media (min-width:901px){
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inventory-layout{
+    grid-template-columns:minmax(250px,.72fr) minmax(0,1.28fr)!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-showcase-col{
+    min-height:450px!important;
+    grid-template-rows:190px minmax(245px,1fr)!important;
+    gap:7px!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-hero-stage{
+    min-height:190px!important;
+    height:190px!important;
+    padding:5px!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory #inventory-preview-canvas{
+    width:min(100%,230px)!important;
+    max-height:132px!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .equipped-slots{
+    display:block!important;
+    inset:34px 5px 22px!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit{
+    position:absolute!important;
+    width:35px!important;height:35px!important;
+    min-width:35px!important;min-height:35px!important;
+    max-width:35px!important;max-height:35px!important;
+    padding:2px!important;margin:0!important;
+    transform:none!important;
+  }
+  /* Q fica junto ao capacete (lado esquerdo); E junto à relíquia (lado direito). */
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(1){left:2px!important;top:0!important;right:auto!important;bottom:auto!important}
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(2){right:2px!important;top:0!important;left:auto!important;bottom:auto!important}
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(3){left:2px!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translateY(-50%)!important}
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(4){right:2px!important;top:50%!important;left:auto!important;bottom:auto!important;transform:translateY(-50%)!important}
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(5){left:2px!important;bottom:0!important;right:auto!important;top:auto!important}
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .equipped-slots > .inv-equip-orbit:nth-child(6){right:2px!important;bottom:0!important;left:auto!important;top:auto!important}
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-equip-icon{font-size:19px!important}
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-equip-icon img.item-sprite-icon{width:24px!important;height:24px!important}
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-equip-slot-label{font-size:7px!important;bottom:-11px!important}
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-stats-compare-box{
+    margin-top:0!important;
+    align-self:start!important;
+  }
+}
