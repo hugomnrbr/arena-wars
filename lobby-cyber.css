@@ -1697,3 +1697,43 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   #game-shell #tab-inventory #bag-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
   #game-shell #tab-shop .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+
+/* Ajustes solicitados: palco compacto, slots fora do corpo e loja com preço fixo. */
+#game-shell #tab-inventory .inv-showcase-col{grid-template-rows:minmax(125px,.72fr) minmax(135px,1fr)!important;gap:6px!important}
+#game-shell #tab-inventory .inv-hero-stage{min-height:0!important;height:100%!important;max-height:100%!important;padding:4px 54px!important}
+#game-shell #tab-inventory #inventory-preview-canvas{width:min(100%,190px)!important;max-height:calc(100% - 20px)!important;object-fit:contain!important}
+#game-shell #tab-inventory .equipped-slots{inset:8px 3px 24px!important}
+#game-shell #tab-inventory .inv-equip-orbit{width:38px!important;height:38px!important;padding:2px!important}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(1){left:2px!important;right:auto!important;top:2px!important;bottom:auto!important}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(2){right:2px!important;left:auto!important;top:2px!important;bottom:auto!important}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(3){left:2px!important;right:auto!important;top:auto!important;bottom:2px!important}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(4){right:2px!important;left:auto!important;top:auto!important;bottom:2px!important}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(5){left:2px!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important}
+#game-shell #tab-inventory .inv-equip-orbit:nth-child(6){right:2px!important;left:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important}
+#game-shell #tab-inventory .inv-equip-icon{font-size:20px!important}
+#game-shell #tab-inventory .inv-equip-icon img.item-sprite-icon{width:25px!important;height:25px!important}
+#game-shell #tab-inventory .inv-equip-slot-label{display:none!important}
+#game-shell #tab-inventory .inv-equip-tooltip{width:calc(100% - 92px)!important;font-size:9px!important}
+#game-shell #tab-shop .shop-item-tile{min-height:0!important;aspect-ratio:1/1!important}
+#game-shell #tab-shop .shop-item-icon-button{inset:0 0 17px!important;height:calc(100% - 17px)!important;padding:4px!important}
+#game-shell #tab-shop .shop-item-icon-art{font-size:clamp(22px,2.4vw,34px)!important}
+#game-shell #tab-shop .shop-item-price{position:absolute;left:2px;right:2px;bottom:2px;z-index:3;display:block;text-align:center;padding:2px 3px;border-radius:5px;background:rgba(5,16,30,.96);border:1px solid #b88e36;color:#ffdc78;font-size:10px;font-weight:900;line-height:1.15;white-space:nowrap}
+#game-shell #tab-shop .shop-item-popover{padding:27px 11px 11px!important}
+#game-shell #tab-shop .shop-info-close{position:absolute;top:5px;right:6px;width:23px;height:23px;display:grid;place-items:center;border:1px solid #d9ad4e;border-radius:6px;background:#742d35;color:#fff;font-size:19px;font-weight:900;line-height:1;cursor:pointer;z-index:2}
+#game-shell #tab-shop .shop-item-tile.info-hover .shop-item-popover{display:none!important}
+#game-shell #tab-shop .shop-item-tile.info-open .shop-item-popover{display:flex!important}
+@media (max-width:900px) and (orientation:landscape){
+ #game-shell #tab-inventory .inv-showcase-col{grid-template-rows:minmax(118px,.68fr) minmax(126px,1fr)!important}
+ #game-shell #tab-inventory .inv-hero-stage{padding:3px 45px!important}
+ #game-shell #tab-inventory #inventory-preview-canvas{width:min(100%,155px)!important;max-height:calc(100% - 16px)!important}
+ #game-shell #tab-inventory .equipped-slots{inset:5px 2px 18px!important}
+ #game-shell #tab-inventory .inv-equip-orbit{width:32px!important;height:32px!important}
+ #game-shell #tab-inventory .inv-equip-icon{font-size:17px!important}
+ #game-shell #tab-inventory .inv-equip-icon img.item-sprite-icon{width:21px!important;height:21px!important}
+ #game-shell #tab-inventory .inv-stage-caption{font-size:6px!important}
+ #game-shell #tab-shop .shop-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
+ #game-shell #tab-shop .shop-item-price{font-size:8px!important}
+ #game-shell #tab-shop .shop-item-icon-button{inset:0 0 15px!important;height:calc(100% - 15px)!important}
+ #game-shell #tab-shop .shop-item-icon-art{font-size:24px!important}
+}
