@@ -381,20 +381,6 @@
 
     <!-- ABA 5: INVENTÁRIO VISUAL COM PERSONAGEM & COMPARATIVO DE ATRIBUTOS -->
     <div id="tab-inventory" class="tab-panel">
-      <div class="panel-header split">
-        <div>
-          <h2>🎒 Inventário, Equipamentos &amp; Poções</h2>
-          <p class="muted-text">Veja seu herói equipando cada arma, armadura e relíquia ao vivo e compare os atributos <b>Sem vs. Com Equipamentos</b>!</p>
-        </div>
-        <div class="shop-filters" id="inv-filters">
-          <button class="filter-btn active" data-inv-filter="all">Todos</button>
-          <button class="filter-btn" data-inv-filter="weapon">🔫 Armas</button>
-          <button class="filter-btn" data-inv-filter="armor">🛡️ Armaduras</button>
-          <button class="filter-btn" data-inv-filter="helmet">🪖 Capacetes</button>
-          <button class="filter-btn" data-inv-filter="relic">💎 Relíquias</button>
-          <button class="filter-btn" data-inv-filter="potion">🧪 Poções</button>
-        </div>
-      </div>
       <div class="inventory-layout enhanced-inv-layout">
         <div class="inv-showcase-col">
           <div class="inv-hero-stage">
@@ -406,10 +392,22 @@
             <div class="equipped-slots" id="equipped-slots" aria-label="Equipamentos ao redor do personagem"></div>
             <div class="inv-stage-caption">Passe o mouse ou toque nos ícones para ver os atributos</div>
           </div>
-
           <div class="inv-stats-compare-box" id="inv-stats-compare"></div>
         </div>
-        <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
+        <section class="inv-bag-col" aria-label="Mochila de itens">
+          <div class="inv-bag-toolbar">
+            <div class="inv-bag-heading"><strong>LISTA DE ITENS</strong><span>Equipamentos, poções e relíquias</span></div>
+            <div class="shop-filters" id="inv-filters">
+              <button class="filter-btn active" data-inv-filter="all">Todos</button>
+              <button class="filter-btn" data-inv-filter="weapon">🔫 Armas</button>
+              <button class="filter-btn" data-inv-filter="armor">🛡️ Armaduras</button>
+              <button class="filter-btn" data-inv-filter="helmet">🪖 Capacetes</button>
+              <button class="filter-btn" data-inv-filter="relic">💎 Relíquias</button>
+              <button class="filter-btn" data-inv-filter="potion">🧪 Poções</button>
+            </div>
+          </div>
+          <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
+        </section>
       </div>
     </div>
 
