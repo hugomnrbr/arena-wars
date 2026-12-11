@@ -743,7 +743,7 @@ function loadState() {
       return {
         ...defaultState,
         ...p,
-        ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin'])],
+        ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin', 'h_leather'])],
         equipped: {
           ...defaultState.equipped,
           ...(p.equipped || {}),
