@@ -2065,3 +2065,40 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
   #game-shell #tab-shop .shop-content-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
   #game-shell #tab-shop .shop-content-layout > .shop-grid{height:100%!important}
 }
+
+
+/* Loja: painel de detalhes mais compacto e totalmente acessível na altura da tela. */
+#game-shell #tab-shop .shop-detail-panel{
+  position:sticky!important;top:0!important;align-self:start!important;
+  min-height:0!important;height:auto!important;
+  max-height:calc(100% - 2px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  padding:8px!important;gap:5px!important;
+  scrollbar-width:thin!important;scrollbar-color:#d5a640 rgba(5,16,30,.65)!important;
+}
+#game-shell #tab-shop .shop-detail-art{
+  width:58px!important;height:50px!important;flex:0 0 50px!important;
+  font-size:30px!important;border-radius:8px!important;
+}
+#game-shell #tab-shop .shop-detail-panel h3{font-size:15px!important;line-height:1.1!important}
+#game-shell #tab-shop .shop-detail-description{font-size:10px!important;line-height:1.25!important}
+#game-shell #tab-shop .shop-detail-bonuses{gap:3px!important;padding:5px!important;font-size:9px!important}
+#game-shell #tab-shop .shop-detail-bonuses strong{font-size:8px!important}
+#game-shell #tab-shop .shop-detail-bonuses span{line-height:1.2!important}
+#game-shell #tab-shop .shop-detail-stock{font-size:9px!important}
+#game-shell #tab-shop .shop-detail-footer{gap:5px!important;margin-top:2px!important}
+#game-shell #tab-shop .shop-detail-price strong{font-size:15px!important}
+#game-shell #tab-shop .shop-buy-button{min-height:34px!important;padding:6px 8px!important;font-size:10px!important}
+#game-shell #tab-shop .shop-detail-empty{min-height:0!important;padding:12px 5px!important;gap:5px!important}
+#game-shell #tab-shop .shop-detail-empty span{font-size:28px!important}
+@media (max-width:900px) and (orientation:landscape){
+  #game-shell #tab-shop .shop-detail-panel{
+    max-height:100%!important;padding:6px!important;gap:4px!important;
+  }
+  #game-shell #tab-shop .shop-detail-art{width:44px!important;height:38px!important;flex-basis:38px!important;font-size:24px!important}
+  #game-shell #tab-shop .shop-detail-panel h3{font-size:12px!important}
+  #game-shell #tab-shop .shop-detail-description{font-size:8px!important;line-height:1.2!important}
+  #game-shell #tab-shop .shop-detail-bonuses{padding:4px!important;font-size:8px!important}
+  #game-shell #tab-shop .shop-detail-stock{font-size:8px!important}
+  #game-shell #tab-shop .shop-buy-button{min-height:29px!important;padding:4px 6px!important;font-size:8px!important}
+}
