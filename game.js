@@ -1807,7 +1807,7 @@ function renderInventoryPreviewHero() {
   ctx.stroke();
 
   const customPreviewDrawn = window.ArenaCharacters?.drawForCombatant?.(ctx, {
-    classId: playerState.selectedClass, x: 130, y: 148, hp: 1,
+    classId: playerState.selectedClass, x: 130, y: 114, hp: 1,
     facing: 1, vx: 0, onGround: true, idleAnim: previewAnimTime * 3.8
   }) === true;
   if (!customPreviewDrawn) drawCartoonHero(ctx, 130, 114, {
