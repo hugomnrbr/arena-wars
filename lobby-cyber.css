@@ -2519,3 +2519,49 @@ body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-detail-panel{
   #game-shell #tab-inventory .inv-detail-action{min-width:0!important;max-width:none!important}
   #game-shell #tab-inventory .inv-detail-action .cartoon-btn{font-size:8px!important;min-height:28px!important}
 }
+
+/* CORREÇÃO MOBILE FINAL — limitar a mochila ao espaço real e separar detalhes por 1px. */
+@media (max-width:900px){
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-col{
+    display:flex!important;
+    flex-direction:column!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+    gap:0!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory #bag-grid{
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-detail-panel{
+    flex:0 0 118px!important;
+    height:118px!important;
+    min-height:118px!important;
+    max-height:118px!important;
+    margin:1px 5px 5px!important;
+    box-sizing:border-box!important;
+  }
+}
+@media (max-width:900px) and (orientation:landscape){
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inventory-layout{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+    align-items:stretch!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-col{
+    min-height:0!important;
+    height:100%!important;
+  }
+}
