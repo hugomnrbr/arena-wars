@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261208-lobby-scroll1">
-<link rel="stylesheet" href="lobby-cyber.css?v=20261211-inventory-match2">
+<link rel="stylesheet" href="lobby-cyber.css?v=20261211-skills-compact-landscape2">
 <style>html.auth-required #game-shell{visibility:hidden!important;pointer-events:none!important}</style>
 </head>
 <body>
@@ -379,38 +379,36 @@
       <div class="classes-grid brawl-cards-grid" id="classes-grid"></div>
     </div>
 
-    <!-- ABA 5: INVENTÁRIO — estrutura alinhada à referência -->
+    <!-- ABA 5: INVENTÁRIO VISUAL COM PERSONAGEM & COMPARATIVO DE ATRIBUTOS -->
     <div id="tab-inventory" class="tab-panel">
+      <div class="panel-header split">
+        <div>
+          <h2>🎒 Inventário, Equipamentos &amp; Poções</h2>
+          <p class="muted-text">Veja seu herói equipando cada arma, armadura e relíquia ao vivo e compare os atributos <b>Sem vs. Com Equipamentos</b>!</p>
+        </div>
+        <div class="shop-filters" id="inv-filters">
+          <button class="filter-btn active" data-inv-filter="all">Todos</button>
+          <button class="filter-btn" data-inv-filter="potion">🧪 Poções</button>
+          <button class="filter-btn" data-inv-filter="weapon">🔫 Armas</button>
+          <button class="filter-btn" data-inv-filter="armor">🛡️ Armaduras</button>
+          <button class="filter-btn" data-inv-filter="relic">💎 Relíquias</button>
+        </div>
+      </div>
       <div class="inventory-layout enhanced-inv-layout">
         <div class="inv-showcase-col">
           <div class="inv-hero-stage">
             <div class="inv-stage-top">
               <span class="brawl-badge-pill" id="inv-hero-class-badge">🗡️ ASSASSINO</span>
-              <span class="brawl-badge-pill gold" id="inv-hero-lvl-badge">CONTA NV.1 · CLASSE NV.1</span>
+              <span class="brawl-badge-pill gold" id="inv-hero-lvl-badge">NV. 1</span>
             </div>
             <canvas id="inventory-preview-canvas" width="260" height="190"></canvas>
             <div class="equipped-slots" id="equipped-slots" aria-label="Equipamentos ao redor do personagem"></div>
             <div class="inv-stage-caption">Passe o mouse ou toque nos ícones para ver os atributos</div>
           </div>
+
           <div class="inv-stats-compare-box" id="inv-stats-compare"></div>
         </div>
-        <div class="inv-inventory-col">
-          <div class="shop-filters inv-filter-bar" id="inv-filters" aria-label="Filtrar itens do inventário">
-            <button class="filter-btn active" data-inv-filter="all">TODOS</button>
-            <button class="filter-btn" data-inv-filter="potion">🧪 POÇÕES</button>
-            <button class="filter-btn" data-inv-filter="weapon">⚔️ ARMAS</button>
-            <button class="filter-btn" data-inv-filter="armor">🛡️ ARMADURAS</button>
-            <button class="filter-btn" data-inv-filter="relic">💎 RELÍQUIAS</button>
-            <button class="filter-btn" data-inv-filter="helmet">🪖 CAPACETES</button>
-          </div>
-          <section class="inv-bag-panel" aria-label="Lista de itens">
-            <div class="inv-bag-heading">
-              <h3>Lista de Itens</h3>
-              <p>Equipamentos, Poções &amp; Relíquias</p>
-            </div>
-            <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
-          </section>
-        </div>
+        <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
       </div>
     </div>
 
@@ -735,7 +733,7 @@
   <footer id="main-footer">ARENA WARS · VERSÃO 1.0 · EMBLEMAS DE HABILIDADE · ESCALA DE CLASSES · INVENTÁRIO COM HERÓI AO VIVO</footer>
 </div>
 <script src="character-editor.js?v=20261208-feet-anchor1"></script>
-<script src="game.js?v=20261211-inventory-match2"></script>
+<script src="game.js?v=20261208-circular-skills2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="online.js?v=20261208-login-email1"></script>
