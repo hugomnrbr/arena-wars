@@ -2337,7 +2337,7 @@ body.in-match-fullscreen .hotbar-overlay{display:flex;flex-direction:column;gap:
 @media (max-width:900px){
   #game-shell #tab-inventory .inv-showcase-col{
     grid-template-rows:98px minmax(140px,auto)!important;
-    gap:4px!important;
+    gap:1px!important;
     align-content:start!important;
   }
   #game-shell #tab-inventory .inv-hero-stage{
