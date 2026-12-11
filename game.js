@@ -12,6 +12,17 @@ const WORLD_H = 820;
 const GROUND = 655;
 const $ = id => document.getElementById(id);
 
+// Navegação resiliente das abas do lobby.
+document.addEventListener('click', event => {
+  const btn = event.target.closest('.tab-btn[data-tab]');
+  if (!btn) return;
+  const panel = document.getElementById('tab-' + btn.dataset.tab);
+  if (!panel) return;
+  event.preventDefault();
+  document.querySelectorAll('.tab-btn[data-tab]').forEach(item => item.classList.toggle('active', item === btn));
+  document.querySelectorAll('.tab-panel').forEach(item => item.classList.toggle('active', item === panel));
+});
+
 // ================= MOTOR DE EFEITOS SONOROS DINÂMICOS =================
 class SoundFX {
   constructor() {
@@ -3067,15 +3078,7 @@ document.querySelectorAll('[data-queue-opponent]').forEach(btn => {
 });
 updateFindMatchButtonLabel();
 
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.onclick = () => {
-    sfx.play('click');
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    $(`tab-${btn.dataset.tab}`).classList.add('active');
-  };
-});
+// Navegação delegada registrada no início do arquivo.
 
 document.querySelectorAll('#shop-filters .filter-btn').forEach(btn => {
   btn.onclick = () => {
