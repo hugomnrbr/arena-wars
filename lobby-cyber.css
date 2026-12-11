@@ -1377,3 +1377,100 @@ body:not(.in-match-fullscreen) #tab-build .skill-emblem-slot-badge{
     width:15px!important;height:15px!important;
   }
 }
+
+
+/* LAYOUT DE REFERÊNCIA ENVIADA — PROPORÇÕES 1792x828 */
+@media (min-width:1101px) and (min-height:700px){
+  body:not(.in-match-fullscreen) #tab-build.active{
+    display:flex!important;flex-direction:column!important;
+    gap:16px!important;padding:5px 14px 10px!important;
+    height:100%!important;min-height:0!important;max-height:100%!important;
+    overflow:hidden!important;box-sizing:border-box!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-filter-bar{
+    flex:0 0 64px!important;height:64px!important;min-height:64px!important;max-height:64px!important;
+    display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+    gap:8px!important;padding:8px 14px!important;overflow:hidden!important;
+    border-radius:12px!important;background:#10234a!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-filter-bar .filter-label{
+    font-size:17px!important;white-space:nowrap!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-filter-bar .filter-btn{
+    height:47px!important;min-height:47px!important;padding:7px 13px!important;
+    font-size:14px!important;border-width:2px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build #build-unlocked-count{
+    margin-left:auto!important;padding:9px 13px!important;font-size:14px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .build-deck-box{
+    flex:0 0 243px!important;height:243px!important;min-height:243px!important;
+    padding:16px 18px 14px!important;border-radius:24px!important;
+    background:linear-gradient(110deg,#203f7c,#18336b)!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .build-deck-box h3{
+    margin:0 0 10px!important;font-size:19px!important;line-height:1.15!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slots{
+    display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    gap:10px!important;height:175px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot{
+    height:175px!important;min-height:175px!important;max-height:175px!important;
+    padding:13px 8px!important;gap:4px!important;border-radius:14px!important;
+    border-width:3px!important;background:#10234a!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot .slot-key{
+    margin:0 0 5px!important;padding:3px 9px!important;font-size:13px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot .s-icon{
+    min-height:49px!important;height:49px!important;font-size:37px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot .s-icon img.item-sprite-icon{
+    width:42px!important;height:42px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot strong{
+    font-size:16px!important;line-height:1.1!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .deck-slot small{font-size:13px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-layout{
+    flex:1 1 0!important;min-height:0!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:18px!important;align-items:stretch!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-branch-box{
+    min-height:0!important;height:100%!important;padding:16px 17px!important;
+    overflow:hidden!important;border-radius:24px!important;
+    background:linear-gradient(145deg,#10264b,#0c1d3b)!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .passive-branch-box{
+    background:linear-gradient(145deg,#25153f,#1b1234)!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-branch-box h3{
+    margin:0 0 16px!important;font-size:19px!important;line-height:1.15!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-grid{
+    display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;
+    grid-auto-rows:92px!important;gap:12px 8px!important;
+    justify-items:center!important;align-content:start!important;padding:3px 0!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .passive-emblem-grid{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    grid-auto-rows:92px!important;gap:12px 8px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem{
+    width:82px!important;height:92px!important;min-width:82px!important;max-width:82px!important;
+    min-height:92px!important;max-height:92px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem::before{inset:5px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon{font-size:34px!important}
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-icon img.item-sprite-icon{
+    width:37px!important;height:37px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-lvl{
+    bottom:7px!important;padding:2px 6px!important;font-size:13px!important;line-height:16px!important;
+  }
+  body:not(.in-match-fullscreen) #tab-build .skill-emblem-slot-badge{
+    top:6px!important;padding:2px 6px!important;font-size:12px!important;line-height:15px!important;
+  }
+}
