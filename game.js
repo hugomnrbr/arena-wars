@@ -1271,6 +1271,7 @@ let selectedQueueMode = '1v1';
 let currentShopFilter = 'all';
 let selectedShopItemId = null;
 let currentInvFilter = 'all';
+let selectedInventoryItemId = null;
 let currentSkillClassFilter = 'current';
 let selectedBuildSlot = 0;
 let queueInterval = null;
@@ -1929,6 +1930,10 @@ function renderInventoryTab() {
     allBag = allBag.filter(i => i.slot === currentInvFilter);
   }
 
+  if (!allBag.some(item => item.id === selectedInventoryItemId)) {
+    selectedInventoryItemId = allBag[0]?.id || null;
+  }
+
   $('bag-grid').innerHTML = allBag.length === 0
     ? `<div class="inv-empty-state">Nenhum item nesta categoria. Visite a Loja Brawl para adquirir equipamentos e poções.</div>`
     : allBag.map(item => {
@@ -1936,48 +1941,56 @@ function renderInventoryTab() {
       const qty = isPotion ? (playerState.potionsCount[item.id] || 0) : 0;
       const eqIdx = isPotion ? playerState.equippedPotions.indexOf(item.id) : -1;
       const isEq = !isPotion && playerState.equipped[item.slot] === item.id;
-      const title = isPotion ? `${item.name} · QTD: ${qty}` : item.name;
-      const details = `${item.desc || ''} · ${formatItemBonuses(item)}`;
-      const action = isPotion
-        ? `<button class="cartoon-btn small-btn blue-btn" data-equip-potion="${item.id}">${eqIdx >= 0 ? `✓ NO SLOT [${potKeys[eqIdx]}]` : 'EQUIPAR NA BATALHA'}</button>`
-        : `<button class="cartoon-btn small-btn ${isEq ? 'green-btn' : 'blue-btn'}" data-equip-id="${item.id}" ${isEq ? 'disabled' : ''}>${isEq ? '✓ EQUIPADO' : 'EQUIPAR'}</button>`;
+      const selected = item.id === selectedInventoryItemId;
       return `
-        <div class="inv-item-tile rarity-${item.rarity || 'common'} ${isEq || eqIdx >= 0 ? 'selected-brawl' : ''}" data-item-tile>
-          <button type="button" class="inv-item-icon-button" data-item-info-toggle aria-label="Ver informações de ${item.name}" aria-expanded="false">
-            <span class="inv-item-icon-art">${renderItemIcon(item.icon, isPotion ? '🧪' : '⚔️')}</span>
-            ${isPotion ? `<span class="inv-item-qty">x${qty}</span>` : ''}
-            ${isEq ? '<span class="inv-item-equipped-mark">✓</span>' : ''}
-          </button>
-          <div class="inv-item-popover" role="group" aria-label="Informações de ${item.name}">
-            <strong>${title}</strong>
-            <p>${details}</p>
-            ${action}
-          </div>
-        </div>
+        <button type="button" class="inv-item-tile rarity-${item.rarity || 'common'} ${isEq || eqIdx >= 0 ? 'selected-brawl' : ''} ${selected ? 'selected-inventory-item' : ''}" data-inv-select="${item.id}" aria-pressed="${selected}" aria-label="Ver detalhes de ${item.name}">
+          <span class="inv-item-icon-art">${renderItemIcon(item.icon, isPotion ? '🧪' : '⚔️')}</span>
+          ${isPotion ? `<span class="inv-item-qty">x${qty}</span>` : ''}
+          ${isEq ? '<span class="inv-item-equipped-mark">✓</span>' : ''}
+        </button>
       `;
     }).join('');
 
-  $('bag-grid').querySelectorAll('[data-item-info-toggle]').forEach(toggle => {
-    const tile = toggle.closest('[data-item-tile]');
-    tile.addEventListener('mouseenter', () => {
-      tile.classList.add('info-hover');
-      positionItemInfoPopover(tile);
-    });
-    tile.addEventListener('mouseleave', () => tile.classList.remove('info-hover'));
-    toggle.addEventListener('click', event => {
-      event.stopPropagation();
-      const willOpen = !tile.classList.contains('info-open');
-      $('bag-grid').querySelectorAll('[data-item-tile].info-open').forEach(el => {
-        el.classList.remove('info-open');
-        el.querySelector('[data-item-info-toggle]')?.setAttribute('aria-expanded', 'false');
-      });
-      tile.classList.toggle('info-open', willOpen);
-      toggle.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) positionItemInfoPopover(tile);
-    });
+  const selectedItem = allBag.find(item => item.id === selectedInventoryItemId);
+  const detail = $('bag-detail-panel');
+  if (detail) {
+    if (!selectedItem) {
+      detail.innerHTML = '<div class="inv-detail-empty"><strong>DETALHES DO ITEM</strong><span>Selecione um produto da lista para ver suas informações.</span></div>';
+    } else {
+      const isPotion = selectedItem.slot === 'potion';
+      const qty = isPotion ? (playerState.potionsCount[selectedItem.id] || 0) : 0;
+      const eqIdx = isPotion ? playerState.equippedPotions.indexOf(selectedItem.id) : -1;
+      const isEq = !isPotion && playerState.equipped[selectedItem.slot] === selectedItem.id;
+      const canUseClass = !selectedItem.classId || selectedItem.classId === playerState.selectedClass;
+      const action = isPotion
+        ? `<button type="button" class="cartoon-btn small-btn blue-btn" data-equip-potion="${selectedItem.id}">${eqIdx >= 0 ? `✓ NO SLOT [${potKeys[eqIdx]}]` : 'EQUIPAR NA BATALHA'}</button>`
+        : `<button type="button" class="cartoon-btn small-btn ${isEq ? 'green-btn' : 'blue-btn'}" data-equip-id="${selectedItem.id}" ${isEq ? 'disabled' : ''}>${isEq ? '✓ EQUIPADO' : 'EQUIPAR'}</button>`;
+      detail.innerHTML = `
+        <div class="inv-detail-topline"><span>DETALHES DO ITEM</span><span>${(selectedItem.rarity || 'comum').toUpperCase()}</span></div>
+        <div class="inv-detail-main">
+          <div class="inv-detail-art">${renderItemIcon(selectedItem.icon, isPotion ? '🧪' : '⚔️')}</div>
+          <div class="inv-detail-copy">
+            <strong>${selectedItem.name}${isPotion ? ` · QTD: ${qty}` : ''}</strong>
+            <p>${selectedItem.desc || 'Item para sua jornada na Arena.'}</p>
+            <small><b>ATRIBUTOS:</b> ${formatItemBonuses(selectedItem)}</small>
+            ${selectedItem.classId ? `<small>CLASSE: ${CLASSES[selectedItem.classId]?.name || selectedItem.classId}</small>` : ''}
+          </div>
+          <div class="inv-detail-action">${action}</div>
+        </div>
+        ${!canUseClass ? '<div class="inv-detail-warning">Item exclusivo de outra classe. Troque de classe para equipá-lo.</div>' : ''}
+      `;
+    }
+  }
+
+  $('bag-grid').querySelectorAll('[data-inv-select]').forEach(button => {
+    button.onclick = () => {
+      selectedInventoryItemId = button.dataset.invSelect;
+      sfx.play('click');
+      renderInventoryTab();
+    };
   });
 
-  $('bag-grid').querySelectorAll('[data-equip-id]').forEach(btn => {
+  $('bag-detail-panel')?.querySelectorAll('[data-equip-id]').forEach(btn => {
     btn.onclick = () => {
       const item = ITEMS.find(i => i.id === btn.dataset.equipId);
       if (item) {
@@ -1993,7 +2006,7 @@ function renderInventoryTab() {
     };
   });
 
-  $('bag-grid').querySelectorAll('[data-equip-potion]').forEach(btn => {
+  $('bag-detail-panel')?.querySelectorAll('[data-equip-potion]').forEach(btn => {
     btn.onclick = () => {
       const pid = btn.dataset.equipPotion;
       sfx.play('click');
