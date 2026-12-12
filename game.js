@@ -3262,7 +3262,7 @@ function triggerMatchmaking() {
   }
 
   queueSeconds = 0;
-  $('queue-mode-label').textContent = '1x1 · PROCURANDO JOGADOR REAL';
+  $('queue-mode-label').textContent = '1x1 · PROCURANDO JOGADORES';
   $('queue-status').classList.remove('hidden');
   $('btn-find-match').disabled = true;
   $('queue-timer').textContent = '0s';
