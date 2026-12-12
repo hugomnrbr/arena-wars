@@ -6235,6 +6235,7 @@ function activateAuthoritative(packet) {
   onlinePendingState = null;
   onlineLastAppliedRevision = 0;
   onlineLastTerrainEventId = 0;
+  onlineLastVisualEventId = 0;
   onlineLastInputAt = 0;
   showToast('Servidor oficial conectado: a arena agora é simulada pelo seu computador.');
 }
