@@ -4888,7 +4888,11 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   // A arma cruza a frente do tronco, na altura das maos/peito, sem descer
   // para os joelhos. A ancora vertical parte dos pes reais do sprite.
   const isVolt = customCharacterDrawn && (classId === 'fighter' || classId === 'tank');
-  const feetY = p.y + (p.h || 50) / 2;
+  // O sprite personalizado é mais alto que a caixa física de colisão (p.h).
+  // Usar p.h aqui prendia a arma acima do tronco. Alinha a empunhadura
+  // pela base visual real do personagem, mantendo p.h apenas para a física.
+  const visualHeight = customCharacterDrawn ? displayHeight : (p.h || 50);
+  const feetY = p.y + visualHeight / 2;
 
   // anchorUp maior sobe a arma; offsetX controla a empunhadura no eixo horizontal.
   // A escala reduzida preserva a proporcao da metralhadora da referencia.
@@ -4906,7 +4910,7 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   ctx.rotate(-aim);
   ctx.translate(-(p.recoil || 0) * 0.45, 0);
 
-  // Mantém o PNG original. No Volt, escala 82% e rotação em torno da empunhadura.
+  // Mantém o PNG original. No Volt, escala 74% e rotação em torno da empunhadura.
   if (image) {
     const crop = getWeaponOpaqueBounds(image);
     const ratio = crop.sw / Math.max(1,crop.sh);
