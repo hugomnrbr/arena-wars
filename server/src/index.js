@@ -1,5 +1,7 @@
 "use strict";
 
+require("dotenv").config();
+
 const http = require("node:http");
 const { URL } = require("node:url");
 const { createClient } = require("@supabase/supabase-js");
