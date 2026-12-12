@@ -30,7 +30,12 @@ function drawCharacter(ctx, p) {
   const c = currentCharacter(p.classId);
   if (!c || !c.spriteData) return false;
   const img = imageFromData(c.spriteData);
-  if (!img || !img.complete || !img.naturalWidth) return false;
+  if (!img) return false;
+  // Se há sprite personalizado cadastrado, não desenhe o boneco procedural
+  // enquanto a imagem termina de carregar. Isso evita o flash do sprite antigo
+  // no início da partida; no próximo frame o sprite personalizado será exibido.
+  if (!img.complete) return true;
+  if (!img.naturalWidth) return false;
   const wanted = p.hp <= 0 ? 'death'
     : (p.hurtFlash > 0 ? 'hurt'
     : (p.dashTime > 0 ? 'dash'
