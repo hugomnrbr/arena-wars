@@ -3070,3 +3070,156 @@ body.in-match-fullscreen .aw-hud-fire{z-index:11!important}
     object-fit: contain;
   }
 }
+
+
+/* EDITOR HUD MOBILE: painel compacto para não cobrir a área de posicionamento. */
+@media (max-width: 900px) and (orientation: landscape) {
+  body.editing-hud-mode .aw-hud-editor-bar {
+    top: max(4px, env(safe-area-inset-top));
+    left: 50%;
+    width: min(96vw, 760px);
+    min-width: 0;
+    max-width: 96vw;
+    max-height: 23dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 5px 8px;
+    gap: 4px;
+    border-width: 1px;
+    border-radius: 9px;
+    box-shadow: 0 2px 0 var(--ink);
+    z-index: 1000;
+  }
+  body.editing-hud-mode .aw-editor-top {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  body.editing-hud-mode .aw-editor-top > span {
+    font-size: 10px;
+    line-height: 1.1;
+    text-align: center;
+  }
+  body.editing-hud-mode .aw-editor-pick {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 1px 0 3px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.editing-hud-mode .aw-editor-pick button {
+    flex: 0 0 auto;
+    min-height: 27px;
+    padding: 3px 7px;
+    font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  body.editing-hud-mode .aw-editor-sliders,
+  body.editing-hud-mode .aw-editor-btns {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 7px;
+    min-height: 24px;
+  }
+  body.editing-hud-mode .aw-editor-sliders > span,
+  body.editing-hud-mode .aw-editor-sliders label {
+    font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  body.editing-hud-mode .aw-editor-sliders label {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 4px;
+  }
+  body.editing-hud-mode .aw-editor-sliders input[type="range"] {
+    width: clamp(48px, 12vw, 90px);
+    min-width: 0;
+    height: 16px;
+  }
+  body.editing-hud-mode .aw-editor-btns button {
+    min-height: 27px;
+    padding: 3px 8px;
+    font-size: 9px;
+    line-height: 1;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  body.editing-hud-mode .aw-hud-editor-bar {
+    top: max(4px, env(safe-area-inset-top));
+    left: 50%;
+    width: min(96vw, 520px);
+    min-width: 0;
+    max-width: 96vw;
+    max-height: 25dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    gap: 5px;
+    border-width: 1px;
+    border-radius: 9px;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+  body.editing-hud-mode .aw-editor-top {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  body.editing-hud-mode .aw-editor-top > span {
+    font-size: 10px;
+    line-height: 1.1;
+    text-align: center;
+  }
+  body.editing-hud-mode .aw-editor-pick {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 4px;
+    padding: 1px 0 3px;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.editing-hud-mode .aw-editor-pick button {
+    flex: 0 0 auto;
+    min-height: 29px;
+    padding: 4px 8px;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  body.editing-hud-mode .aw-editor-sliders,
+  body.editing-hud-mode .aw-editor-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  body.editing-hud-mode .aw-editor-sliders > span,
+  body.editing-hud-mode .aw-editor-sliders label {
+    font-size: 9px;
+  }
+  body.editing-hud-mode .aw-editor-sliders label {
+    flex: 1 1 42%;
+    min-width: 0;
+    gap: 4px;
+  }
+  body.editing-hud-mode .aw-editor-sliders input[type="range"] {
+    width: 100%;
+    min-width: 0;
+    height: 16px;
+  }
+  body.editing-hud-mode .aw-editor-btns button {
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 9px;
+  }
+}
