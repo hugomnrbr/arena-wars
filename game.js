@@ -4884,7 +4884,9 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   const displayHeight = customCharacterDrawn
     ? (window.ArenaCharacters?.getDisplayHeight?.(classId) || 112)
     : 50;
-  const isVolt = customCharacterDrawn && classId === 'fighter';
+  // O visual Unit V-8 também é usado na classe Tank (como no sprite da referência).
+  // Aplicamos o mesmo encaixe às duas classes para não deixar a arma na cabeça.
+  const isVolt = customCharacterDrawn && (classId === 'fighter' || classId === 'tank');
   const feetY = p.y + (p.h || 50) / 2;
 
   // VOLT: offset medido a partir do centro do sprite.
