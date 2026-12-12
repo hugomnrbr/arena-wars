@@ -4514,8 +4514,6 @@ function fire(shooter, opts = {}) {
     isHumanOwner: shooter.id === localCombatantId,
     life: 5.2,
     damage: baseDamage,
-    apexY: muzzleY,
-    visualScale: 1,
     isCrit,
     radius: isMage ? Math.max(radius, 58) : radius,
     color: isMage ? '#ff922b' : (projectileKind === 'heavy_shell' ? '#3bc9db' : (projectileKind === 'blade_wave' ? '#ff9f43' : color)),
@@ -4567,8 +4565,6 @@ function explode(x, y, b, directHitId = null) {
       // Acerto direto garante 100% do dano (falloff = 1.0); explosões próximas por ângulo escalam de 45% a 100%
       const isDirect = p.id === directHitId || d <= 22;
       const falloff = isDirect ? 1.0 : Math.max(0.45, 1 - (d / blastRange) * 0.65);
-      const fallHeight = Math.max(0, y - (Number.isFinite(b.apexY) ? b.apexY : y));
-      const directImpactMult = p.id === directHitId ? 0.65 + 0.85 * Math.min(1, fallHeight / 300) : 1.0;
       const knock = (210 + Math.min(420, b.damage * 0.55)) * falloff;
       const angleAway = Math.atan2(p.y - y, p.x - x);
       const sameTeam = p.team === b.ownerTeam;
@@ -4582,7 +4578,7 @@ function explode(x, y, b, directHitId = null) {
         // Fórmula calibrada: Dano = Ataque * [200 / (200 + Defesa)]
         const defenseFactor = 200 / (200 + p.stats.def);
         const shieldMult = p.shieldTimer > 0 ? 0.25 : 1.0;
-        const finalDmg = Math.max(5, Math.round(b.damage * falloff * directImpactMult * defenseFactor * shieldMult));
+        const finalDmg = Math.max(5, Math.round(b.damage * falloff * shieldMult));
 
         const previousHp = p.hp;
         p.hp = Math.max(0, p.hp - finalDmg);
@@ -4663,9 +4659,6 @@ function updateProjectiles(dt) {
     b.vy += 450 * dt;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    b.apexY = Math.min(Number.isFinite(b.apexY) ? b.apexY : previousY, b.y);
-    const fallHeight = Math.max(0, b.y - b.apexY);
-    b.visualScale = 1 + Math.min(0.6, fallHeight / 500);
     b.life -= dt;
 
     let hit = isSolid(b.x, b.y) || b.x < 0 || b.x >= WORLD_W || b.y >= WORLD_H;
@@ -5090,11 +5083,10 @@ function drawProjectiles() {
       ctx.globalAlpha = 1;
     }
     const angle = Math.atan2(b.vy,b.vx);
-    const impactVisualScale = Math.max(1, Math.min(1.6, Number(b.visualScale) || 1));
     if (b.kind === 'fireball') {
       ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(angle);
       const pulse=1+Math.sin(performance.now()*.025)*.12;
-      ctx.scale(pulse * impactVisualScale,pulse * impactVisualScale);
+      ctx.scale(pulse,pulse);
       ctx.shadowColor='#ff4d00';ctx.shadowBlur=30;
       ctx.fillStyle='#b02a00';ctx.beginPath();ctx.ellipse(-2,0,23,14,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#ff6b00';ctx.beginPath();ctx.ellipse(0,0,18,11,0,0,Math.PI*2);ctx.fill();
@@ -5107,7 +5099,7 @@ function drawProjectiles() {
       }
       ctx.restore();
     } else if (b.kind === 'blade_wave') {
-      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(angle);ctx.scale(impactVisualScale,impactVisualScale);
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(angle);
       ctx.shadowColor='#ff922b';ctx.shadowBlur=24;
       ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=9;
       ctx.beginPath();ctx.arc(0,0,20,-1.05,1.05);ctx.stroke();
@@ -5117,7 +5109,7 @@ function drawProjectiles() {
       ctx.beginPath();ctx.arc(0,0,31,-.78,.78);ctx.stroke();
       ctx.restore();
     } else if (b.kind === 'heavy_shell') {
-      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(angle);ctx.scale(impactVisualScale,impactVisualScale);
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(angle);
       ctx.shadowColor='#3bc9db';ctx.shadowBlur=24;
       ctx.fillStyle='#202b3c';ctx.strokeStyle='#101827';ctx.lineWidth=3;
       ctx.beginPath();ctx.moveTo(-18,-8);ctx.lineTo(9,-9);ctx.lineTo(18,0);ctx.lineTo(9,9);ctx.lineTo(-18,8);ctx.closePath();ctx.fill();ctx.stroke();
@@ -5126,7 +5118,7 @@ function drawProjectiles() {
       ctx.fillStyle='#fff';ctx.fillRect(-7,-3,9,2);
       ctx.restore();
     } else {
-      ctx.save();ctx.translate(b.x,b.y);ctx.scale(impactVisualScale,impactVisualScale);
+      ctx.save();ctx.translate(b.x,b.y);
       ctx.shadowColor=b.color||'#74c0fc';ctx.shadowBlur=12;
       ctx.fillStyle=b.color;ctx.strokeStyle='#0d1526';ctx.lineWidth=2.5;
       ctx.beginPath();ctx.ellipse(0,0,b.isCrit?9:7,4,angle,0,Math.PI*2);ctx.fill();ctx.stroke();
