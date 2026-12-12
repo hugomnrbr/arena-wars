@@ -484,7 +484,7 @@ ITEMS.forEach(it => {
 const DEFAULT_SKILL_DATA = {};
 Object.keys(ALL_CLASS_SKILLS).forEach(cid => {
   ALL_CLASS_SKILLS[cid].forEach(sk => {
-    DEFAULT_SKILL_DATA[sk.id] = JSON.parse(JSON.stringify(sk));
+    DEFAULT_SKILL_DATA[sk.id] = { ...JSON.parse(JSON.stringify(sk)), unlockLevel: sk.lvl };
   });
 });
 
@@ -585,6 +585,7 @@ function applyAllAdminOverrides() {
         getItemSpriteImage(custom.icon);
       }
       if (custom.name !== undefined && custom.name !== '') sk.name = custom.name;
+       if (custom.unlockLevel !== undefined && custom.unlockLevel !== '') sk.unlockLevel = Math.max(1, Math.min(100, Math.round(Number(custom.unlockLevel) || 1)));
       if (custom.desc !== undefined && custom.desc !== '') sk.desc = custom.desc;
       if (custom.stats && typeof custom.stats === 'object') {
         ['cd', 'mult', 'rad', 'amount', 'dur'].forEach(k => {
@@ -802,7 +803,9 @@ function grantProgress(accXp, clsXp, goldAmount) {
     while (playerState.accountLevel < 100 && playerState.accountXp >= accountXpNeeded(playerState.accountLevel)) {
       playerState.accountXp -= accountXpNeeded(playerState.accountLevel);
       playerState.accountLevel++;
-      showToast(`🎉 CONTA NÍVEL ${playerState.accountLevel}! (+3 Pontos de Atributo)`);
+      const newlyUnlocked = ALL_CLASS_SKILLS[cid].filter(s => Number(s.unlockLevel || s.lvl) === playerState.accountLevel);
+      newlyUnlocked.forEach(skill => autoEquipIfEmptySlot(cid, skill));
+      showToast(`🎉 CONTA NÍVEL ${playerState.accountLevel}! (+3 Pontos de Atributo)${newlyUnlocked.length ? ` · ${newlyUnlocked.length} habilidade(s) desbloqueada(s)` : ''}`);
     }
   }
 
@@ -813,10 +816,8 @@ function grantProgress(accXp, clsXp, goldAmount) {
     while (cp.level < 20 && cp.xp >= classXpNeeded(cp.level)) {
       cp.xp -= classXpNeeded(cp.level);
       cp.level++;
-      const unlockedSkill = ALL_CLASS_SKILLS[cid].find(s => s.lvl === cp.level);
-      autoEquipIfEmptySlot(cid, unlockedSkill);
       sfx.play('victory');
-      showToast(`🎭 ${CLASSES[cid].name.toUpperCase()} NV.${cp.level}! Desbloqueou: ${unlockedSkill.name}!`);
+      showToast(`🎭 ${CLASSES[cid].name.toUpperCase()} NV.${cp.level}!`);
     }
   }
 
@@ -1479,7 +1480,7 @@ function showSkillPopover(anchorEl, sk, opts = {}) {
         <div class="skill-pop-meta">
           <span class="skill-pop-pill">${isPassive ? '🧬 PASSIVA' : '🎯 ATIVA'}</span>
           ${!isPassive ? `<span class="skill-pop-pill gold">⏱️ ${sk.cd}s</span>` : ''}
-          ${sk.lvl ? `<span class="skill-pop-pill ${unlocked ? '' : 'locked'}">${unlocked ? `Nv.${sk.lvl}` : `🔒 Req. Nv.${sk.lvl}`}</span>` : ''}
+          ${sk.lvl ? `<span class="skill-pop-pill ${unlocked ? '' : 'locked'}">${unlocked ? `Conta Nv.${sk.unlockLevel || sk.lvl}` : `🔒 Req. Conta Nv.${sk.unlockLevel || sk.lvl}`}</span>` : ''}
         </div>
       </div>
     </div>
@@ -1529,7 +1530,8 @@ function renderBuildTab() {
   $('build-class-label').textContent = isViewingActiveClass
     ? `${activeCls.icon} ${activeCls.name} (Nv. ${activeCp.level} / 20)`
     : `${viewCls.icon} ${viewCls.name} (Visualizando · Sua classe ativa: ${activeCls.name})`;
-  $('build-unlocked-count').textContent = `${viewCls.name}: ${viewCp.level} / 20 Desbloqueadas`;
+  const unlockedCount = viewPool.filter(s => playerState.accountLevel >= Number(s.unlockLevel || s.lvl)).length;
+  $('build-unlocked-count').textContent = `${viewCls.name}: ${unlockedCount} / 20 Desbloqueadas · Conta Nv.${playerState.accountLevel}`;
 
   const pas = activePool.find(s => s.id === build.passive);
   let slotsHtml = build.actives.map((sid, idx) => {
@@ -1598,7 +1600,7 @@ function renderBuildTab() {
 
   const actives = viewPool.filter(s => s.type === 'active');
   $('active-skills-pool').innerHTML = actives.map(sk => {
-    const unlocked = viewCp.level >= sk.lvl;
+    const unlocked = playerState.accountLevel >= Number(sk.unlockLevel || sk.lvl);
     const eqIdx = isViewingActiveClass ? build.actives.indexOf(sk.id) : -1;
     return `
       <div class="skill-emblem ${eqIdx >= 0 ? 'equipped' : ''} ${!unlocked ? 'locked' : ''}" data-skill-id="${sk.id}" aria-label="${sk.name}">
@@ -1632,7 +1634,7 @@ function renderBuildTab() {
     const getPopoverOpts = () => {
       let actionLabel = '';
       if (!isViewingActiveClass) actionLabel = `Exclusiva de ${viewCls.name}`;
-      else if (!unlocked) actionLabel = `Bloqueada (Requer Nv.${sk.lvl})`;
+      else if (!unlocked) actionLabel = `Bloqueada (Requer Conta Nv.${sk.unlockLevel || sk.lvl})`;
       else if (eqIdx >= 0) actionLabel = `✓ Equipada no Slot [${eqIdx + 1}]`;
       else actionLabel = `⚡ Equipar no Slot [${selectedBuildSlot + 1}]`;
 
@@ -1690,7 +1692,7 @@ function renderBuildTab() {
     const getPopoverOpts = () => {
       const actionLabel = !isViewingActiveClass
         ? `Exclusiva de ${viewCls.name}`
-        : !unlocked ? `Bloqueada (Requer Nv.${sk.lvl})` : eq ? '✓ Passiva Equipada' : '🧬 Equipar Passiva';
+        : !unlocked ? `Bloqueada (Requer Conta Nv.${sk.unlockLevel || sk.lvl})` : eq ? '✓ Passiva Equipada' : '🧬 Equipar Passiva';
 
       return {
         context: 'passive',
@@ -2627,7 +2629,7 @@ function renderAdminAssetsTab() {
 
     grid.innerHTML = allSkills.map(sk => {
       const custom = customAdminData.skills[sk.id] || {};
-      const isCustom = Boolean(custom.icon || custom.stats || custom.name || custom.desc);
+      const isCustom = Boolean(custom.icon || custom.stats || custom.name || custom.desc || custom.unlockLevel !== undefined);
       const urlInputVal = custom.icon && !String(custom.icon).startsWith('data:image') ? custom.icon : '';
       const clsName = CLASSES[sk.classId]?.name || sk.classId;
 
@@ -2637,7 +2639,7 @@ function renderAdminAssetsTab() {
             <div class="admin-preview-box">${renderItemIcon(sk.icon, DEFAULT_SKILL_DATA[sk.id].icon)}</div>
             <div class="admin-item-meta" style="flex:1">
               <div>
-                <span class="brawl-badge-pill">${clsName} · Nv.${sk.lvl}</span>
+                <span class="brawl-badge-pill">${clsName} · Req. Conta Nv.${sk.unlockLevel || sk.lvl}</span>
                 <span class="admin-status-tag ${isCustom ? 'custom' : ''}">${isCustom ? '✓ EDITADA' : 'PADRÃO'}</span>
               </div>
               <input type="text" class="admin-desc-input" style="font-weight:900;font-size:13px;margin:4px 0 2px" data-skill-meta="name" data-id="${sk.id}" value="${sk.name}">
@@ -2662,8 +2664,9 @@ function renderAdminAssetsTab() {
             </div>
 
             <div class="admin-stats-box">
-              <div class="admin-stats-title">⚡ Estatísticas da Habilidade</div>
+              <div class="admin-stats-title">⚡ Estatísticas e Desbloqueio da Habilidade</div>
               <div class="admin-stats-grid">
+                <label class="admin-stat-field"><span>🔒 Nível da Conta para desbloquear (1–100)</span><input type="number" min="1" max="100" step="1" data-skill-unlock-level="${sk.id}" value="${sk.unlockLevel || sk.lvl}"></label>
                 ${sk.cd !== undefined ? `<label class="admin-stat-field"><span>⏱️ Recarga (s)</span><input type="number" step="0.5" data-skill-stat="cd" data-id="${sk.id}" value="${sk.cd}"></label>` : ''}
                 ${sk.mult !== undefined ? `<label class="admin-stat-field"><span>⚔️ Multiplicador Dano</span><input type="number" step="0.05" data-skill-stat="mult" data-id="${sk.id}" value="${sk.mult}"></label>` : ''}
                 ${sk.rad !== undefined ? `<label class="admin-stat-field"><span>💥 Alcance / Raio</span><input type="number" step="2" data-skill-stat="rad" data-id="${sk.id}" value="${sk.rad}"></label>` : ''}
@@ -2873,6 +2876,19 @@ function bindAdminSkillEvents(grid) {
       saveCustomAdminData();
       sfx.play('click');
       showToast(`↺ Habilidade restaurada ao padrão.`);
+      refreshLobbyUI();
+    };
+  });
+
+  grid.querySelectorAll('[data-skill-unlock-level]').forEach(inp => {
+    inp.onchange = () => {
+      const id = inp.dataset.skillUnlockLevel;
+      const val = Math.max(1, Math.min(100, Math.round(Number(inp.value) || 1)));
+      inp.value = String(val);
+      customAdminData.skills[id] = { ...(customAdminData.skills[id] || {}), unlockLevel: val };
+      saveCustomAdminData();
+      sfx.play('click');
+      showToast(`🔒 Desbloqueio atualizado: nível ${val} da conta.`);
       refreshLobbyUI();
     };
   });
