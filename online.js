@@ -115,6 +115,10 @@
 
   function showUser(user, profile) {
     window.arenaOnlineUser = user || null;
+    // A permissão é vinculada ao e-mail autenticado, nunca ao nome público sozinho.
+    const isArenaOwner = !!user && String(user.email || "").trim().toLowerCase() === "hugomiqueas@hotmail.com";
+    window.arenaIsAdmin = isArenaOwner;
+    if (typeof window.arenaSetAdminAccess === "function") window.arenaSetAdminAccess(isArenaOwner);
     applyAccess(window.arenaOnlineUser);
     const accountButton = $("arena-account-button");
     if (accountButton) accountButton.textContent = user ? "👤 " + (profile?.username || user.email || "Minha conta") : "👤 Conta online";
