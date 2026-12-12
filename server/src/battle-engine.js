@@ -165,9 +165,8 @@ function resolvePhysics(b,p,dt) {
       if(!climbed){p.vx=0;break;}
     }else p.x=nx;
   }
-  const was=p.onGround;p.vy=Math.min(820,p.vy+(p.dashTime>0?240:1080)*dt);p.y+=p.vy*dt;
-  if(p.vy<0){const top=p.y-halfH;if(isSolid(t,p.x-halfW+2,top)||isSolid(t,p.x,top)||isSolid(t,p.x+halfW-2,top)){p.vy=40;p.y+=3;}}
-  // Varre o deslocamento vertical deste tick: evita atravessar o piso sem pousar em plataformas acima do personagem.
+  const was=p.onGround;
+  // Guarda os pés antes da gravidade para varrer a distância percorrida neste tick.
   const previousFeet=p.y+halfH;
   p.vy=Math.min(820,p.vy+(p.dashTime>0?240:1080)*dt);
   p.y+=p.vy*dt;
