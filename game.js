@@ -5463,8 +5463,9 @@ $('btn-end-add-friend').onclick = () => {
   }
 };
 $('btn-end-next-match').onclick = async () => {
+  const wasOnlineMatch = !!matchConfig.isOnline;
   await returnToLobby();
-  selectedQueueOpponent = 'players';
+  if (wasOnlineMatch) selectedQueueOpponent = 'players';
   updateFindMatchButtonLabel();
   triggerMatchmaking();
 };
