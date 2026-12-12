@@ -3341,11 +3341,16 @@ $('btn-join-code').onclick = () => {
   joinRoomByCode(raw, typedPass);
 };
 
-function returnToLobby() {
+async function returnToLobby() {
   if (typeof closeAwHudEditor === 'function') closeAwHudEditor(false);
-  if (onlineMatch) {
+  const wasOnline = !!onlineMatch;
+  if (wasOnline) {
     onlineMatch = null;
-    window.arenaBattleSync?.disconnect().catch(() => {});
+    if (window.arenaOnlineRooms?.resetAfterMatch) {
+      await window.arenaOnlineRooms.resetAfterMatch();
+    } else {
+      await window.arenaBattleSync?.disconnect().catch(() => {});
+    }
   }
   inArena = false;
   document.body.classList.remove('in-match-fullscreen');
@@ -5435,7 +5440,17 @@ function showEndScreen(won) {
 }
 
 $('btn-end-close').onclick = () => { sfx.play('click'); closeEndScreen(); };
-$('btn-end-rematch').onclick = () => { sfx.play('click'); startMatch(matchConfig); };
+$('btn-end-rematch').onclick = async () => {
+  sfx.play('click');
+  if (onlineMatch) {
+    await returnToLobby();
+    selectedQueueOpponent = 'players';
+    updateFindMatchButtonLabel();
+    triggerMatchmaking();
+  } else {
+    startMatch(matchConfig);
+  }
+};
 $('btn-end-add-friend').onclick = () => {
   const enemyName = matchConfig.mainEnemyName || 'Rival_1';
   if (!playerState.friends.includes(enemyName)) {
@@ -5447,7 +5462,12 @@ $('btn-end-add-friend').onclick = () => {
     showToast(`🤝 ${enemyName} adicionado aos amigos!`);
   }
 };
-$('btn-end-next-match').onclick = () => { returnToLobby(); triggerMatchmaking(); };
+$('btn-end-next-match').onclick = async () => {
+  await returnToLobby();
+  selectedQueueOpponent = 'players';
+  updateFindMatchButtonLabel();
+  triggerMatchmaking();
+};
 $('btn-end-lobby').onclick = () => { sfx.play('click'); returnToLobby(); };
 
 function updateCamera(dt) {
@@ -6214,7 +6234,7 @@ function activateAuthoritative(packet) {
   onlineLastAppliedRevision = 0;
   onlineLastTerrainEventId = 0;
   onlineLastInputAt = 0;
-  showToast('Servidor oficial conectado: a arena agora é simulada pelo Render.');
+  showToast('Servidor oficial conectado: a arena agora é simulada pelo seu computador.');
 }
 function updateAuthoritativeInterpolation(dt) {
   // O servidor envia 30 quadros/s; a renderização local pode rodar a 60/120 FPS.
