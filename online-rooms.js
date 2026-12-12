@@ -16,11 +16,6 @@
   const status = message => {
     const target = $("arena-online-status");
     if (target) target.textContent = message;
-    const queueStatus = $("queue-status");
-    if (queueStatus && !queueStatus.classList.contains("hidden")) {
-      const label = $("queue-mode-label");
-      if (label && message) label.textContent = message;
-    }
   };
 
   async function getUser() {
@@ -202,7 +197,7 @@
     }
     const list = $("custom-room-list");
     if (list) {
-      list.innerHTML = '<div style="padding:12px;color:#c5dcff;font-size:12px">Salas manuais e lista pública desativadas. Para jogar online, use <b>Batalha Rápida → Procurar jogadores</b>.</div>';
+      list.innerHTML = '<div style="padding:12px;color:#c5dcff;font-size:12px">Salas manuais e lista pública desativadas. Para jogar online, use <b>Batalha Rápida → Procurar jogadores</b>.<div id="arena-online-status" style="margin-top:8px;color:#ffd43b">Aguardando busca por jogadores.</div></div>';
     }
   }
 
