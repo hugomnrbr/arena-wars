@@ -10,7 +10,9 @@
   let socket = null;
   let room = null;
   let serverPlayers = new Set();
-  const GAME_SERVER_URL = "wss://arena-wars-game-server.onrender.com/ws";
+  // O endereço é configurado no index.html para facilitar a troca do túnel local.
+  // Para voltar ao Render, altere window.ARENA_GAME_SERVER_URL no index.html.
+  const GAME_SERVER_URL = String(window.ARENA_GAME_SERVER_URL || "wss://arena-wars-game-server.onrender.com/ws").trim();
 
   function sendServerMessage(type, payload = {}) {
     if (!socket || socket.readyState !== WebSocket.OPEN) {
