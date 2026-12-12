@@ -224,6 +224,7 @@ function fire(b,p,input,now) {
   if((!input?.fire&&!p.fireQueued)||p.hp<=0)return;
   if(p.classId==="assassin"){
     if(now-(p.lastMeleeAt||0)<620)return;
+    p.fireQueued=false;
     p.lastMeleeAt=now;p.meleeTimer=260;p.recoil=7;
     const dir=Math.cos(p.aimAngle)>=0?1:-1;
     p.facing=dir;
