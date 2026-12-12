@@ -3,7 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="screen-orientation" content="landscape">\n<meta name="x5-fullscreen" content="true">\n<script>\n(function(){\n  var ua=navigator.userAgent||"";\n  var isIOS=/iPhone|iPod|iPad/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);\n  var isPortrait=window.matchMedia&&window.matchMedia("(orientation: portrait)").matches;\n  if(isIOS&&isPortrait) document.documentElement.classList.add("aw-force-landscape");\n  function sync(){ if(isIOS) document.documentElement.classList.toggle("aw-force-landscape",window.matchMedia("(orientation: portrait)").matches); }\n  window.addEventListener("orientationchange",sync);\n  window.addEventListener("resize",sync);\n})();\n</script>
+<meta name="screen-orientation" content="landscape">
+<meta name="x5-fullscreen" content="true">
+<script>
+(function(){
+  var ua=navigator.userAgent||"";
+  var isIOS=/iPhone|iPod|iPad/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  var isPortrait=window.matchMedia&&window.matchMedia("(orientation: portrait)").matches;
+  if(isIOS&&isPortrait) document.documentElement.classList.add("aw-force-landscape");
+  function sync(){ if(isIOS) document.documentElement.classList.toggle("aw-force-landscape",window.matchMedia("(orientation: portrait)").matches); }
+  window.addEventListener("orientationchange",sync);
+  window.addEventListener("resize",sync);
+})();
+</script>
 <meta name="x5-orientation" content="landscape">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
