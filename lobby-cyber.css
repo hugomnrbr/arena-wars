@@ -2662,3 +2662,43 @@ body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-detail-panel{
     min-height:0!important;
   }
 }
+
+
+/* MOBILE: alinhar o painel de detalhes ao rodapé dos atributos.
+   A lista cresce com o espaço disponível; o intervalo entre as duas janelas é 1px. */
+@media (max-width:900px){
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inventory-layout{
+    align-items:stretch!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inventory-layout > .inv-showcase-col,
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inventory-layout > .inv-bag-area{
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    align-self:stretch!important;
+    box-sizing:border-box!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inventory-layout > .inv-bag-area{
+    display:flex!important;
+    flex-direction:column!important;
+    gap:1px!important;
+    overflow:hidden!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-area > .inv-bag-col{
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-area > .inv-bag-detail-panel{
+    flex:0 0 116px!important;
+    height:116px!important;
+    min-height:116px!important;
+    max-height:116px!important;
+    margin:0!important;
+    flex-shrink:0!important;
+    box-sizing:border-box!important;
+  }
+}
