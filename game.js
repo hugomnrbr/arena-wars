@@ -4884,10 +4884,19 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   const displayHeight = customCharacterDrawn
     ? (window.ArenaCharacters?.getDisplayHeight?.(classId) || 112)
     : 50;
+  const isVolt = customCharacterDrawn && classId === 'fighter';
   const feetY = p.y + (p.h || 50) / 2;
-  // Âncora ajustada para a mão do personagem, em vez do centro do corpo.
-  const handX = p.x + facing * (customCharacterDrawn ? displayHeight * 0.19 : 14);
-  const handY = customCharacterDrawn ? feetY - displayHeight * 0.53 : p.y + 1;
+
+  // VOLT: offset medido a partir do centro do sprite.
+  // Ajuste offsetY para subir/descer; offsetX para aproximar/afastar da frente.
+  // O pivô (0.15, 0.55) corresponde à empunhadura traseira inferior da arma.
+  const voltWeapon = { offsetX: 0.20, offsetY: 0.27, scale: 0.82, pivotX: 0.15, pivotY: 0.55 };
+  const handX = p.x + facing * (isVolt
+    ? displayHeight * voltWeapon.offsetX
+    : (customCharacterDrawn ? displayHeight * 0.19 : 14));
+  const handY = isVolt
+    ? p.y + displayHeight * voltWeapon.offsetY
+    : (customCharacterDrawn ? feetY - displayHeight * 0.53 : p.y + 1);
 
   ctx.save();
   ctx.translate(handX, handY);
@@ -4895,7 +4904,7 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   ctx.rotate(-aim);
   ctx.translate(-(p.recoil || 0) * 0.45, 0);
 
-  // Não desenha armas geométricas genéricas: mostra exclusivamente o PNG real.
+  // Mantém o PNG original. No Volt, escala 82% e rotação em torno da empunhadura.
   if (image) {
     const crop = getWeaponOpaqueBounds(image);
     const ratio = crop.sw / Math.max(1,crop.sh);
@@ -4903,9 +4912,12 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
     const maxShort = classId === 'tank' ? 56 : 48;
     let width = maxLong, height = width / Math.max(.35,ratio);
     if(height>maxShort){height=maxShort;width=height*ratio;}
+    if (isVolt) { width *= voltWeapon.scale; height *= voltWeapon.scale; }
+    const drawX = isVolt ? -width * voltWeapon.pivotX : -8;
+    const drawY = isVolt ? -height * voltWeapon.pivotY : -height / 2;
     ctx.shadowColor = classId === 'mage' ? '#b197fc' : (classId === 'tank' ? '#3bc9db' : '#ffffff');
     ctx.shadowBlur = 4;
-    ctx.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh, -8,-height/2,width,height);
+    ctx.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh, drawX,drawY,width,height);
     ctx.shadowBlur = 0;
   }
 
