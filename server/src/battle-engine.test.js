@@ -154,3 +154,20 @@ test("projétil rápido acerta a hitbox da cabeça mesmo atravessando entre tick
  assert.ok(target.hp<hp,"o projétil deve atingir a região da cabeça");
  assert.equal(b.projectiles.length,0,"o projétil deve ser removido após o impacto");
 });
+
+
+test("queda alta aumenta dano direto em comparação com tiro rasante",()=>{
+ const damageFor=(fallHeight)=>{
+  const b=makeBattle({roomId:"impact-"+fallHeight,players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});
+  b.terrain.fill(0);
+  const shooter=b.combatants[0],target=b.combatants[1];
+  target.x=500;target.y=300;shooter.x=200;shooter.y=300;
+  const hp=target.hp;
+  b.projectiles.push({x:490,y:290,apexY:290-fallHeight,vx:600,vy:0,ownerId:shooter.id,ownerTeam:shooter.team,life:2,damage:100,radius:20,isCrit:false,windResist:0});
+  stepBattle(b,1/30,Date.now());
+  assert.ok(target.hp<hp,"o tiro deve acertar diretamente o personagem");
+  return hp-target.hp;
+ };
+ const lowDamage=damageFor(0),highDamage=damageFor(300);
+ assert.ok(highDamage>lowDamage, `queda alta (${highDamage}) deve causar mais dano que tiro baixo (${lowDamage})`);
+});
