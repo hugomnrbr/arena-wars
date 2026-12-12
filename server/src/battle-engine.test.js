@@ -117,3 +117,19 @@ test("assassino aplica golpe corpo a corpo sem criar projétil e sincroniza anim
  assert.equal(b.combatants[0].meleeTimer,260);
  assert.ok(b.combatants[1].hp<100);
 });
+
+test("queda aterrissa na plataforma cruzada mesmo com uma borda mais alta em apenas um lado",()=>{
+ const b=makeBattle({roomId:"swept-edge",players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});
+ b.terrain.fill(0);
+ const p=b.combatants[0];
+ p.x=1000;p.y=605;p.vy=600;p.onGround=false;
+ const halfW=p.w*.5-4;
+ const left=Math.floor(p.x-halfW+2),center=Math.floor(p.x),right=Math.floor(p.x+halfW-2);
+ // A borda esquerda já está acima dos pés; o centro e a direita têm chão em y=650.
+ for(let y=620;y<WORLD_H;y++)b.terrain[y*WORLD_W+left]=1;
+ for(let y=650;y<WORLD_H;y++){b.terrain[y*WORLD_W+center]=1;b.terrain[y*WORLD_W+right]=1;}
+ stepBattle(b,1/30,Date.now());
+ assert.equal(p.onGround,true);
+ assert.equal(p.vy,0);
+ assert.ok(Math.abs((p.y+p.h/2)-650)<0.001);
+});
