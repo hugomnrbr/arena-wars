@@ -185,7 +185,7 @@ async function requestLandscapeFullscreen() {
     }
   } catch (e) {
     // Alguns navegadores só permitem girar o aparelho manualmente.
-    console.info('[Arena Wars] Rotação automática indisponível; gire o celular.');
+    // iPhone/iPad: a interface é apresentada horizontalmente por CSS desde o login.
   }
   return enteredFullscreen;
 }
