@@ -2590,10 +2590,10 @@ body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-detail-panel{
   box-sizing:border-box!important;
 }
 #game-shell #tab-inventory .inv-bag-area > .inv-bag-detail-panel{
-  flex:0 0 142px!important;
-  height:142px!important;
-  min-height:142px!important;
-  max-height:142px!important;
+  flex:0 0 140px!important;
+  height:140px!important;
+  min-height:140px!important;
+  max-height:140px!important;
   margin:0 0 0!important;
   box-sizing:border-box!important;
 }
@@ -2609,10 +2609,10 @@ body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-detail-panel{
     min-height:0!important;
   }
   #game-shell #tab-inventory .inv-bag-area > .inv-bag-detail-panel{
-    flex:0 0 118px!important;
-    height:118px!important;
-    min-height:118px!important;
-    max-height:118px!important;
+    flex:0 0 116px!important;
+    height:116px!important;
+    min-height:116px!important;
+    max-height:116px!important;
     margin:0!important;
     padding:7px!important;
   }
