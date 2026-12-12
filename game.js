@@ -4795,7 +4795,13 @@ function drawTraps() {
 
 function drawTerrain() {
   if (terrainDirty) renderTerrainBuffer();
-  ctx.drawImage(terrainCanvas, 0, 0);
+  // Envia ao Canvas apenas o recorte visível da arena, em vez de rasterizar
+  // a textura inteira de 2300x820 a cada quadro.
+  const sx = Math.max(0, Math.min(WORLD_W - 1, camX));
+  const sy = Math.max(0, Math.min(WORLD_H - 1, camY));
+  const sw = Math.max(1, Math.min(WORLD_W - sx, W / viewZoom));
+  const sh = Math.max(1, Math.min(WORLD_H - sy, H / viewZoom));
+  ctx.drawImage(terrainCanvas, sx, sy, sw, sh, sx, sy, sw, sh);
 }
 
 const WEAPON_PATH_BY_CLASS = {
