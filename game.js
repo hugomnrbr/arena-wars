@@ -3430,6 +3430,7 @@ let onlineRevision = 0;
 let onlinePendingState = null;
 let onlineLastAppliedRevision = 0;
 let onlineLastTerrainEventId = 0;
+let onlineLastVisualEventId = 0;
 function getLocalCombatant() {
   return combatants.find(c => c.id === localCombatantId) || combatants.find(c => c.isHuman) || combatants[0] || null;
 }
@@ -3468,7 +3469,7 @@ let windTimer = 0;
 
 const DASH_COOLDOWN = 3000;
 const DASH_DURATION = 165;
-const WEAPON_RELOAD_MS = 1000;
+const WEAPON_RELOAD_MS = 500;
 
 function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, classId, spawnX, stats, equipped, buildObj }) {
   const cls = CLASSES[classId];
@@ -4460,7 +4461,7 @@ function fire(shooter, opts = {}) {
   const now = performance.now();
   const isMage = shooter.classId === 'mage';
   const projectileKind = isMage ? 'fireball' : (shooter.classId === 'tank' ? 'heavy_shell' : (shooter.classId === 'fighter' ? 'blade_wave' : 'bullet'));
-  if (isMage && !opts.ignoreWeaponCd && now - (Number.isFinite(shooter.lastShotTime) ? shooter.lastShotTime : -5000) < 1500) return;
+  if (!opts.ignoreWeaponCd && now - (Number.isFinite(shooter.lastShotTime) ? shooter.lastShotTime : -5000) < 120) return;
   if (!opts.ignoreWeaponCd) {
     shooter.ammo = Number.isFinite(shooter.ammo) ? shooter.ammo : 5;
     shooter.reloadTimer = Number.isFinite(shooter.reloadTimer) ? shooter.reloadTimer : 0;
@@ -6294,6 +6295,21 @@ function applyAuthoritativeState(state) {
   if (Array.isArray(state.projectiles)) projectiles = state.projectiles.map(p => ({ ...p, color: p.color || '#ffe066', isHumanOwner: p.ownerId === localCombatantId, trail: p.trail || [] }));
   if (Number.isFinite(state.wind)) wind = state.wind;
   if (Number.isFinite(state.windTimer)) windTimer = state.windTimer;
+  if (Array.isArray(state.visualEvents)) {
+    for (const event of state.visualEvents) {
+      if (Number(event.id) <= onlineLastVisualEventId) continue;
+      if (event.type === 'shot') {
+        shockwaves.push({ x:event.x, y:event.y, r:3, maxR:18, alpha:0.9, color:event.color||'#ffe066', lineWidth:3 });
+        for(let i=0;i<4;i++){const a=Math.random()*Math.PI*2,s=35+Math.random()*85;particles.push({x:event.x,y:event.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,size:2+Math.random()*2,life:0.18,maxLife:0.18,color:event.color||'#ffe066',gravity:80,bounce:false});}
+      } else if (event.type === 'explosion') {
+        shockwaves.push({ x:event.x, y:event.y, r:8, maxR:(event.radius||48)*1.45, alpha:0.95, color:event.color||'#ffe066', lineWidth:event.critical?6:4 });
+        for(let i=0;i<28;i++){const a=Math.random()*Math.PI*2,s=65+Math.random()*260;particles.push({x:event.x,y:event.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,size:3+Math.random()*4,life:0.52,maxLife:0.52,color:i%2===0?(event.color||'#ffe066'):'#ffffff',gravity:260,bounce:false});}
+        sfx.play('explosion',event.critical?1.25:0.95);
+        if(event.critical)sfx.play('crit');
+      }
+      onlineLastVisualEventId=Math.max(onlineLastVisualEventId,Number(event.id)||0);
+    }
+  }
   if (Array.isArray(state.terrainEvents)) {
     for (const event of state.terrainEvents) {
       if (Number(event.id) <= onlineLastTerrainEventId) continue;
