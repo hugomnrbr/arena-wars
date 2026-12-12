@@ -208,7 +208,10 @@
   if (passField) { passField.disabled = true; passField.placeholder = "Senha ainda não disponível em salas online"; }
   if (originalPanel) originalPanel.style.display = "none";
 
-  const status = message => { $("arena-online-status").textContent = message; };
+  const status = message => {
+    const element = $("arena-online-status");
+    if (element) element.textContent = message;
+  };
   const notify = message => {
     if (typeof window.showToast === "function") window.showToast(message);
     else status(message);
@@ -230,6 +233,9 @@
 
   async function loadRooms() {
     const list = $("arena-online-list");
+    // A interface de salas pode ser desmontada ao trocar/atualizar painéis.
+    // Não inicia uma consulta se o destino visual não estiver mais no documento.
+    if (!list || !list.isConnected) return;
     try {
       let data = null;
       let queryError = null;
@@ -273,7 +279,10 @@
       });
     } catch (error) {
       console.error("[Arena Wars] Falha ao listar salas públicas:", error);
-      list.innerHTML = '<div style="font-size:12px;color:#ffb4a2;padding:8px">Erro ao buscar salas. Confira se a atualização SQL de descoberta foi executada.</div>';
+      // O modal pode ter sido fechado/removido enquanto a consulta aguardava o Supabase.
+      if (list.isConnected) {
+        list.innerHTML = '<div style="font-size:12px;color:#ffb4a2;padding:8px">Erro ao buscar salas. Confira se a atualização SQL de descoberta foi executada.</div>';
+      }
       status("Não consegui carregar as salas: " + error.message);
     }
   }
