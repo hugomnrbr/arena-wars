@@ -160,7 +160,7 @@
   $("arena-auth-tab-signup").addEventListener("click", () => setAuthMode("signup"));
 
   $("arena-auth-login").addEventListener("click", async () => {
-    const email = $("arena-auth-login-name").value.trim();
+    const email = $("arena-auth-login-name").value.trim().toLowerCase();
     const password = $("arena-auth-login-password").value;
     if (!email || !password) return message("Informe seu e-mail e senha.", true);
     message("Entrando...");
@@ -174,7 +174,7 @@
   });
 
   $("arena-auth-signup").addEventListener("click", async () => {
-    const email = $("arena-auth-email").value.trim();
+    const email = $("arena-auth-email").value.trim().toLowerCase();
     const password = $("arena-auth-signup-password").value;
     const confirmPassword = $("arena-auth-confirm-password").value;
     const username = $("arena-auth-username").value.trim();
@@ -197,6 +197,9 @@
     const { data, error } = await client.auth.signUp(options);
     if (error) {
       const errText = String(error.message || "").toLowerCase();
+      if (error.code === "23505" || errText.includes("profiles_username_lower_unique") || errText.includes("username")) {
+        return message("Já existe esse nick, escolha outro.", true);
+      }
       if (/already registered|already exists|user already|email.*taken|duplicate/.test(errText)) {
         return message("Este e-mail já está cadastrado. Entre com seu e-mail e senha.", true);
       }
