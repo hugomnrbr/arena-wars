@@ -218,7 +218,8 @@ function spawnProjectile(b,p,angleOffset=0,dmgScale=1,now=Date.now()) {
   const isMage=p.classId==='mage';
   let damage=p.stats.atk*(p.damageMult||1)*dmgScale*(isMage?1.55:1);if(crit)damage*=p.stats.critDmgMult;
   const speed=p.aimPower*6.8*(isMage?.92:1);
-  b.projectiles.push({x:p.x+Math.cos(a)*(isMage?34:26),y:p.y-4-Math.sin(a)*(isMage?34:26),vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:isMage?Math.max(58,p.stats.blastRadius+(p.bonusRadius||0)):p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,kind:isMage?'fireball':(p.classId==='tank'?'heavy_shell':(p.classId==='fighter'?'blade_wave':'bullet')),windResist:p.stats.windResistMult});
+  const muzzleX=p.x+Math.cos(a)*(isMage?34:26),muzzleY=p.y-4-Math.sin(a)*(isMage?34:26);
+  b.projectiles.push({x:muzzleX,y:muzzleY,apexY:muzzleY,visualScale:1,vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:isMage?Math.max(58,p.stats.blastRadius+(p.bonusRadius||0)):p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,kind:isMage?'fireball':(p.classId==='tank'?'heavy_shell':(p.classId==='fighter'?'blade_wave':'bullet')),windResist:p.stats.windResistMult});
   p.recoil=9;p.lastShotAt=now;if(isMage)p.magicCastUntil=now+460;
   b.visualEvents.push({id:++b.visualEventId,type:"shot",x:p.x+Math.cos(a)*(isMage?34:26),y:p.y-4-Math.sin(a)*(isMage?34:26),color:isMage?"#ff922b":(p.classId==="tank"?"#3bc9db":(p.classId==="fighter"?"#ff9f43":"#ffe066")),kind:isMage?"fireball":(p.classId==="tank"?"heavy_shell":(p.classId==="fighter"?"blade_wave":"bullet")),critical:crit});
   if(b.visualEvents.length>64)b.visualEvents.shift();
@@ -264,11 +265,14 @@ function explode(b,shot,directId) {
   b.terrainEvents.push({id:++b.terrainEventId,x:shot.x,y:shot.y,radius:shot.radius});
   if(b.terrainEvents.length>256)b.terrainEvents.shift();
   for(const p of b.combatants){if(p.hp<=0)continue;const d=Math.hypot(p.x-shot.x,p.y-shot.y),range=shot.radius*1.85;if(d>=range)continue;
-    const falloff=p.id===directId||d<=22?1:Math.max(.45,1-d/range*.65),knock=(210+Math.min(420,shot.damage*.55))*falloff,angle=Math.atan2(p.y-shot.y,p.x-shot.x),same=p.team===shot.ownerTeam,mult=same?.35:1;
+    const isDirect=p.id===directId||d<=22,falloff=isDirect?1:Math.max(.45,1-d/range*.65);
+    const fallHeight=Math.max(0,shot.y-(Number.isFinite(shot.apexY)?shot.apexY:shot.y));
+    const directImpactMult=p.id===directId?.65+.85*Math.min(1,fallHeight/300):1;
+    const knock=(210+Math.min(420,shot.damage*.55))*falloff,angle=Math.atan2(p.y-shot.y,p.x-shot.x),same=p.team===shot.ownerTeam,mult=same?.35:1;
     p.vx+=Math.cos(angle)*knock*mult;p.vy+=(Math.sin(angle)*knock-160*falloff)*mult;p.onGround=false;
     if(!same&&p.invuln<=0){
       const def=200/(200+p.stats.def),shield=p.shieldTimer>0?.25:1;
-      const damage=Math.min(p.hp,Math.max(5,Math.round(shot.damage*falloff*def*shield)));
+      const damage=Math.min(p.hp,Math.max(5,Math.round(shot.damage*falloff*directImpactMult*def*shield)));
       p.hp=Math.max(0,p.hp-damage);p.lastHitBy=shot.ownerId;p.hurtFlash=1;
       p.matchStats.damageReceived+=damage;
       p.matchStats.damageContributors[shot.ownerId]=(p.matchStats.damageContributors[shot.ownerId]||0)+damage;
@@ -289,7 +293,7 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
     const input=latest&&now-latest.receivedAt<=500?latest:(latest?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:null);
     movePlayer(b,p,input,dt,now);fire(b,p,input,now);
   }
-  for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i],previousX=s.x,previousY=s.y;s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
+  for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i],previousX=s.x,previousY=s.y;s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.apexY=Math.min(Number.isFinite(s.apexY)?s.apexY:previousY,s.y);const fallHeight=Math.max(0,s.y-s.apexY);s.visualScale=1+Math.min(.6,fallHeight/500);s.life-=dt;
     let hit=isSolid(b.terrain,s.x,s.y)||s.x<0||s.x>=WORLD_W||s.y>=WORLD_H,direct=null;
     // Varre todo o trajeto entre ticks e usa uma hitbox que cobre cabeça, tronco e pernas.
     for(const p of b.combatants){
