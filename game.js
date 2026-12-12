@@ -4889,15 +4889,16 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   const isVolt = customCharacterDrawn && (classId === 'fighter' || classId === 'tank');
   const feetY = p.y + (p.h || 50) / 2;
 
-  // VOLT: offset medido a partir do centro do sprite.
-  // Ajuste offsetY para subir/descer; offsetX para aproximar/afastar da frente.
-  // O pivô (0.15, 0.55) corresponde à empunhadura traseira inferior da arma.
-  const voltWeapon = { offsetX: 0.20, offsetY: 0.27, scale: 0.82, pivotX: 0.15, pivotY: 0.55 };
+  // VOLT: p.y NÃO é o centro vertical do sprite neste motor.
+  // A âncora deve ser calculada a partir dos pés (feetY), senão a arma cai
+  // para perto dos joelhos/pés. Este ponto coloca a empunhadura no peitoral baixo.
+  // Ajuste anchorUp para subir/descer: maior = mais alto.
+  const voltWeapon = { anchorUp: 0.43, offsetX: 0.19, scale: 0.82, pivotX: 0.15, pivotY: 0.55 };
   const handX = p.x + facing * (isVolt
     ? displayHeight * voltWeapon.offsetX
     : (customCharacterDrawn ? displayHeight * 0.19 : 14));
   const handY = isVolt
-    ? p.y + displayHeight * voltWeapon.offsetY
+    ? feetY - displayHeight * voltWeapon.anchorUp
     : (customCharacterDrawn ? feetY - displayHeight * 0.53 : p.y + 1);
 
   ctx.save();
