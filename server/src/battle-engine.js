@@ -90,7 +90,10 @@ function makeBattle({roomId,mapType="classic",players,wind=0}) {
     stats:{atk:Number(p.stats?.atk)||25,def:Number(p.stats?.def)||0,actualPxSpeed:clamp(Number(p.stats?.actualPxSpeed)||220,80,500),actualShotCdMs:clamp(Number(p.stats?.actualShotCdMs)||1000,320,5000),blastRadius:clamp(Number(p.stats?.blastRadius)||48,20,120),critChancePct:clamp(Number(p.stats?.critChancePct)||0,0,75),critDmgMult:clamp(Number(p.stats?.critDmgMult)||1.5,1,3),windResistMult:clamp(Number(p.stats?.windResistMult)||1,0,2)},
     facing:i===0?1:-1,aimAngle:i===0?.55:Math.PI-.55,aimPower:72,onGround:false,coyoteTime:0,jumpsLeft:2,
     dashTime:0,dashCooldown:0,invuln:0,shieldTimer:0,damageMult:1,bonusRadius:0,guaranteedCrit:false,
-    lastShotAt:0,lastMeleeAt:0,meleeTimer:0,shotCdMs:67,fireQueued:false,ammo:5,reloadTimer:0,magicCastUntil:0,activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
+    lastShotAt:0,lastMeleeAt:0,meleeTimer:0,
+    // Classes comuns respeitam o intervalo mínimo dos atributos; mago conjura a cada 1,5s.
+    shotCdMs:(p.classId==="mage"?1500:clamp(Number(p.stats?.actualShotCdMs)||1000,320,5000)),
+    fireQueued:false,ammo:5,reloadTimer:0,magicCastUntil:0,activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
     recoil:0,hurtFlash:0,idleAnim:Math.random()*6,walkAnim:0,
     alive:true,
     lastHitBy:null,
@@ -136,7 +139,10 @@ function configurePlayer(battle,userId,setup={}) {
     critDmgMult:clamp(Number(rawStats.critDmgMult)||p.stats.critDmgMult,1,3),
     windResistMult:clamp(Number(rawStats.windResistMult)||p.stats.windResistMult,0,2)
   };
-  p.maxHp=hp;p.hp=hp;p.shotCdMs=67;p.fireQueued=false;p.ammo=5;p.reloadTimer=0;
+  p.maxHp=hp;p.hp=hp;
+  // Mago: 1,5s por conjuração. Demais classes: intervalo validado (mín. 320ms).
+  p.shotCdMs=p.classId==="mage"?1500:p.stats.actualShotCdMs;
+  p.fireQueued=false;p.ammo=5;p.reloadTimer=0;
   const allowed=new Set(["blink_crit","instant_shot","buff_shot","shield","stealth_speed","high_jump","heal","double_shot","fan_3","fan_5","cdr_burst"]);
   p.activeBar=(Array.isArray(setup.activeBar)?setup.activeBar:[]).slice(0,5).filter(sk=>sk&&allowed.has(sk.kind)).map((sk,i)=>({
     id:String(sk.id||("skill_"+i)).slice(0,48),kind:sk.kind,
@@ -286,7 +292,10 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
     p.recoil=Math.max(0,(p.recoil||0)-dt*38);p.meleeTimer=Math.max(0,(p.meleeTimer||0)-dt*1000);
     p.hurtFlash=Math.max(0,(p.hurtFlash||0)-dt*4);
     const latest=b.inputs.get(p.userId);
-    const input=latest&&now-latest.receivedAt<=500?latest:(latest?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:null);
+    const inputIsStale=!!latest&&now-latest.receivedAt>500;
+    const input=inputIsStale?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:latest;
+    // Um toque de disparo não pode sobreviver ao prazo de validade do input.
+    if(inputIsStale)p.fireQueued=false;
     movePlayer(b,p,input,dt,now);fire(b,p,input,now);
   }
   for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i],previousX=s.x,previousY=s.y;s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
