@@ -3467,7 +3467,7 @@ let flashAlpha = 0;
 let wind = 0;
 let windTimer = 0;
 
-const DASH_COOLDOWN = 3000;
+const DASH_COOLDOWN = 1500;
 const DASH_DURATION = 165;
 const WEAPON_RELOAD_MS = 500;
 
@@ -4626,9 +4626,32 @@ function explode(x, y, b, directHitId = null) {
   if (b.isCrit) flashAlpha = 0.2;
 }
 
+// Teste contínuo do segmento percorrido pelo projétil contra a hitbox inteira.
+function projectileCrossesHitbox(x1, y1, x2, y2, p) {
+  const left = p.x - (p.w * 0.5 + 10);
+  const right = p.x + (p.w * 0.5 + 10);
+  const top = p.y - 8 - (p.h * 0.5 + 14);
+  const bottom = p.y - 8 + (p.h * 0.5 + 14);
+  const dx = x2 - x1, dy = y2 - y1;
+  let tMin = 0, tMax = 1;
+  for (const [origin, delta, min, max] of [[x1, dx, left, right], [y1, dy, top, bottom]]) {
+    if (Math.abs(delta) < 1e-9) {
+      if (origin < min || origin > max) return false;
+      continue;
+    }
+    let a = (min - origin) / delta, b = (max - origin) / delta;
+    if (a > b) [a, b] = [b, a];
+    tMin = Math.max(tMin, a);
+    tMax = Math.min(tMax, b);
+    if (tMin > tMax) return false;
+  }
+  return true;
+}
+
 function updateProjectiles(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const b = projectiles[i];
+    const previousX = b.x, previousY = b.y;
     b.trail.push({ x: b.x, y: b.y });
     if (b.trail.length > 14) b.trail.shift();
 
@@ -4640,12 +4663,13 @@ function updateProjectiles(dt) {
 
     let hit = isSolid(b.x, b.y) || b.x < 0 || b.x >= WORLD_W || b.y >= WORLD_H;
     let directHitId = null;
-    combatants.forEach(p => {
-      if (p.hp > 0 && p.team !== b.ownerTeam && Math.abs(b.x - p.x) < p.w * 0.5 + 8 && Math.abs(b.y - p.y) < p.h * 0.5 + 8) {
+    for (const p of combatants) {
+      if (p.hp > 0 && p.team !== b.ownerTeam && projectileCrossesHitbox(previousX, previousY, b.x, b.y, p)) {
         hit = true;
         directHitId = p.id;
+        break;
       }
-    });
+    }
 
     if (hit || b.life <= 0) {
       explode(b.x, b.y, b, directHitId);
