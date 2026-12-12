@@ -1186,18 +1186,18 @@ function drawCartoonHero(c, x, y, opts) {
 
   if (!skipWeapon) {
   c.save();
-  c.translate(14, 1);
+  c.translate(15, 4);
   c.rotate(-localAim);
-  c.translate(-recoil, 0);
+  c.translate(-recoil * 0.45, 0);
 
   const wpnPath = wpn?.weaponSprite || ((wpn && wpn.useCustomInGame) ? wpn.customSprite : null);
   const wpnSprite = wpnPath ? getItemSpriteImage(wpnPath) : null;
   if (wpnSprite) {
-    const sc = Math.max(0.65, Math.min(1.8, Number(wpn.customSpriteScale) || 1));
-    const sh = Math.min(58, (wpn.weaponType === 'melee' ? 48 : 43) * sc);
+    const sc = Math.max(0.65, Math.min(1.6, Number(wpn.customSpriteScale) || 0.85));
+    const sh = Math.min(50, (wpn.weaponType === 'melee' ? 44 : 38) * sc);
     const ratio = wpnSprite.naturalWidth / Math.max(1, wpnSprite.naturalHeight);
-    const sw = Math.max(34, Math.min(92, sh * ratio));
-    c.drawImage(wpnSprite, -sw * 0.34, -sh / 2, sw, sh);
+    const sw = Math.max(32, Math.min(82, sh * ratio));
+    c.drawImage(wpnSprite, -sw * 0.18, -sh * 0.55, sw, sh);
   } else if (wpn.visual === 'crossbow') {
     c.fillStyle = '#862e9c';
     c.beginPath(); c.roundRect(-2, -4, 26, 8, 3); c.fill(); c.stroke();
@@ -4880,47 +4880,45 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   const facing = (p.facing || 1) < 0 ? -1 : 1;
   const aimAngle = Number.isFinite(p.aimAngle) ? p.aimAngle : 0;
   const localAim = facing > 0 ? aimAngle : Math.PI - aimAngle;
-  const aim = Math.max(-1.35, Math.min(1.35, localAim));
+  const aim = Math.max(-1.25, Math.min(1.25, localAim));
   const displayHeight = customCharacterDrawn
     ? (window.ArenaCharacters?.getDisplayHeight?.(classId) || 112)
     : 50;
   // O visual Unit V-8 também é usado na classe Tank (como no sprite da referência).
-  // Aplicamos o mesmo encaixe às duas classes para não deixar a arma na cabeça.
+  // Aplicamos o mesmo encaixe às duas classes para alinhar a empunhadura com o tronco.
   const isVolt = customCharacterDrawn && (classId === 'fighter' || classId === 'tank');
   const feetY = p.y + (p.h || 50) / 2;
 
-  // VOLT: p.y NÃO é o centro vertical do sprite neste motor.
-  // A âncora deve ser calculada a partir dos pés (feetY), senão a arma cai
-  // para perto dos joelhos/pés. Este ponto coloca a empunhadura no peitoral baixo.
+  // Alinhamento na altura do tronco/cintura, com empunhadura firme à frente do corpo.
   // Ajuste anchorUp para subir/descer: maior = mais alto.
-  const voltWeapon = { anchorUp: 0.43, offsetX: 0.19, scale: 0.82, pivotX: 0.15, pivotY: 0.55 };
+  const voltWeapon = { anchorUp: 0.37, offsetX: 0.23, scale: 0.78, pivotX: 0.18, pivotY: 0.56 };
   const handX = p.x + facing * (isVolt
     ? displayHeight * voltWeapon.offsetX
-    : (customCharacterDrawn ? displayHeight * 0.19 : 14));
+    : (customCharacterDrawn ? displayHeight * 0.21 : 15));
   const handY = isVolt
     ? feetY - displayHeight * voltWeapon.anchorUp
-    : (customCharacterDrawn ? feetY - displayHeight * 0.53 : p.y + 1);
+    : (customCharacterDrawn ? feetY - displayHeight * 0.44 : p.y + 4);
 
   ctx.save();
   ctx.translate(handX, handY);
-  if (facing < 0) ctx.scale(-1,1);
+  if (facing < 0) ctx.scale(-1, 1);
   ctx.rotate(-aim);
-  ctx.translate(-(p.recoil || 0) * 0.45, 0);
+  ctx.translate(-(p.recoil || 0) * 0.4, 0);
 
-  // Mantém o PNG original. No Volt, escala 82% e rotação em torno da empunhadura.
+  // Mantém o PNG original. No Volt, escala 78% e rotação em torno da empunhadura.
   if (image) {
     const crop = getWeaponOpaqueBounds(image);
-    const ratio = crop.sw / Math.max(1,crop.sh);
-    const maxLong = classId === 'tank' ? 112 : (classId === 'fighter' ? 104 : 92);
-    const maxShort = classId === 'tank' ? 56 : 48;
-    let width = maxLong, height = width / Math.max(.35,ratio);
-    if(height>maxShort){height=maxShort;width=height*ratio;}
+    const ratio = crop.sw / Math.max(1, crop.sh);
+    const maxLong = classId === 'tank' ? 104 : (classId === 'fighter' ? 96 : 88);
+    const maxShort = classId === 'tank' ? 50 : 44;
+    let width = maxLong, height = width / Math.max(0.35, ratio);
+    if (height > maxShort) { height = maxShort; width = height * ratio; }
     if (isVolt) { width *= voltWeapon.scale; height *= voltWeapon.scale; }
-    const drawX = isVolt ? -width * voltWeapon.pivotX : -8;
-    const drawY = isVolt ? -height * voltWeapon.pivotY : -height / 2;
+    const drawX = isVolt ? -width * voltWeapon.pivotX : -width * 0.16;
+    const drawY = isVolt ? -height * voltWeapon.pivotY : -height * 0.54;
     ctx.shadowColor = classId === 'mage' ? '#b197fc' : (classId === 'tank' ? '#3bc9db' : '#ffffff');
     ctx.shadowBlur = 4;
-    ctx.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh, drawX,drawY,width,height);
+    ctx.drawImage(image, crop.sx, crop.sy, crop.sw, crop.sh, drawX, drawY, width, height);
     ctx.shadowBlur = 0;
   }
 
