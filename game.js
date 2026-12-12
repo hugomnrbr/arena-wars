@@ -6219,14 +6219,18 @@ function activateAuthoritative(packet) {
 function updateAuthoritativeInterpolation(dt) {
   // O servidor envia 30 quadros/s; a renderização local pode rodar a 60/120 FPS.
   // Suaviza somente a posição visual, sem executar física nem alterar o estado do servidor.
-  const alpha = 1 - Math.exp(-Math.min(dt, 0.05) * 20);
+  // Resposta mais rápida: reduz o atraso visual sem deixar os movimentos bruscos.
+  const alpha = 1 - Math.exp(-Math.min(dt, 0.05) * 36);
   for (const player of combatants) {
     if (!player._netPositionReady) continue;
-    const dx = player._netX - player.x;
-    const dy = player._netY - player.y;
+    // Compensa uma pequena fração do intervalo entre snapshots (30 Hz).
+    const targetX = player._netX + (player._netVX || 0) * 0.018;
+    const targetY = player._netY + (player._netVY || 0) * 0.018;
+    const dx = targetX - player.x;
+    const dy = targetY - player.y;
     if (Math.abs(dx) > 260 || Math.abs(dy) > 180) {
-      player.x = player._netX;
-      player.y = player._netY;
+      player.x = targetX;
+      player.y = targetY;
     } else {
       player.x += dx * alpha;
       player.y += dy * alpha;
@@ -6252,6 +6256,8 @@ function applyAuthoritativeState(state) {
         }
         target._netX = serverX;
         target._netY = serverY;
+        target._netVX = Number.isFinite(snapshot.vx) ? snapshot.vx : 0;
+        target._netVY = Number.isFinite(snapshot.vy) ? snapshot.vy : 0;
       }
       Object.assign(target, dynamicState);
       if ((target.matchStats?.kills || 0) > previousKills) showKillFeed(`${target.name} conseguiu uma eliminação`);
