@@ -4884,16 +4884,15 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   const displayHeight = customCharacterDrawn
     ? (window.ArenaCharacters?.getDisplayHeight?.(classId) || 112)
     : 50;
-  // O visual Unit V-8 também é usado na classe Tank (como no sprite da referência).
-  // Aplicamos o mesmo encaixe às duas classes para não deixar a arma na cabeça.
+  // Unit V-8 Volt: encaixe baseado na referencia.jpeg do repositorio.
+  // A arma cruza a frente do tronco, na altura das maos/peito, sem descer
+  // para os joelhos. A ancora vertical parte dos pes reais do sprite.
   const isVolt = customCharacterDrawn && (classId === 'fighter' || classId === 'tank');
   const feetY = p.y + (p.h || 50) / 2;
 
-  // VOLT: p.y NÃO é o centro vertical do sprite neste motor.
-  // A âncora deve ser calculada a partir dos pés (feetY), senão a arma cai
-  // para perto dos joelhos/pés. Este ponto coloca a empunhadura no peitoral baixo.
-  // Ajuste anchorUp para subir/descer: maior = mais alto.
-  const voltWeapon = { anchorUp: 0.43, offsetX: 0.19, scale: 0.82, pivotX: 0.15, pivotY: 0.55 };
+  // anchorUp maior sobe a arma; offsetX controla a empunhadura no eixo horizontal.
+  // A escala reduzida preserva a proporcao da metralhadora da referencia.
+  const voltWeapon = { anchorUp: 0.52, offsetX: 0.08, scale: 0.74, pivotX: 0.15, pivotY: 0.55 };
   const handX = p.x + facing * (isVolt
     ? displayHeight * voltWeapon.offsetX
     : (customCharacterDrawn ? displayHeight * 0.19 : 14));
