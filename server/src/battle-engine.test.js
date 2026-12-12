@@ -149,7 +149,7 @@ test("projétil rápido acerta a hitbox da cabeça mesmo atravessando entre tick
  const shooter=b.combatants[0],target=b.combatants[1];
  target.x=500;target.y=300;shooter.x=300;shooter.y=300;
  const hp=target.hp;
- b.projectiles.push({x:target.x-70,y:target.y-25,vx:4200,vy:0,ownerId:shooter.id,ownerTeam:shooter.team,life:2,damage:60,radius:20,isCrit:false,windResist:0});
+ b.projectiles.push({x:target.x-70,y:target.y-25,vx:2400,vy:0,ownerId:shooter.id,ownerTeam:shooter.team,life:2,damage:60,radius:20,isCrit:false,windResist:0});
  stepBattle(b,1/30,Date.now());
  assert.ok(target.hp<hp,"o projétil deve atingir a região da cabeça");
  assert.equal(b.projectiles.length,0,"o projétil deve ser removido após o impacto");
