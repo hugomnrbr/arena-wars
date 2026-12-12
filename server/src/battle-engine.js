@@ -288,7 +288,9 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
   }
   for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i];s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
     let hit=isSolid(b.terrain,s.x,s.y)||s.x<0||s.x>=WORLD_W||s.y>=WORLD_H,direct=null;
-    for(const p of b.combatants)if(p.hp>0&&p.team!==s.ownerTeam&&Math.abs(s.x-p.x)<p.w*.5+8&&Math.abs(s.y-p.y)<p.h*.5+8){hit=true;direct=p.id;}
+    // Hitbox ampliada para acompanhar o sprite completo, incluindo cabeça e parte superior.
+    // O centro fica ligeiramente acima do centro físico do corpo para cobrir a cabeça.
+    for(const p of b.combatants)if(p.hp>0&&p.team!==s.ownerTeam&&Math.abs(s.x-p.x)<p.w*.65+12&&Math.abs(s.y-(p.y-8))<p.h*.85+12){hit=true;direct=p.id;}
     if(hit||s.life<=0){explode(b,s,direct);b.projectiles.splice(i,1);}
   }
   for(const p of b.combatants){
