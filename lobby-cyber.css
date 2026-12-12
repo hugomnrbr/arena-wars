@@ -2626,3 +2626,39 @@ body:not(.in-match-fullscreen) #game-shell #tab-inventory .inv-bag-detail-panel{
     height:100%!important;
   }
 }
+
+
+/* INVENTÁRIO: alinhar o painel de detalhes ao limite inferior dos atributos.
+   A lista ocupa automaticamente todo o espaço restante, mantendo 1px de intervalo. */
+#game-shell #tab-inventory .inventory-layout{
+  align-items:stretch!important;
+}
+#game-shell #tab-inventory .inventory-layout > .inv-showcase-col,
+#game-shell #tab-inventory .inventory-layout > .inv-bag-area{
+  align-self:stretch!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+}
+#game-shell #tab-inventory .inventory-layout > .inv-bag-area{
+  height:100%!important;
+  max-height:100%!important;
+  gap:1px!important;
+}
+#game-shell #tab-inventory .inv-bag-area > .inv-bag-col{
+  flex:1 1 0!important;
+  min-height:0!important;
+}
+#game-shell #tab-inventory .inv-bag-area > .inv-bag-detail-panel{
+  margin-top:auto!important;
+  flex-shrink:0!important;
+}
+@media(max-width:900px){
+  #game-shell #tab-inventory .inventory-layout > .inv-bag-area{
+    height:100%!important;
+    min-height:0!important;
+  }
+  #game-shell #tab-inventory .inv-bag-area > .inv-bag-col{
+    flex:1 1 0!important;
+    min-height:0!important;
+  }
+}
