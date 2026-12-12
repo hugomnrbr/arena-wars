@@ -1613,7 +1613,7 @@ function renderBuildTab() {
 
   $('active-skills-pool').querySelectorAll('[data-skill-id]').forEach(el => {
     const sk = actives.find(s => s.id === el.dataset.skillId);
-    const unlocked = viewCp.level >= sk.lvl;
+    const unlocked = playerState.accountLevel >= Number(sk.unlockLevel || sk.lvl);
     const eqIdx = isViewingActiveClass ? build.actives.indexOf(sk.id) : -1;
 
     const equipActiveAction = () => {
@@ -1665,7 +1665,7 @@ function renderBuildTab() {
 
   const passives = viewPool.filter(s => s.type === 'passive');
   $('passive-skills-pool').innerHTML = passives.map(sk => {
-    const unlocked = viewCp.level >= sk.lvl;
+    const unlocked = playerState.accountLevel >= Number(sk.unlockLevel || sk.lvl);
     const eq = isViewingActiveClass && build.passive === sk.id;
     return `
       <div class="skill-emblem passive-emblem ${eq ? 'equipped' : ''} ${!unlocked ? 'locked' : ''}" data-passive-id="${sk.id}" aria-label="${sk.name}">
@@ -1678,7 +1678,7 @@ function renderBuildTab() {
 
   $('passive-skills-pool').querySelectorAll('[data-passive-id]').forEach(el => {
     const sk = passives.find(s => s.id === el.dataset.passiveId);
-    const unlocked = viewCp.level >= sk.lvl;
+    const unlocked = playerState.accountLevel >= Number(sk.unlockLevel || sk.lvl);
     const eq = isViewingActiveClass && build.passive === sk.id;
 
     const equipPassiveAction = () => {
@@ -2886,6 +2886,15 @@ function bindAdminSkillEvents(grid) {
       const val = Math.max(1, Math.min(100, Math.round(Number(inp.value) || 1)));
       inp.value = String(val);
       customAdminData.skills[id] = { ...(customAdminData.skills[id] || {}), unlockLevel: val };
+      if (playerState.accountLevel < val) {
+        Object.keys(ALL_CLASS_SKILLS).forEach(cid => {
+          const build = playerState.builds[cid];
+          if (!build) return;
+          build.actives = build.actives.map(skillId => skillId === id ? null : skillId);
+          if (build.passive === id) build.passive = null;
+        });
+        saveState();
+      }
       saveCustomAdminData();
       sfx.play('click');
       showToast(`🔒 Desbloqueio atualizado: nível ${val} da conta.`);
