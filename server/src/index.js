@@ -30,8 +30,10 @@ function send(socket, type, payload = {}) {
 }
 
 function broadcast(room, type, payload = {}, except = null) {
+  // Serializa uma única vez por quadro e reutiliza o pacote para os dois clientes.
+  const packet = JSON.stringify({ type, payload, serverTime: Date.now() });
   for (const peer of room.peers.values()) {
-    if (peer !== except) send(peer, type, payload);
+    if (peer !== except && peer.readyState === WebSocket.OPEN) peer.send(packet);
   }
 }
 
