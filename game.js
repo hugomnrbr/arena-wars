@@ -16,6 +16,10 @@ const $ = id => document.getElementById(id);
 document.addEventListener('click', event => {
   const btn = event.target.closest('.tab-btn[data-tab]');
   if (!btn) return;
+  if (btn.dataset.tab === 'admin' && window.arenaIsAdmin !== true) {
+    event.preventDefault();
+    return;
+  }
   const panel = document.getElementById('tab-' + btn.dataset.tab);
   if (!panel) return;
   event.preventDefault();
@@ -2437,6 +2441,28 @@ function renderFriendsList() {
 
 
 // ================= ABA ADMINISTRATIVA DE ASSETS & ESTATÍSTICAS (ITENS, HABILIDADES E CLASSES) =================
+window.arenaIsAdmin = false;
+window.arenaSetAdminAccess = function(isAdmin) {
+  const allowed = isAdmin === true;
+  window.arenaIsAdmin = allowed;
+  const adminTab = document.querySelector('.admin-tab-btn[data-tab="admin"]');
+  const adminPanel = $('tab-admin');
+  const debugLevelButton = $('btn-debug-xp');
+  if (adminTab) adminTab.hidden = !allowed;
+  if (adminPanel) adminPanel.hidden = !allowed;
+  if (debugLevelButton) debugLevelButton.hidden = !allowed;
+  if (!allowed && adminPanel?.classList.contains('active')) {
+    adminPanel.classList.remove('active');
+    $('tab-play')?.classList.add('active');
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === 'play'));
+  }
+  if (allowed) renderAdminAssetsTab();
+};
+function arenaRequireAdmin() {
+  if (window.arenaIsAdmin === true) return true;
+  showToast('🔒 Acesso exclusivo ao administrador do Arena Wars.');
+  return false;
+}
 let currentAdminSection = 'items';
 let currentAdminFilter = 'all';
 let currentAdminSearch = '';
@@ -2511,7 +2537,7 @@ function updateAdminToolbarFilters() {
 
 function renderAdminAssetsTab() {
   const grid = $('admin-assets-grid');
-  if (!grid) return;
+  if (!grid || !arenaRequireAdmin()) return;
   updateAdminToolbarFilters();
 
   const q = currentAdminSearch.trim().toLowerCase();
@@ -3006,6 +3032,7 @@ function bindAdminClassEvents(grid) {
 
 document.querySelectorAll('#admin-section-tabs .filter-btn').forEach(btn => {
   btn.onclick = () => {
+    if (!arenaRequireAdmin()) return;
     sfx.play('click');
     document.querySelectorAll('#admin-section-tabs .filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
@@ -3024,6 +3051,7 @@ if ($('admin-search-input')) {
 
 if ($('btn-admin-reset-all')) {
   $('btn-admin-reset-all').onclick = () => {
+    if (!arenaRequireAdmin()) return;
     if (!confirm('Deseja restaurar todas as imagens e estatísticas (itens, habilidades e classes) para o padrão original?')) return;
     customAdminData = { items: {}, skills: {}, classes: {} };
     localStorage.removeItem('arena_wars_custom_assets_v1');
@@ -3036,6 +3064,7 @@ if ($('btn-admin-reset-all')) {
 
 if ($('btn-admin-export')) {
   $('btn-admin-export').onclick = () => {
+    if (!arenaRequireAdmin()) return;
     const blob = new Blob([JSON.stringify(customAdminData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -3049,6 +3078,7 @@ if ($('btn-admin-export')) {
 
 if ($('input-admin-import')) {
   $('input-admin-import').onchange = (e) => {
+    if (!arenaRequireAdmin()) { e.target.value = ''; return; }
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
@@ -3176,7 +3206,10 @@ $('btn-sound-toggle').onclick = () => {
   if (sfx.enabled) sfx.play('click');
 };
 
-$('btn-debug-xp').onclick = () => grantProgress(accountXpNeeded(playerState.accountLevel), classXpNeeded(playerState.classProgress[playerState.selectedClass].level), 200);
+$('btn-debug-xp').onclick = () => {
+  if (!arenaRequireAdmin()) return;
+  grantProgress(accountXpNeeded(playerState.accountLevel), classXpNeeded(playerState.classProgress[playerState.selectedClass].level), 200);
+};
 
 const BOT_NAMES = ['ShadowHunter', 'Valkyria_99', 'TitaDeAco', 'MagoSupremo', 'Drako_X', 'Zed_Arena', 'Kira_Blade', 'Orion_Tank'];
 
