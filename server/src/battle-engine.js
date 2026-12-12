@@ -87,7 +87,7 @@ function makeBattle({roomId,mapType="classic",players,wind=0}) {
     stats:{atk:Number(p.stats?.atk)||25,def:Number(p.stats?.def)||0,actualPxSpeed:clamp(Number(p.stats?.actualPxSpeed)||220,80,500),actualShotCdMs:clamp(Number(p.stats?.actualShotCdMs)||1000,320,5000),blastRadius:clamp(Number(p.stats?.blastRadius)||48,20,120),critChancePct:clamp(Number(p.stats?.critChancePct)||0,0,75),critDmgMult:clamp(Number(p.stats?.critDmgMult)||1.5,1,3),windResistMult:clamp(Number(p.stats?.windResistMult)||1,0,2)},
     facing:i===0?1:-1,aimAngle:i===0?.55:Math.PI-.55,aimPower:72,onGround:false,coyoteTime:0,jumpsLeft:2,
     dashTime:0,dashCooldown:0,invuln:0,shieldTimer:0,damageMult:1,bonusRadius:0,guaranteedCrit:false,
-    lastShotAt:0,lastMeleeAt:0,meleeTimer:0,shotCdMs:120,ammo:5,reloadTimer:0,magicCastUntil:0,activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
+    lastShotAt:0,lastMeleeAt:0,meleeTimer:0,shotCdMs:67,fireQueued:false,ammo:5,reloadTimer:0,magicCastUntil:0,activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
     recoil:0,hurtFlash:0,idleAnim:Math.random()*6,walkAnim:0,
     alive:true,
     lastHitBy:null,
@@ -101,12 +101,16 @@ function applyInput(battle,userId,input,now=Date.now()) {
   const d=input&&typeof input==="object"?input:{};
   const prev=battle.inputs.get(userId)||{};
   const skillSlot = Number.isInteger(d.skillSlot)&&d.skillSlot>=0&&d.skillSlot<5?d.skillSlot:null;
+  const fireNow=!!d.fire;
+  // Disparos de toque/clique podem durar menos que um tick do servidor.
+  // Guarda a borda de disparo até o motor conseguir consumir o comando.
+  if(fireNow&&!prev.fire)p.fireQueued=true;
   battle.inputs.set(userId,{
     move:clamp(Number(d.move)||0,-1,1),
     aimAngle:Number.isFinite(d.aimAngle)?clamp(d.aimAngle,-Math.PI,Math.PI):prev.aimAngle??p.aimAngle,
     power:clamp(Number(d.power)||72,20,100),
     jump:!!d.jump,jumpPressed:!!d.jump&&!prev.jump,
-    dash:!!d.dash,dashPressed:!!d.dash&&!prev.dash,fire:!!d.fire,
+    dash:!!d.dash,dashPressed:!!d.dash&&!prev.dash,fire:fireNow,
     skillSlot,skillPressed:skillSlot!==null&&skillSlot!==prev.skillSlot,
     receivedAt:now
   });
@@ -129,7 +133,7 @@ function configurePlayer(battle,userId,setup={}) {
     critDmgMult:clamp(Number(rawStats.critDmgMult)||p.stats.critDmgMult,1,3),
     windResistMult:clamp(Number(rawStats.windResistMult)||p.stats.windResistMult,0,2)
   };
-  p.maxHp=hp;p.hp=hp;p.shotCdMs=120;p.ammo=5;p.reloadTimer=0;
+  p.maxHp=hp;p.hp=hp;p.shotCdMs=67;p.fireQueued=false;p.ammo=5;p.reloadTimer=0;
   const allowed=new Set(["blink_crit","instant_shot","buff_shot","shield","stealth_speed","high_jump","heal","double_shot","fan_3","fan_5","cdr_burst"]);
   p.activeBar=(Array.isArray(setup.activeBar)?setup.activeBar:[]).slice(0,5).filter(sk=>sk&&allowed.has(sk.kind)).map((sk,i)=>({
     id:String(sk.id||("skill_"+i)).slice(0,48),kind:sk.kind,
@@ -217,7 +221,7 @@ function spawnProjectile(b,p,angleOffset=0,dmgScale=1,now=Date.now()) {
   if(b.visualEvents.length>64)b.visualEvents.shift();
 }
 function fire(b,p,input,now) {
-  if(!input?.fire||p.hp<=0)return;
+  if((!input?.fire&&!p.fireQueued)||p.hp<=0)return;
   if(p.classId==="assassin"){
     if(now-(p.lastMeleeAt||0)<620)return;
     p.lastMeleeAt=now;p.meleeTimer=260;p.recoil=7;
@@ -244,6 +248,7 @@ function fire(b,p,input,now) {
   if(p.ammo<=0){p.reloadTimer=500;return;}
   if(now-p.lastShotAt<p.shotCdMs)return;
   spawnProjectile(b,p,0,1,now);
+  p.fireQueued=false;
   p.ammo=Math.max(0,p.ammo-1);
   if(p.ammo===0)p.reloadTimer=500;
   p.damageMult=1;p.bonusRadius=0;p.guaranteedCrit=false;
