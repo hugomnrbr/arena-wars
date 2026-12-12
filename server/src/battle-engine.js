@@ -33,7 +33,8 @@ function createTerrain(mapType = "classic") {
     islands: [[330,560,420,24],[760,970,350,24],[1330,1540,350,24],[1740,1970,420,24],[1030,1270,265,22]],
     volcano: [[440,720,440,24],[980,1320,380,26],[1580,1860,440,24]],
     glacier: [[380,650,410,22],[790,1060,320,22],[1240,1510,320,22],[1650,1920,410,22]],
-    ruins: [[420,700,420,24],[950,1350,360,26],[1600,1880,420,24]]
+    ruins: [[420,700,420,24],[950,1350,360,26],[1600,1880,420,24]],
+    citadel: [[160,500,285,22],[1800,2140,285,22],[560,950,415,24],[1350,1740,415,24],[180,650,545,22],[930,1370,545,22],[1650,2120,545,22]]
   };
   for (const [x1,x2,y,h] of platformSets[mapType] || platformSets.ruins) {
     fillRect(terrain,x1,y,x2,y+6,1); fillRect(terrain,x1,y+6,x2,y+h,2);
@@ -44,7 +45,8 @@ function createTerrain(mapType = "classic") {
     islands:[[845,265,880,350],[1420,265,1455,350]],
     volcano:[[760,530,798,680],[1502,530,1540,680],[1132,290,1168,380]],
     glacier:[[1125,360,1175,460],[510,320,540,410],[1760,320,1790,410]],
-    ruins:[[640,290,676,420],[1624,290,1660,420],[1020,240,1054,360],[1246,240,1280,360]]
+    ruins:[[640,290,676,420],[1624,290,1660,420],[1020,240,1054,360],[1246,240,1280,360]],
+    citadel:[]
   };
   for (const r of solids[mapType] || solids.ruins) fillRect(terrain,...r,9);
   const trapSets = {
@@ -53,7 +55,8 @@ function createTerrain(mapType = "classic") {
     islands:[{type:"spring",x:410,y:GROUND-26,w:54,bounceVy:-760},{type:"spring",x:1835,y:GROUND-26,w:54,bounceVy:-760}],
     volcano:[{type:"lava",x:860,y:GROUND+12,w:110,dmg:34},{type:"lava",x:1095,y:GROUND+18,w:110,dmg:36},{type:"lava",x:1330,y:GROUND+12,w:110,dmg:34},{type:"spring",x:640,y:GROUND-55,w:54,bounceVy:-750}],
     glacier:[{type:"spring",x:910,y:GROUND-35,w:54,bounceVy:-730},{type:"spikes",x:1120,y:GROUND-20,w:85,dmg:25},{type:"spring",x:1340,y:GROUND-35,w:54,bounceVy:-730}],
-    ruins:[{type:"spikes",x:780,y:GROUND-15,w:100,dmg:28},{type:"spring",x:1122,y:GROUND-36,w:56,bounceVy:-750},{type:"spikes",x:1420,y:GROUND-15,w:100,dmg:28}]
+    ruins:[{type:"spikes",x:780,y:GROUND-15,w:100,dmg:28},{type:"spring",x:1122,y:GROUND-36,w:56,bounceVy:-750},{type:"spikes",x:1420,y:GROUND-15,w:100,dmg:28}],
+    citadel:[{type:"spring",x:910,y:GROUND-35,w:54,bounceVy:-730},{type:"spikes",x:1120,y:GROUND-20,w:85,dmg:25},{type:"spring",x:1340,y:GROUND-35,w:54,bounceVy:-730}]
   };
   traps.push(...(trapSets[mapType]||trapSets.ruins));
   return { terrain, traps };
