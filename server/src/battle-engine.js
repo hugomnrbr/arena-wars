@@ -152,7 +152,8 @@ function movePlayer(b,p,input,dt,now) {
   else if(input?.move){p.vx+=(input.move*p.stats.actualPxSpeed-p.vx)*Math.min(1,dt*15);p.facing=Math.sign(input.move);p.walkAnim+=dt*12;}
   else p.vx*=Math.pow(.001,dt);
   p.idleAnim+=dt*3.8;
-  if(input?.aimAngle!==undefined)p.facing=Math.cos(p.aimAngle)>=0?1:-1;
+  // A direção do deslocamento tem prioridade sobre a mira: evita correr de costas.
+  if(!input?.move && input?.aimAngle!==undefined)p.facing=Math.cos(p.aimAngle)>=0?1:-1;
   resolvePhysics(b,p,dt);
 }
 function resolvePhysics(b,p,dt) {
@@ -277,6 +278,6 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
 function snapshot(b){
   const ranked=b.combatants.map(p=>({p,score:p.matchStats.kills*100+p.matchStats.assists*35+p.matchStats.damageDealt*.1})).sort((a,c)=>c.score-a.score);
   const best=ranked[0];
-  return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,mvp:b.gameOver&&best?{id:best.p.id,userId:best.p.userId,name:best.p.name,score:Math.round(best.score)}:null,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,recoil:p.recoil,hurtFlash:p.hurtFlash,idleAnim:p.idleAnim,walkAnim:p.walkAnim,matchStats:{kills:p.matchStats.kills,deaths:p.matchStats.deaths,assists:p.matchStats.assists,damageDealt:p.matchStats.damageDealt,damageReceived:p.matchStats.damageReceived},magicCastUntil:p.magicCastUntil||0,meleeTimer:p.meleeTimer||0,activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};
+  return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,mvp:b.gameOver&&best?{id:best.p.id,userId:best.p.userId,name:best.p.name,score:Math.round(best.score)}:null,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(-8),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,recoil:p.recoil,hurtFlash:p.hurtFlash,idleAnim:p.idleAnim,walkAnim:p.walkAnim,matchStats:{kills:p.matchStats.kills,deaths:p.matchStats.deaths,assists:p.matchStats.assists,damageDealt:p.matchStats.damageDealt,damageReceived:p.matchStats.damageReceived},magicCastUntil:p.magicCastUntil||0,meleeTimer:p.meleeTimer||0,activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};
 }
 module.exports={WORLD_W,WORLD_H,createTerrain,makeBattle,configurePlayer,applyInput,stepBattle,snapshot,carveCrater};
