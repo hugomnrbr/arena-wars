@@ -133,3 +133,24 @@ test("queda aterrissa na plataforma cruzada mesmo com uma borda mais alta em ape
  assert.equal(p.vy,0);
  assert.ok(Math.abs((p.y+p.h/2)-650)<0.001);
 });
+
+test("dash tem recarga de exatamente 1,5 segundo no servidor",()=>{
+ const b=makeBattle({roomId:"dash-15",players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});
+ const p=b.combatants[0];
+ applyInput(b,"u1",{move:1,dash:true},1000);stepBattle(b,1/30,1016);
+ assert.equal(p.dashCooldown,1500);
+ stepBattle(b,1/30,1516);
+ assert.ok(p.dashCooldown<1500);
+});
+
+test("projétil rápido acerta a hitbox da cabeça mesmo atravessando entre ticks",()=>{
+ const b=makeBattle({roomId:"head-hit",players:[{id:"a",userId:"u1"},{id:"b",userId:"u2"}]});
+ b.terrain.fill(0);
+ const shooter=b.combatants[0],target=b.combatants[1];
+ target.x=500;target.y=300;shooter.x=300;shooter.y=300;
+ const hp=target.hp;
+ b.projectiles.push({x:target.x-70,y:target.y-25,vx:4200,vy:0,ownerId:shooter.id,ownerTeam:shooter.team,life:2,damage:60,radius:20,isCrit:false,windResist:0});
+ stepBattle(b,1/30,Date.now());
+ assert.ok(target.hp<hp,"o projétil deve atingir a região da cabeça");
+ assert.equal(b.projectiles.length,0,"o projétil deve ser removido após o impacto");
+});
