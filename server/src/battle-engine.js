@@ -245,13 +245,13 @@ function fire(b,p,input,now) {
     p.damageMult=1;p.bonusRadius=0;p.guaranteedCrit=false;
     return;
   }
-  if(p.reloadTimer>0)return;
-  if(p.ammo<=0){p.reloadTimer=500;return;}
+  if(p.reloadTimer>0){p.fireQueued=false;return;}
+  if(p.ammo<=0){p.reloadTimer=1500;p.fireQueued=false;return;}
   if(now-p.lastShotAt<p.shotCdMs)return;
   spawnProjectile(b,p,0,1,now);
   p.fireQueued=false;
   p.ammo=Math.max(0,p.ammo-1);
-  if(p.ammo===0)p.reloadTimer=500;
+  if(p.ammo===0){p.reloadTimer=1500;p.fireQueued=false;}
   p.damageMult=1;p.bonusRadius=0;p.guaranteedCrit=false;
 }
 function explode(b,shot,directId) {
