@@ -167,9 +167,16 @@ function resolvePhysics(b,p,dt) {
   }
   const was=p.onGround;p.vy=Math.min(820,p.vy+(p.dashTime>0?240:1080)*dt);p.y+=p.vy*dt;
   if(p.vy<0){const top=p.y-halfH;if(isSolid(t,p.x-halfW+2,top)||isSolid(t,p.x,top)||isSolid(t,p.x+halfW-2,top)){p.vy=40;p.y+=3;}}
-  // A queda pode avançar mais de 12 px entre ticks; procure o piso acima e abaixo dos pés para não atravessar plataformas/terreno.
-  const feet=p.y+halfH,grounds=[findSurfaceY(t,p.x-halfW+2,feet,48,48),findSurfaceY(t,p.x,feet,48,48),findSurfaceY(t,p.x+halfW-2,feet,48,48)].filter(v=>v!==null);
-  if(p.vy>=0&&grounds.length){const y=Math.min(...grounds);if(feet>=y-2){p.y=y-halfH;p.vy=0;p.onGround=true;p.coyoteTime=.11;p.jumpsLeft=2;}else p.onGround=false;}else p.onGround=false;
+  // Varre o deslocamento vertical deste tick: evita atravessar o piso sem pousar em plataformas acima do personagem.
+  const previousFeet=p.y+halfH;
+  p.vy=Math.min(820,p.vy+(p.dashTime>0?240:1080)*dt);
+  p.y+=p.vy*dt;
+  if(p.vy<0){const top=p.y-halfH;if(isSolid(t,p.x-halfW+2,top)||isSolid(t,p.x,top)||isSolid(t,p.x+halfW-2,top)){p.vy=40;p.y+=3;}}
+  const feet=p.y+halfH;
+  const fallDistance=Math.max(0,feet-previousFeet);
+  const searchDown=Math.max(48,Math.ceil(fallDistance)+4);
+  const grounds=[findSurfaceY(t,p.x-halfW+2,previousFeet,12,searchDown),findSurfaceY(t,p.x,previousFeet,12,searchDown),findSurfaceY(t,p.x+halfW-2,previousFeet,12,searchDown)].filter(v=>v!==null);
+  if(p.vy>=0&&grounds.length){const y=Math.min(...grounds);if(previousFeet<=y+2&&feet>=y-2){p.y=y-halfH;p.vy=0;p.onGround=true;p.coyoteTime=.11;p.jumpsLeft=2;}else p.onGround=false;}else p.onGround=false;
   if(!p.onGround)p.coyoteTime=Math.max(0,p.coyoteTime-dt);
   for(const tr of b.traps){if(Math.abs(p.x-(tr.x+tr.w/2))<tr.w*.5+12&&Math.abs(p.y+halfH-tr.y)<22){if(tr.type==="spring"){p.vy=tr.bounceVy;p.onGround=false;}else if(p.invuln<=0){p.hp=Math.max(0,p.hp-(tr.dmg||25));p.invuln=1100;}}}
   if(p.y>WORLD_H+60)p.hp=0;
