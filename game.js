@@ -5520,6 +5520,8 @@ function drawArena() {
 }
 
 let prev = performance.now();
+let lastHudUpdateAt = 0;
+let lastLobbyPreviewAt = 0;
 function loop(now) {
   const dt = Math.min((now - prev) / 1000, 0.033);
   prev = now;
@@ -5527,7 +5529,8 @@ function loop(now) {
   if (!inArena) {
     previewAnimTime += dt;
     const pCanvas = $('preview-canvas');
-    if (pCanvas) {
+    if (pCanvas && now - lastLobbyPreviewAt >= 33) {
+      lastLobbyPreviewAt = now;
       const pctx = pCanvas.getContext('2d');
       pctx.clearRect(0, 0, pCanvas.width, pCanvas.height);
       const cls = CLASSES[playerState.selectedClass];
@@ -5548,7 +5551,10 @@ function loop(now) {
         equipped: playerState.equipped
       });
     }
-    renderInventoryPreviewHero();
+    if (now - lastLobbyPreviewAt >= 33) {
+      lastLobbyPreviewAt = now;
+      renderInventoryPreviewHero();
+    }
   } else {
     if (onlineMatch && !onlineMatch.isHost && onlinePendingState) {
       const packet = onlinePendingState;
@@ -5645,7 +5651,12 @@ function loop(now) {
     }
 
     drawArena();
-    updateHud();
+    // O canvas continua renderizando em todo requestAnimationFrame (meta 60 FPS).
+    // Atualizações de DOM/HUD a 10 Hz evitam reconstruir listas e textos 60 vezes/s.
+    if (now - lastHudUpdateAt >= 100) {
+      lastHudUpdateAt = now;
+      updateHud();
+    }
   }
   requestAnimationFrame(loop);
 }
