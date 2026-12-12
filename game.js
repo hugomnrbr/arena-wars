@@ -797,6 +797,7 @@ function availableAttrPoints() {
 
 function grantProgress(accXp, clsXp, goldAmount) {
   playerState.gold += goldAmount;
+  const cid = playerState.selectedClass;
 
   if (playerState.accountLevel < 100) {
     playerState.accountXp += accXp;
@@ -809,7 +810,6 @@ function grantProgress(accXp, clsXp, goldAmount) {
     }
   }
 
-  const cid = playerState.selectedClass;
   const cp = playerState.classProgress[cid];
   if (cp.level < 20) {
     cp.xp += clsXp;
@@ -1606,7 +1606,7 @@ function renderBuildTab() {
       <div class="skill-emblem ${eqIdx >= 0 ? 'equipped' : ''} ${!unlocked ? 'locked' : ''}" data-skill-id="${sk.id}" aria-label="${sk.name}">
         ${eqIdx >= 0 ? `<span class="skill-emblem-slot-badge">[${eqIdx + 1}]</span>` : ''}
         <span class="skill-emblem-icon">${renderItemIcon(sk.icon, '⚡')}</span>
-        <span class="skill-emblem-lvl">${unlocked ? `Nv.${sk.lvl}` : `🔒${sk.lvl}`}</span>
+        <span class="skill-emblem-lvl">${unlocked ? `Conta Nv.${sk.unlockLevel || sk.lvl}` : `🔒${sk.unlockLevel || sk.lvl}`}</span>
       </div>
     `;
   }).join('');
@@ -1671,7 +1671,7 @@ function renderBuildTab() {
       <div class="skill-emblem passive-emblem ${eq ? 'equipped' : ''} ${!unlocked ? 'locked' : ''}" data-passive-id="${sk.id}" aria-label="${sk.name}">
         ${eq ? `<span class="skill-emblem-slot-badge">ON</span>` : ''}
         <span class="skill-emblem-icon">${renderItemIcon(sk.icon, '⚡')}</span>
-        <span class="skill-emblem-lvl">${unlocked ? `Nv.${sk.lvl}` : `🔒${sk.lvl}`}</span>
+        <span class="skill-emblem-lvl">${unlocked ? `Conta Nv.${sk.unlockLevel || sk.lvl}` : `🔒${sk.unlockLevel || sk.lvl}`}</span>
       </div>
     `;
   }).join('');
