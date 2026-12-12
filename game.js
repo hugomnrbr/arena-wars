@@ -5548,6 +5548,7 @@ function loop(now) {
     if (!gameOver) {
       if (onlineMatch?.authoritative) {
         updateEffects(dt);
+        updateAuthoritativeInterpolation(dt);
         updateCamera(dt);
         if (now - onlineLastInputAt >= 33) {
           onlineLastInputAt = now;
@@ -6215,6 +6216,23 @@ function activateAuthoritative(packet) {
   onlineLastInputAt = 0;
   showToast('Servidor oficial conectado: a arena agora é simulada pelo Render.');
 }
+function updateAuthoritativeInterpolation(dt) {
+  // O servidor envia 30 quadros/s; a renderização local pode rodar a 60/120 FPS.
+  // Suaviza somente a posição visual, sem executar física nem alterar o estado do servidor.
+  const alpha = 1 - Math.exp(-Math.min(dt, 0.05) * 20);
+  for (const player of combatants) {
+    if (!player._netPositionReady) continue;
+    const dx = player._netX - player.x;
+    const dy = player._netY - player.y;
+    if (Math.abs(dx) > 260 || Math.abs(dy) > 180) {
+      player.x = player._netX;
+      player.y = player._netY;
+    } else {
+      player.x += dx * alpha;
+      player.y += dy * alpha;
+    }
+  }
+}
 function applyAuthoritativeState(state) {
   if (!onlineMatch?.authoritative || !state || state.roomId !== onlineMatch.roomId) return;
   if (Number(state.revision) <= onlineLastAppliedRevision) return;
@@ -6224,7 +6242,17 @@ function applyAuthoritativeState(state) {
       const target = combatants.find(c => c.id === snapshot.id);
       if (!target) continue;
       const previousKills = target.matchStats?.kills || 0;
-      const { activeBar: serverBar, ...dynamicState } = snapshot;
+      const { activeBar: serverBar, x: serverX, y: serverY, ...dynamicState } = snapshot;
+      // Inicializa sem salto e, nos quadros seguintes, aproxima a renderização do servidor.
+      if (Number.isFinite(serverX) && Number.isFinite(serverY)) {
+        if (!target._netPositionReady) {
+          target.x = serverX;
+          target.y = serverY;
+          target._netPositionReady = true;
+        }
+        target._netX = serverX;
+        target._netY = serverY;
+      }
       Object.assign(target, dynamicState);
       if ((target.matchStats?.kills || 0) > previousKills) showKillFeed(`${target.name} conseguiu uma eliminação`);
       if (Array.isArray(serverBar) && Array.isArray(target.activeBar)) {
