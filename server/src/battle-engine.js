@@ -174,8 +174,15 @@ function resolvePhysics(b,p,dt) {
   const feet=p.y+halfH;
   const fallDistance=Math.max(0,feet-previousFeet);
   const searchDown=Math.max(48,Math.ceil(fallDistance)+4);
-  const grounds=[findSurfaceY(t,p.x-halfW+2,previousFeet,12,searchDown),findSurfaceY(t,p.x,previousFeet,12,searchDown),findSurfaceY(t,p.x+halfW-2,previousFeet,12,searchDown)].filter(v=>v!==null);
-  if(p.vy>=0&&grounds.length){const y=Math.min(...grounds);if(previousFeet<=y+2&&feet>=y-2){p.y=y-halfH;p.vy=0;p.onGround=true;p.coyoteTime=.11;p.jumpsLeft=2;}else p.onGround=false;}else p.onGround=false;
+  // Considera somente superfícies realmente atravessadas pelos pés neste tick.
+  // Uma borda mais alta sob apenas um lado do personagem não pode bloquear
+  // a detecção de uma plataforma mais baixa sob o centro/outro lado.
+  const grounds=[findSurfaceY(t,p.x-halfW+2,previousFeet,2,searchDown),findSurfaceY(t,p.x,previousFeet,2,searchDown),findSurfaceY(t,p.x+halfW-2,previousFeet,2,searchDown)]
+    .filter(y=>y!==null&&previousFeet<=y+2&&feet>=y-2);
+  if(p.vy>=0&&grounds.length){
+    const y=Math.min(...grounds);
+    p.y=y-halfH;p.vy=0;p.onGround=true;p.coyoteTime=.11;p.jumpsLeft=2;
+  }else p.onGround=false;
   if(!p.onGround)p.coyoteTime=Math.max(0,p.coyoteTime-dt);
   for(const tr of b.traps){if(Math.abs(p.x-(tr.x+tr.w/2))<tr.w*.5+12&&Math.abs(p.y+halfH-tr.y)<22){if(tr.type==="spring"){p.vy=tr.bounceVy;p.onGround=false;}else if(p.invuln<=0){p.hp=Math.max(0,p.hp-(tr.dmg||25));p.invuln=1100;}}}
   if(p.y>WORLD_H+60)p.hp=0;
