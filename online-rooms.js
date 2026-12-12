@@ -126,7 +126,7 @@
       }
 
       // Sessões de matchmaking são privadas: não criam game_rooms nem aparecem
-      // em listas públicas. O Render inicia a partida quando os dois conectam.
+      // em listas públicas. O servidor dedicado inicia a partida quando os dois conectam.
       currentMatch = match;
       await connectBattleRoom();
 
@@ -148,6 +148,22 @@
       }
       throw error;
     }
+  }
+
+  async function resetAfterMatch() {
+    // Libera o estado local da sessão encerrada para permitir uma nova busca sem recarregar a página.
+    quickMatchToken++;
+    currentMatch = null;
+    battleRoomId = null;
+    const disconnectTask = window.arenaBattleSync?.getConnected()
+      ? window.arenaBattleSync.disconnect()
+      : Promise.resolve();
+    const queueTask = client.rpc("leave_arena_matchmaking").catch(error => {
+      console.warn("[Arena Wars] Não foi possível limpar a fila após a partida:", error);
+    });
+    await Promise.all([disconnectTask, queueTask]);
+    battleConnectPromise = null;
+    status("Partida encerrada. Pronto para procurar novamente.");
   }
 
   async function cancelQuickMatch() {
@@ -205,6 +221,7 @@
     getCurrentRoom: () => currentMatch,
     quickMatch,
     cancelQuickMatch,
+    resetAfterMatch,
     createRoom: async () => { throw new Error("A criação manual de salas está desativada."); },
     joinRoom: async () => { throw new Error("A entrada em salas por código está desativada."); },
     getCurrentRoomMembers: async () => currentMatch?.players || []
