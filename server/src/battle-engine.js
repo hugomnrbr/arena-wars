@@ -5,7 +5,7 @@
 const WORLD_W = 2300;
 const WORLD_H = 820;
 const GROUND = 655;
-const DASH_COOLDOWN = 3000;
+const DASH_COOLDOWN = 1500;
 const DASH_DURATION = 165;
 
 function fillRect(terrain, x1, y1, x2, y2, mat) {
@@ -289,11 +289,21 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
     const input=latest&&now-latest.receivedAt<=500?latest:(latest?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:null);
     movePlayer(b,p,input,dt,now);fire(b,p,input,now);
   }
-  for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i];s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
+  for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i],previousX=s.x,previousY=s.y;s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
     let hit=isSolid(b.terrain,s.x,s.y)||s.x<0||s.x>=WORLD_W||s.y>=WORLD_H,direct=null;
-    // Hitbox ampliada para acompanhar o sprite completo, incluindo cabeça e parte superior.
-    // O centro fica ligeiramente acima do centro físico do corpo para cobrir a cabeça.
-    for(const p of b.combatants)if(p.hp>0&&p.team!==s.ownerTeam&&Math.abs(s.x-p.x)<p.w*.65+12&&Math.abs(s.y-(p.y-8))<p.h*.85+12){hit=true;direct=p.id;}
+    // Varre todo o trajeto entre ticks e usa uma hitbox que cobre cabeça, tronco e pernas.
+    for(const p of b.combatants){
+      if(p.hp<=0||p.team===s.ownerTeam)continue;
+      const left=p.x-(p.w*.5+10),right=p.x+(p.w*.5+10);
+      const top=p.y-8-(p.h*.5+14),bottom=p.y-8+(p.h*.5+14);
+      const dx=s.x-previousX,dy=s.y-previousY;let tMin=0,tMax=1,intersects=true;
+      for(const [origin,delta,min,max] of [[previousX,dx,left,right],[previousY,dy,top,bottom]]){
+        if(Math.abs(delta)<1e-9){if(origin<min||origin>max){intersects=false;break;}continue;}
+        let a=(min-origin)/delta,c=(max-origin)/delta;if(a>c)[a,c]=[c,a];
+        tMin=Math.max(tMin,a);tMax=Math.min(tMax,c);if(tMin>tMax){intersects=false;break;}
+      }
+      if(intersects){hit=true;direct=p.id;break;}
+    }
     if(hit||s.life<=0){explode(b,s,direct);b.projectiles.splice(i,1);}
   }
   for(const p of b.combatants){
