@@ -26,16 +26,43 @@ function currentCharacter(classId) {
   const activeId = activeByClass[classId];
   return characters.find(c => c.id === activeId && c.classId === classId && c.enabled !== false) || characters.find(c => c.classId === classId && c.enabled !== false) || null;
 }
+const boundsCache = new Map();
+// Retângulo "do corpo" (alfa) do frame atual, ignorando 2% de pixels soltos nas bordas.
+// Serve para achar a mão do personagem e prender a arma nela, em qualquer sprite/escala.
+function frameBodyBounds(c, img, sx, sy, sw, sh) {
+  const key = `${c.id}|${sx}|${sy}|${sw}|${sh}`;
+  if (boundsCache.has(key)) return boundsCache.get(key);
+  let result = null;
+  try {
+    const w = Math.max(1, Math.round(sw)), h = Math.max(1, Math.round(sh));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    const data = cx.getImageData(0, 0, w, h).data;
+    const cols = new Uint32Array(w), rows = new Uint32Array(h);
+    let total = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] > 40) { cols[x]++; rows[y]++; total++; }
+    }
+    if (total > 20) {
+      const edge = (arr, from, to, step) => {
+        let acc = 0; const lim = total * 0.02;
+        for (let i = from; i !== to; i += step) { acc += arr[i]; if (acc > lim) return i; }
+        return from;
+      };
+      const x0 = edge(cols, 0, w, 1), x1 = edge(cols, w - 1, -1, -1);
+      const y0 = edge(rows, 0, h, 1), y1 = edge(rows, h - 1, -1, -1);
+      if (x1 > x0 && y1 > y0) result = { x0: x0 / w * sw, x1: (x1 + 1) / w * sw, y0: y0 / h * sh, y1: (y1 + 1) / h * sh };
+    }
+  } catch (_) { result = null; }
+  boundsCache.set(key, result);
+  return result;
+}
 function drawCharacter(ctx, p) {
   const c = currentCharacter(p.classId);
   if (!c || !c.spriteData) return false;
   const img = imageFromData(c.spriteData);
-  if (!img) return false;
-  // Se há sprite personalizado cadastrado, não desenhe o boneco procedural
-  // enquanto a imagem termina de carregar. Isso evita o flash do sprite antigo
-  // no início da partida; no próximo frame o sprite personalizado será exibido.
-  if (!img.complete) return true;
-  if (!img.naturalWidth) return false;
+  if (!img || !img.complete || !img.naturalWidth) return false;
   const wanted = p.hp <= 0 ? 'death'
     : (p.hurtFlash > 0 ? 'hurt'
     : (p.dashTime > 0 ? 'dash'
@@ -77,6 +104,24 @@ function drawCharacter(ctx, p) {
     const fit = Math.min(dw / sw, dh / sh);
     dw = sw * fit;
     dh = sh * fit;
+  }
+  // Posição da mão (mundo) calculada a partir do corpo real do frame atual.
+  {
+    const bb = frameBodyBounds(c, img, sx, sy, sw, sh);
+    const faceDir = (p.facing || 1) < 0 ? -1 : 1;
+    const centered = (c.anchor === 'center') || staticImage;
+    const originY = centered ? p.y : p.y + (Number(p.h) || 50) / 2;
+    const inset0 = Math.max(0, Math.min(.4, Number(c.footInset) || 0));
+    const topY = centered ? -dh / 2 : -dh * (1 - inset0);
+    if (bb) {
+      const X = px => -dw / 2 + px / sw * dw;
+      const Y = py => topY + py / sh * dh;
+      const bodyCx = (X(bb.x0) + X(bb.x1)) / 2, bodyW = X(bb.x1) - X(bb.x0);
+      const bodyTop = Y(bb.y0), bodyH = Y(bb.y1) - Y(bb.y0);
+      p._hand = { x: p.x + faceDir * (bodyCx + bodyW * 0.30), y: originY + bodyTop + bodyH * 0.56 };
+    } else {
+      p._hand = null;
+    }
   }
   ctx.save();
   // Por padrão, sprites animados são ancorados pelos pés na base da hitbox.

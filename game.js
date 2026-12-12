@@ -12,21 +12,6 @@ const WORLD_H = 820;
 const GROUND = 655;
 const $ = id => document.getElementById(id);
 
-// Navegação resiliente das abas do lobby.
-document.addEventListener('click', event => {
-  const btn = event.target.closest('.tab-btn[data-tab]');
-  if (!btn) return;
-  if (btn.dataset.tab === 'admin' && window.arenaIsAdmin !== true) {
-    event.preventDefault();
-    return;
-  }
-  const panel = document.getElementById('tab-' + btn.dataset.tab);
-  if (!panel) return;
-  event.preventDefault();
-  document.querySelectorAll('.tab-btn[data-tab]').forEach(item => item.classList.toggle('active', item === btn));
-  document.querySelectorAll('.tab-panel').forEach(item => item.classList.toggle('active', item === panel));
-});
-
 // ================= MOTOR DE EFEITOS SONOROS DINÂMICOS =================
 class SoundFX {
   constructor() {
@@ -185,7 +170,7 @@ async function requestLandscapeFullscreen() {
     }
   } catch (e) {
     // Alguns navegadores só permitem girar o aparelho manualmente.
-    // iPhone/iPad: a interface é apresentada horizontalmente por CSS desde o login.
+    console.info('[Arena Wars] Rotação automática indisponível; gire o celular.');
   }
   return enteredFullscreen;
 }
@@ -200,14 +185,11 @@ function exitFullscreenIfNeeded() {
   } catch (e) {}
 }
 
-const desktopFullscreenButton = $('btn-fullscreen');
-if (desktopFullscreenButton) {
-  desktopFullscreenButton.onclick = () => {
-    sfx.play('click');
-    if (document.fullscreenElement || document.webkitFullscreenElement) exitFullscreenIfNeeded();
-    else requestLandscapeFullscreen();
-  };
-}
+$('btn-fullscreen').onclick = () => {
+  sfx.play('click');
+  if (document.fullscreenElement || document.webkitFullscreenElement) exitFullscreenIfNeeded();
+  else requestLandscapeFullscreen();
+};
 async function handleMobileFullscreenRequest() {
   sfx.play('click');
   const entered = await requestLandscapeFullscreen();
@@ -468,11 +450,6 @@ const ITEMS = [
   { id: 'a_knight',     slot: 'armor',  visual: 'plate',    icon: '🛡️', name: 'Armadura de Paladino', rarity: 'epic',      price: 340, atk: 6,  def: 38, fireRate: 0,  moveSpeed: -4, crit: 4,  hp: 75, desc: 'Elmo com pluma dourada e ombreiras de aço.' },
   { id: 'a_archmage',   slot: 'armor',  visual: 'hat',      icon: '🎩', name: 'Chapéu Arquimago',     rarity: 'legendary', price: 540, atk: 24, def: 24, fireRate: 18, moveSpeed: 10, crit: 20, hp: 55, desc: 'Chapéu pontudo de mago com estrelas.' },
 
-  // CAPACETES
-  { id: 'h_leather', slot: 'helmet', visual: 'leather_helmet', icon: '🪖', name: 'Elmo de Couro', rarity: 'common', price: 0, atk: 0, def: 8, fireRate: 0, moveSpeed: 2, crit: 0, hp: 15, desc: 'Capacete leve inicial para proteger a cabeça.' },
-  { id: 'h_iron', slot: 'helmet', visual: 'iron_helmet', icon: '⛑️', name: 'Elmo de Ferro', rarity: 'rare', price: 220, atk: 2, def: 20, fireRate: 0, moveSpeed: -2, crit: 0, hp: 35, desc: 'Elmo reforçado que aumenta a defesa e a vida.' },
-  { id: 'h_arcane', slot: 'helmet', visual: 'arcane_helmet', icon: '🔮', name: 'Diadema Arcano', rarity: 'epic', price: 390, atk: 12, def: 12, fireRate: 8, moveSpeed: 4, crit: 8, hp: 25, desc: 'Diadema mágico que equilibra poder e proteção.' },
-
   // RELÍQUIAS
   { id: 'r_ring',       slot: 'relic',  visual: 'orb',      icon: '🔮', name: 'Esfera de Quartzo',    rarity: 'common',    price: 0,   atk: 4,  def: 4,  fireRate: 4,  moveSpeed: 4,  crit: 4,  desc: 'Orbe flutuante básico.' },
   { id: 'r_wings',      slot: 'relic',  visual: 'wings',    icon: '🪽', name: 'Asas Celestiais',      rarity: 'epic',      price: 350, atk: 12, def: 10, fireRate: 18, moveSpeed: 28, crit: 14, desc: 'Asas douradas nas costas do personagem.' },
@@ -488,7 +465,7 @@ ITEMS.forEach(it => {
 const DEFAULT_SKILL_DATA = {};
 Object.keys(ALL_CLASS_SKILLS).forEach(cid => {
   ALL_CLASS_SKILLS[cid].forEach(sk => {
-    DEFAULT_SKILL_DATA[sk.id] = { ...JSON.parse(JSON.stringify(sk)), unlockLevel: sk.lvl };
+    DEFAULT_SKILL_DATA[sk.id] = JSON.parse(JSON.stringify(sk));
   });
 });
 
@@ -589,7 +566,6 @@ function applyAllAdminOverrides() {
         getItemSpriteImage(custom.icon);
       }
       if (custom.name !== undefined && custom.name !== '') sk.name = custom.name;
-       if (custom.unlockLevel !== undefined && custom.unlockLevel !== '') sk.unlockLevel = Math.max(1, Math.min(100, Math.round(Number(custom.unlockLevel) || 1)));
       if (custom.desc !== undefined && custom.desc !== '') sk.desc = custom.desc;
       if (custom.stats && typeof custom.stats === 'object') {
         ['cd', 'mult', 'rad', 'amount', 'dur'].forEach(k => {
@@ -733,7 +709,7 @@ const defaultState = {
     tank:     { level: 1, xp: 0 },
     mage:     { level: 1, xp: 0 }
   },
-  ownedItems: ['w_rusty', 'w_class_assassin', 'a_cloth', 'h_leather', 'r_ring'],
+  ownedItems: ['w_rusty', 'w_class_assassin', 'a_cloth', 'r_ring'],
   potionsCount: {
     p_heal_s: 2,
     p_heal_m: 1,
@@ -742,7 +718,7 @@ const defaultState = {
     p_spd: 1
   },
   equippedPotions: ['p_heal_s', 'p_atk'],
-  equipped: { weapon: 'w_class_assassin', armor: 'a_cloth', helmet: 'h_leather', relic: 'r_ring' },
+  equipped: { weapon: 'w_class_assassin', armor: 'a_cloth', relic: 'r_ring' },
   builds: {
     assassin: { actives: ['assassin_s1', null, null, null, null], passive: null },
     fighter:  { actives: ['fighter_s1',  null, null, null, null], passive: null },
@@ -762,7 +738,7 @@ function loadState() {
       return {
         ...defaultState,
         ...p,
-        ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin', 'h_leather'])],
+        ownedItems: [...new Set([...(Array.isArray(p.ownedItems) ? p.ownedItems : defaultState.ownedItems), 'w_class_assassin'])],
         equipped: {
           ...defaultState.equipped,
           ...(p.equipped || {}),
@@ -801,27 +777,27 @@ function availableAttrPoints() {
 
 function grantProgress(accXp, clsXp, goldAmount) {
   playerState.gold += goldAmount;
-  const cid = playerState.selectedClass;
 
   if (playerState.accountLevel < 100) {
     playerState.accountXp += accXp;
     while (playerState.accountLevel < 100 && playerState.accountXp >= accountXpNeeded(playerState.accountLevel)) {
       playerState.accountXp -= accountXpNeeded(playerState.accountLevel);
       playerState.accountLevel++;
-      const newlyUnlocked = ALL_CLASS_SKILLS[cid].filter(s => Number(s.unlockLevel || s.lvl) === playerState.accountLevel);
-      newlyUnlocked.forEach(skill => autoEquipIfEmptySlot(cid, skill));
-      showToast(`🎉 CONTA NÍVEL ${playerState.accountLevel}! (+3 Pontos de Atributo)${newlyUnlocked.length ? ` · ${newlyUnlocked.length} habilidade(s) desbloqueada(s)` : ''}`);
+      showToast(`🎉 CONTA NÍVEL ${playerState.accountLevel}! (+3 Pontos de Atributo)`);
     }
   }
 
+  const cid = playerState.selectedClass;
   const cp = playerState.classProgress[cid];
   if (cp.level < 20) {
     cp.xp += clsXp;
     while (cp.level < 20 && cp.xp >= classXpNeeded(cp.level)) {
       cp.xp -= classXpNeeded(cp.level);
       cp.level++;
+      const unlockedSkill = ALL_CLASS_SKILLS[cid].find(s => s.lvl === cp.level);
+      autoEquipIfEmptySlot(cid, unlockedSkill);
       sfx.play('victory');
-      showToast(`🎭 ${CLASSES[cid].name.toUpperCase()} NV.${cp.level}!`);
+      showToast(`🎭 ${CLASSES[cid].name.toUpperCase()} NV.${cp.level}! Desbloqueou: ${unlockedSkill.name}!`);
     }
   }
 
@@ -849,14 +825,13 @@ function computeCombatStats(classId = playerState.selectedClass, equippedIds = p
     const eq = equippedIds || {};
     const wItem = ITEMS.find(it => it.id === eq.weapon);
     const aItem = ITEMS.find(it => it.id === eq.armor);
-    const hItem = ITEMS.find(it => it.id === eq.helmet);
     const rItem = ITEMS.find(it => it.id === eq.relic);
     const pasId = passiveId !== undefined ? passiveId : (playerState.builds[classId] && playerState.builds[classId].passive);
     const pasObj = pasId ? ALL_CLASS_SKILLS[classId].find(s => s.id === pasId) : null;
     const critDmgMult = pasObj && pasObj.kind === 'pas_crit' ? 1.75 : 1.50;
     const hpRegen = pasObj && pasObj.kind === 'pas_def' ? 3 : 0;
-    const eqPrec = (wItem && wItem.precision) || (aItem && aItem.precision) || (hItem && hItem.precision) || (rItem && rItem.precision) || 0;
-    const eqRange = (wItem && wItem.range) || (aItem && aItem.range) || (hItem && hItem.range) || (rItem && rItem.range) || 0;
+    const eqPrec = (wItem && wItem.precision) || (aItem && aItem.precision) || (rItem && rItem.precision) || 0;
+    const eqRange = (wItem && wItem.range) || (aItem && aItem.range) || (rItem && rItem.range) || 0;
     const blastRadius = (wItem && wItem.radius) || 48;
     const projColor = (wItem && wItem.color) || cls.color || '#ffe066';
     const eqStats = {
@@ -912,7 +887,7 @@ function computeCombatStats(classId = playerState.selectedClass, equippedIds = p
   let projColor = '#ffe066';
 
   if (equippedIds) {
-    for (const slot of ['weapon', 'armor', 'helmet', 'relic']) {
+    for (const slot of ['weapon', 'armor', 'relic']) {
       const item = ITEMS.find(it => it.id === equippedIds[slot]);
       if (!item) continue;
       equipBonus.atk += item.atk || 0;
@@ -1005,7 +980,6 @@ function drawCartoonHero(c, x, y, opts) {
 
   const wpn = ITEMS.find(i => i.id === equipped.weapon) || ITEMS.find(i => i.slot === 'weapon');
   const arm = ITEMS.find(i => i.id === equipped.armor) || ITEMS.find(i => i.slot === 'armor');
-  const helmet = ITEMS.find(i => i.id === equipped.helmet) || ITEMS.find(i => i.slot === 'helmet');
   const rel = ITEMS.find(i => i.id === equipped.relic) || ITEMS.find(i => i.slot === 'relic');
 
   const speed = Math.abs(vx);
@@ -1151,25 +1125,6 @@ function drawCartoonHero(c, x, y, opts) {
   c.fillStyle = '#0d1526';
   c.beginPath(); c.arc(7 + Math.cos(localAim) * 2, -6 - Math.sin(localAim) * 2, 2.8, 0, Math.PI * 2); c.fill();
 
-  // Capacete equipado: camada visual independente da armadura.
-  const helmetSprite = (helmet && helmet.useCustomInGame && helmet.customSprite) ? getItemSpriteImage(helmet.customSprite) : null;
-  if (helmetSprite) {
-    const sc = Math.max(0.55, Math.min(1.8, Number(helmet.customSpriteScale) || 1));
-    c.drawImage(helmetSprite, -19 * sc, -43 * sc, 38 * sc, 25 * sc);
-  } else if (helmet && helmet.visual === 'iron_helmet') {
-    c.fillStyle = '#adb5bd';
-    c.beginPath(); c.roundRect(-17, -31, 34, 17, 8); c.fill(); c.stroke();
-    c.fillStyle = '#495057'; c.fillRect(-2, -28, 4, 12);
-  } else if (helmet && helmet.visual === 'arcane_helmet') {
-    c.fillStyle = '#7950f2';
-    c.beginPath(); c.roundRect(-17, -30, 34, 13, 6); c.fill(); c.stroke();
-    c.fillStyle = '#ffd43b';
-    c.beginPath(); c.moveTo(-5, -28); c.lineTo(0, -43); c.lineTo(5, -28); c.closePath(); c.fill(); c.stroke();
-  } else if (helmet) {
-    c.fillStyle = '#9c6644';
-    c.beginPath(); c.roundRect(-16, -29, 32, 13, 7); c.fill(); c.stroke();
-  }
-
   if (!relSprite && rel.visual === 'halo') {
     c.strokeStyle = '#ffd43b';
     c.lineWidth = 3.5;
@@ -1274,9 +1229,7 @@ function drawCartoonHero(c, x, y, opts) {
 // ================= LOBBY UI & INTERAÇÃO =================
 let selectedQueueMode = '1v1';
 let currentShopFilter = 'all';
-let selectedShopItemId = null;
 let currentInvFilter = 'all';
-let selectedInventoryItemId = null;
 let currentSkillClassFilter = 'current';
 let selectedBuildSlot = 0;
 let queueInterval = null;
@@ -1369,10 +1322,10 @@ function renderAttributesTab() {
   $('attr-avail-count').textContent = avail;
 
   const attrDefs = [
-    { key: 'atk',       icon: '⚔️', name: 'Ataque',                 desc: 'Aumenta o dano dos tiros e habilidades (+1 por ponto).' },
-    { key: 'def',       icon: '🛡️', name: 'Defesa',                 desc: 'Reduz o dano recebido pela curva 200 / (200 + Defesa) (+1 por ponto).' },
-    { key: 'moveSpeed', icon: '👟', name: 'Velocidade de Movimento',desc: 'Aumenta a velocidade ao correr na arena (+1 por ponto).' },
-    { key: 'crit',      icon: '💥', name: 'Crítico',                desc: 'Eleva a chance de crítico (1,5x de dano, limite máximo de 65%) (+1 por ponto).' }
+    { key: 'atk',       art: 'a-atk',  name: 'Ataque',                 desc: 'Aumenta o dano dos tiros e habilidades (+1 por ponto).' },
+    { key: 'def',       art: 'a-def',  name: 'Defesa',                 desc: 'Reduz o dano recebido pela curva 200 / (200 + Defesa) (+1 por ponto).' },
+    { key: 'moveSpeed', art: 'a-spd',  name: 'Velocidade de Movimento',desc: 'Aumenta a velocidade ao correr na arena (+1 por ponto).' },
+    { key: 'crit',      art: 'a-crit', name: 'Crítico',                desc: 'Eleva a chance de crítico (1,5x de dano, limite máximo de 65%) (+1 por ponto).' }
   ];
 
   const fullStats = computeCombatStats(cid);
@@ -1382,22 +1335,16 @@ function renderAttributesTab() {
     const baseVal = cls.base[a.key];
     const totalVal = fullStats[a.key];
     return `
-      <div class="attr-card">
-        <div>
-          <div class="attr-card-top">
-            <span class="attr-icon">${a.icon}</span>
-            <span class="attr-val-big">${totalVal}</span>
-          </div>
-          <h3 style="margin:2px 0">${a.name}</h3>
-          <p class="muted-text">${a.desc}</p>
-          <div class="attr-breakdown">
-            Base: <b>${baseVal}</b> · Upado: <b>+${investedPts}</b> (${investedPts} pts)
-          </div>
-        </div>
-        <div class="attr-controls">
-          <button class="cartoon-btn small-btn danger-btn" data-attr-sub="${a.key}" ${investedPts <= 0 ? 'disabled' : ''}>-1 Retirar</button>
-          <span>${investedPts} pts</span>
-          <button class="cartoon-btn small-btn green-btn" data-attr-add="${a.key}" ${avail <= 0 ? 'disabled' : ''}>+1 Adicionar</button>
+      <div class="aw-attr-card aw-frame">
+        <div class="aw-attr-art"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#${a.art}"/></svg></div>
+        <h3 class="aw-attr-name">${a.name}</h3>
+        <div class="aw-attr-val">${totalVal}</div>
+        <p class="aw-attr-desc">${a.desc}</p>
+        <div class="aw-attr-break">Base: ${baseVal} · Upado: +${investedPts} (${investedPts} pts)</div>
+        <div class="aw-attr-ctl">
+          <button class="aw-btn red" data-attr-sub="${a.key}" ${investedPts <= 0 ? 'disabled' : ''}>-1 Retirar</button>
+          <span class="aw-attr-pts">${investedPts} pts</span>
+          <button class="aw-btn green" data-attr-add="${a.key}" ${avail <= 0 ? 'disabled' : ''}>+1 Adicionar</button>
         </div>
       </div>
     `;
@@ -1484,7 +1431,7 @@ function showSkillPopover(anchorEl, sk, opts = {}) {
         <div class="skill-pop-meta">
           <span class="skill-pop-pill">${isPassive ? '🧬 PASSIVA' : '🎯 ATIVA'}</span>
           ${!isPassive ? `<span class="skill-pop-pill gold">⏱️ ${sk.cd}s</span>` : ''}
-          ${sk.lvl ? `<span class="skill-pop-pill ${unlocked ? '' : 'locked'}">${unlocked ? `Conta Nv.${sk.unlockLevel || sk.lvl}` : `🔒 Req. Conta Nv.${sk.unlockLevel || sk.lvl}`}</span>` : ''}
+          ${sk.lvl ? `<span class="skill-pop-pill ${unlocked ? '' : 'locked'}">${unlocked ? `Nv.${sk.lvl}` : `🔒 Req. Nv.${sk.lvl}`}</span>` : ''}
         </div>
       </div>
     </div>
@@ -1534,8 +1481,7 @@ function renderBuildTab() {
   $('build-class-label').textContent = isViewingActiveClass
     ? `${activeCls.icon} ${activeCls.name} (Nv. ${activeCp.level} / 20)`
     : `${viewCls.icon} ${viewCls.name} (Visualizando · Sua classe ativa: ${activeCls.name})`;
-  const unlockedCount = viewPool.filter(s => playerState.accountLevel >= Number(s.unlockLevel || s.lvl)).length;
-  $('build-unlocked-count').textContent = `${viewCls.name}: ${unlockedCount} / 20 Desbloqueadas · Conta Nv.${playerState.accountLevel}`;
+  $('build-unlocked-count').textContent = `${viewCls.name}: ${viewCp.level} / 20 Desbloqueadas`;
 
   const pas = activePool.find(s => s.id === build.passive);
   let slotsHtml = build.actives.map((sid, idx) => {
@@ -1604,20 +1550,20 @@ function renderBuildTab() {
 
   const actives = viewPool.filter(s => s.type === 'active');
   $('active-skills-pool').innerHTML = actives.map(sk => {
-    const unlocked = playerState.accountLevel >= Number(sk.unlockLevel || sk.lvl);
+    const unlocked = viewCp.level >= sk.lvl;
     const eqIdx = isViewingActiveClass ? build.actives.indexOf(sk.id) : -1;
     return `
       <div class="skill-emblem ${eqIdx >= 0 ? 'equipped' : ''} ${!unlocked ? 'locked' : ''}" data-skill-id="${sk.id}" aria-label="${sk.name}">
         ${eqIdx >= 0 ? `<span class="skill-emblem-slot-badge">[${eqIdx + 1}]</span>` : ''}
         <span class="skill-emblem-icon">${renderItemIcon(sk.icon, '⚡')}</span>
-        <span class="skill-emblem-lvl">${unlocked ? `Conta Nv.${sk.unlockLevel || sk.lvl}` : `🔒${sk.unlockLevel || sk.lvl}`}</span>
+        <span class="skill-emblem-lvl">${unlocked ? `Nv.${sk.lvl}` : `🔒${sk.lvl}`}</span>
       </div>
     `;
   }).join('');
 
   $('active-skills-pool').querySelectorAll('[data-skill-id]').forEach(el => {
     const sk = actives.find(s => s.id === el.dataset.skillId);
-    const unlocked = playerState.accountLevel >= Number(sk.unlockLevel || sk.lvl);
+    const unlocked = viewCp.level >= sk.lvl;
     const eqIdx = isViewingActiveClass ? build.actives.indexOf(sk.id) : -1;
 
     const equipActiveAction = () => {
@@ -1638,7 +1584,7 @@ function renderBuildTab() {
     const getPopoverOpts = () => {
       let actionLabel = '';
       if (!isViewingActiveClass) actionLabel = `Exclusiva de ${viewCls.name}`;
-      else if (!unlocked) actionLabel = `Bloqueada (Requer Conta Nv.${sk.unlockLevel || sk.lvl})`;
+      else if (!unlocked) actionLabel = `Bloqueada (Requer Nv.${sk.lvl})`;
       else if (eqIdx >= 0) actionLabel = `✓ Equipada no Slot [${eqIdx + 1}]`;
       else actionLabel = `⚡ Equipar no Slot [${selectedBuildSlot + 1}]`;
 
@@ -1669,20 +1615,20 @@ function renderBuildTab() {
 
   const passives = viewPool.filter(s => s.type === 'passive');
   $('passive-skills-pool').innerHTML = passives.map(sk => {
-    const unlocked = playerState.accountLevel >= Number(sk.unlockLevel || sk.lvl);
+    const unlocked = viewCp.level >= sk.lvl;
     const eq = isViewingActiveClass && build.passive === sk.id;
     return `
       <div class="skill-emblem passive-emblem ${eq ? 'equipped' : ''} ${!unlocked ? 'locked' : ''}" data-passive-id="${sk.id}" aria-label="${sk.name}">
         ${eq ? `<span class="skill-emblem-slot-badge">ON</span>` : ''}
         <span class="skill-emblem-icon">${renderItemIcon(sk.icon, '⚡')}</span>
-        <span class="skill-emblem-lvl">${unlocked ? `Conta Nv.${sk.unlockLevel || sk.lvl}` : `🔒${sk.unlockLevel || sk.lvl}`}</span>
+        <span class="skill-emblem-lvl">${unlocked ? `Nv.${sk.lvl}` : `🔒${sk.lvl}`}</span>
       </div>
     `;
   }).join('');
 
   $('passive-skills-pool').querySelectorAll('[data-passive-id]').forEach(el => {
     const sk = passives.find(s => s.id === el.dataset.passiveId);
-    const unlocked = playerState.accountLevel >= Number(sk.unlockLevel || sk.lvl);
+    const unlocked = viewCp.level >= sk.lvl;
     const eq = isViewingActiveClass && build.passive === sk.id;
 
     const equipPassiveAction = () => {
@@ -1696,7 +1642,7 @@ function renderBuildTab() {
     const getPopoverOpts = () => {
       const actionLabel = !isViewingActiveClass
         ? `Exclusiva de ${viewCls.name}`
-        : !unlocked ? `Bloqueada (Requer Conta Nv.${sk.unlockLevel || sk.lvl})` : eq ? '✓ Passiva Equipada' : '🧬 Equipar Passiva';
+        : !unlocked ? `Bloqueada (Requer Nv.${sk.lvl})` : eq ? '✓ Passiva Equipada' : '🧬 Equipar Passiva';
 
       return {
         context: 'passive',
@@ -1798,43 +1744,42 @@ function renderClassesTab() {
 
 // ================= ABA INVENTÁRIO VISUAL COM PERSONAGEM & COMPARATIVO =================
 function renderInventoryPreviewHero() {
-  const invCanvas = $('inventory-preview-canvas');
-  if (!invCanvas) return;
-  const ctx = invCanvas.getContext('2d');
-  ctx.clearRect(0, 0, invCanvas.width, invCanvas.height);
-
-  // Amplia o desenho real do personagem no preview mobile, não apenas o elemento canvas.
-  const mobilePreview = window.matchMedia('(max-width: 900px)').matches;
-  if (mobilePreview) {
-    ctx.save();
-    ctx.translate(130, 140);
-    ctx.scale(1.28, 1.28);
-    ctx.translate(-130, -140);
-  }
-
+  // Arte do herói da classe (atualiza só quando a classe muda).
+  const img = $('inv-hero-art');
+  if (!img) return;
   const cls = CLASSES[playerState.selectedClass];
-  // Plataforma luminosa sob o personagem
-  ctx.fillStyle = 'rgba(13,21,38,0.48)';
-  ctx.beginPath();
-  ctx.ellipse(130, 156, 54, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,212,59,0.45)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  if (!cls || img.getAttribute('data-class') === playerState.selectedClass) return;
+  img.setAttribute('data-class', playerState.selectedClass);
+  img.src = cls.art;
+  img.alt = cls.name;
+}
 
-  const customPreviewDrawn = window.ArenaCharacters?.drawForCombatant?.(ctx, {
-    classId: playerState.selectedClass, x: 130, y: 114, hp: 1,
-    facing: 1, vx: 0, onGround: true, idleAnim: previewAnimTime * 3.8
-  }) === true;
-  if (!customPreviewDrawn) drawCartoonHero(ctx, 130, 114, {
-    classColor: cls.color,
-    facing: 1,
-    aimAngle: 0.32 + Math.sin(previewAnimTime * 1.8) * 0.14,
-    idleAnim: previewAnimTime * 3.8,
-    onGround: true,
-    equipped: playerState.equipped
-  });
-  if (mobilePreview) ctx.restore();
+let selectedInvItemId = null;
+
+function equipInventoryItem(item) {
+  if (!item) return;
+  const potKeys = ['Q', 'E'];
+  if (item.slot === 'potion') {
+    sfx.play('click');
+    if (playerState.equippedPotions.indexOf(item.id) >= 0) return;
+    if (!playerState.equippedPotions[0]) playerState.equippedPotions[0] = item.id;
+    else if (!playerState.equippedPotions[1]) playerState.equippedPotions[1] = item.id;
+    else {
+      playerState.equippedPotions[1] = playerState.equippedPotions[0];
+      playerState.equippedPotions[0] = item.id;
+    }
+    saveState();
+    refreshLobbyUI();
+    return;
+  }
+  if (item.classId && item.classId !== playerState.selectedClass) {
+    showToast(`Esta arma é exclusiva da classe ${CLASSES[item.classId]?.name || item.classId}.`);
+    return;
+  }
+  sfx.play('click');
+  playerState.equipped[item.slot] = item.id;
+  saveState();
+  refreshLobbyUI();
 }
 
 function renderInventoryTab() {
@@ -1842,46 +1787,42 @@ function renderInventoryTab() {
   const cls = CLASSES[cid];
   const cp = playerState.classProgress[cid];
 
-  if ($('inv-hero-class-badge')) $('inv-hero-class-badge').innerHTML = `${renderItemIcon(cls.icon, '🗡️', 'inline-badge-icon')} ${cls.name.toUpperCase()}`;
+  if ($('inv-hero-class-badge')) $('inv-hero-class-badge').textContent = cls.name.toUpperCase();
   if ($('inv-hero-lvl-badge')) $('inv-hero-lvl-badge').textContent = `CONTA NV.${playerState.accountLevel} · CLASSE NV.${cp.level}`;
 
   renderInventoryPreviewHero();
 
   // Comparativo de Atributos: SEM vs COM equipamentos
-  const statsWithoutEquip = computeCombatStats(cid, { weapon: null, armor: null, helmet: null, relic: null }, playerState.attrAlloc);
+  const statsWithoutEquip = computeCombatStats(cid, { weapon: null, armor: null, relic: null }, playerState.attrAlloc);
   const statsWithEquip = computeCombatStats(cid, playerState.equipped, playerState.attrAlloc);
 
   const compareRows = [
-    { key: 'hp', label: '❤️ Vida' },
-    { key: 'atk', label: '⚔️ Ataque' },
-    { key: 'def', label: '🛡️ Defesa' },
-    { key: 'fireRate', label: '⚡ Vel. Disp.' },
-    { key: 'moveSpeed', label: '👟 Vel. Mov.' },
-    { key: 'crit', label: '💥 Crítico' }
+    { key: 'hp', ic: 'i-heart', cls: 'hp', label: 'Vida' },
+    { key: 'atk', ic: 'i-swords', cls: 'atk', label: 'Ataque' },
+    { key: 'def', ic: 'i-shieldline', cls: 'def', label: 'Defesa' },
+    { key: 'fireRate', ic: 'i-bolt', cls: 'spd', label: 'Vel. Disp.' },
+    { key: 'moveSpeed', ic: 'i-chev', cls: 'mov', label: 'Vel. Mov.' },
+    { key: 'crit', ic: 'i-crit', cls: 'crit', label: 'Crítico' }
   ];
 
   if ($('inv-stats-compare')) {
     $('inv-stats-compare').innerHTML = `
-      <h4><span>📊 Atributos do Personagem</span><span style="font-size:10px;color:#74c0fc">Sem vs. Com Equip.</span></h4>
+      <h4><span><svg class="ic"><use href="#i-chart"/></svg>Atributos do Personagem</span><em>Sem vs. Com Equip.</em></h4>
       <table class="inv-compare-table">
         <thead>
-          <tr>
-            <th>Atributo</th>
-            <th>Sem Equip.</th>
-            <th>Com Equip.</th>
-          </tr>
+          <tr><th>Atributo</th><th>Sem Equip.</th><th>Com Equip.</th></tr>
         </thead>
         <tbody>
           ${compareRows.map(r => {
             const vNo = statsWithoutEquip[r.key];
             const vYes = statsWithEquip[r.key];
             const diff = vYes - vNo;
-            const diffStr = diff > 0 ? `<span class="inv-val-diff">(+${diff})</span>` : (diff < 0 ? `<span class="inv-val-diff" style="color:#ff8787">(${diff})</span>` : '');
+            const diffStr = diff > 0 ? ` (+${diff})` : (diff < 0 ? ` (${diff})` : '');
             return `
               <tr>
-                <td>${r.label}</td>
+                <td><svg class="ic stat-ic ${r.cls}"><use href="#${r.ic}"/></svg>${r.label}</td>
                 <td class="inv-val-unequipped">${vNo}</td>
-                <td class="inv-val-equipped">${vYes}${diffStr}</td>
+                <td class="inv-val-equipped ${diff < 0 ? 'neg' : ''}">${vYes}${diffStr}</td>
               </tr>
             `;
           }).join('')}
@@ -1890,246 +1831,170 @@ function renderInventoryTab() {
     `;
   }
 
-  const slotNames = { weapon: 'ARMA', armor: 'ARMADURA', helmet: 'CAPACETE', relic: 'RELÍQUIA' };
-  const equippedEntries = ['weapon', 'armor', 'helmet', 'relic'].map(slot => {
-    const item = ITEMS.find(i => i.id === playerState.equipped[slot]) || ITEMS.find(i => i.slot === slot);
-    return { key: slot, label: slotNames[slot], item, quantity: null };
-  });
+  // Slots equipados: relíquia + 2 poções (esquerda) · arma + armadura (direita)
+  const slotNames = { weapon: 'ARMA', armor: 'ARMADURA', relic: 'RELÍQUIA' };
   const potKeys = ['Q', 'E'];
-  [0, 1].forEach(idx => {
-    const pid = playerState.equippedPotions[idx];
-    const pot = ITEMS.find(i => i.id === pid);
+  const slotEntry = (slot) => {
+    const item = ITEMS.find(i => i.id === playerState.equipped[slot]) || ITEMS.find(i => i.slot === slot);
+    return { key: slot, label: slotNames[slot], item, quantity: null, fallback: '⚔️' };
+  };
+  const potEntry = (idx) => {
+    const pot = ITEMS.find(i => i.id === playerState.equippedPotions[idx]);
     const qty = pot ? (playerState.potionsCount[pot.id] || 0) : 0;
-    equippedEntries.push({ key: `potion-${idx}`, label: `POÇÃO [${potKeys[idx]}]`, item: pot, quantity: qty });
-  });
-  const equippedHtml = equippedEntries.map(entry => {
+    return { key: `potion-${idx}`, label: `POÇÃO [${potKeys[idx]}]`, item: pot, quantity: qty, fallback: '🧪' };
+  };
+  const slotHtml = (entry) => {
     const item = entry.item;
-    const icon = renderItemIcon(item?.icon, entry.key.startsWith('potion') ? '🧪' : '⚔️');
+    const icon = renderItemIcon(item?.icon, entry.fallback);
     const details = item ? `${item.name}${entry.quantity !== null ? ` (x${entry.quantity})` : ''} · ${formatItemBonuses(item)}` : 'Nenhum equipamento neste espaço.';
-    return `<button type="button" class="inv-equip-orbit ${entry.key.startsWith('potion') ? 'potion-orbit' : ''}" data-equip-info="${entry.key}" aria-label="${entry.label}: ${item?.name || 'Vazio'}" title="${entry.label}">
-      <span class="inv-equip-icon">${icon}</span><span class="inv-equip-slot-label">${entry.label}</span>
+    const rar = item?.rarity || 'empty';
+    return `<button type="button" class="aw-slot rarity-${rar} ${entry.key.startsWith('potion') ? 'potion' : ''} ${item ? '' : 'empty'}" data-equip-info="${entry.key}" aria-label="${entry.label}: ${item?.name || 'Vazio'}" title="${entry.label}">
+      <span class="aw-slot-icon">${icon}</span><span class="aw-slot-label">${entry.label}</span>
       <span class="inv-equip-details" hidden>${details}</span>
     </button>`;
-  }).join('');
-  $('equipped-slots').innerHTML = equippedHtml + '<div class="inv-equip-tooltip" id="inv-equip-tooltip" aria-live="polite">Passe o mouse ou toque em um equipamento para ver seus atributos.</div>';
+  };
+  $('equip-left').innerHTML = [slotEntry('relic'), potEntry(1), potEntry(0)].map(slotHtml).join('');
+  $('equip-right').innerHTML = [slotEntry('weapon'), slotEntry('armor')].map(slotHtml).join('');
+  const tooltip = $('inv-equip-tooltip');
   $('equipped-slots').querySelectorAll('[data-equip-info]').forEach(button => {
     const showDetails = () => {
       const details = button.querySelector('.inv-equip-details')?.textContent || '';
-      const tooltip = $('inv-equip-tooltip');
       if (!tooltip) return;
       tooltip.textContent = `${button.getAttribute('aria-label')}. ${details}`;
       tooltip.classList.add('visible');
-      $('equipped-slots').querySelectorAll('.inv-equip-orbit').forEach(el => el.classList.toggle('selected', el === button));
+      $('equipped-slots').querySelectorAll('.aw-slot').forEach(el => el.classList.toggle('selected', el === button));
     };
     button.addEventListener('mouseenter', showDetails);
     button.addEventListener('focus', showDetails);
     button.addEventListener('click', showDetails);
   });
 
-  // Lista de equipamentos + poções possuídas
+  // Lista de equipamentos + poções possuídas (grade de ícones)
   const ownedEquip = ITEMS.filter(i => i.slot !== 'potion' && playerState.ownedItems.includes(i.id));
   const ownedPotions = ITEMS.filter(i => i.slot === 'potion' && (playerState.potionsCount[i.id] || 0) > 0);
-  const slotOrder = { weapon: 0, armor: 1, helmet: 2, relic: 3, potion: 4 };
-  ownedEquip.sort((a, b) => slotOrder[a.slot] - slotOrder[b.slot]);
-  let allBag = [...ownedEquip, ...ownedPotions];
+  let allBag = [...ownedPotions, ...ownedEquip];
   if (currentInvFilter !== 'all') {
     allBag = allBag.filter(i => i.slot === currentInvFilter);
   }
+  if (!allBag.some(i => i.id === selectedInvItemId)) selectedInvItemId = allBag[0]?.id || null;
 
-  if (!allBag.some(item => item.id === selectedInventoryItemId)) {
-    selectedInventoryItemId = allBag[0]?.id || null;
-  }
+  const isItemEquipped = (item) => item.slot === 'potion'
+    ? playerState.equippedPotions.includes(item.id)
+    : playerState.equipped[item.slot] === item.id;
 
   $('bag-grid').innerHTML = allBag.length === 0
-    ? `<div class="inv-empty-state">Nenhum item nesta categoria. Visite a Loja Brawl para adquirir equipamentos e poções.</div>`
+    ? `<div class="aw-empty">Nenhum item nesta categoria. Visite a Loja Brawl para comprar poções e equipamentos!</div>`
     : allBag.map(item => {
-      const isPotion = item.slot === 'potion';
-      const qty = isPotion ? (playerState.potionsCount[item.id] || 0) : 0;
-      const eqIdx = isPotion ? playerState.equippedPotions.indexOf(item.id) : -1;
-      const isEq = !isPotion && playerState.equipped[item.slot] === item.id;
-      const selected = item.id === selectedInventoryItemId;
-      return `
-        <button type="button" class="inv-item-tile rarity-${item.rarity || 'common'} ${isEq || eqIdx >= 0 ? 'selected-brawl' : ''} ${selected ? 'selected-inventory-item' : ''}" data-inv-select="${item.id}" aria-pressed="${selected}" aria-label="Ver detalhes de ${item.name}">
-          <span class="inv-item-icon-art">${renderItemIcon(item.icon, isPotion ? '🧪' : '⚔️')}</span>
-          ${isPotion ? `<span class="inv-item-qty">x${qty}</span>` : ''}
-          ${isEq ? '<span class="inv-item-equipped-mark">✓</span>' : ''}
-        </button>
-      `;
-    }).join('');
+        const qty = item.slot === 'potion' ? (playerState.potionsCount[item.id] || 0) : 0;
+        return `<button type="button" class="aw-item-tile rarity-${item.rarity} ${isItemEquipped(item) ? 'equipped' : ''} ${item.id === selectedInvItemId ? 'selected' : ''}" data-item-id="${item.id}" title="${item.name}" aria-label="${item.name}">
+          <span class="aw-tile-icon">${renderItemIcon(item.icon, '⚔️')}</span>
+          ${qty ? `<b class="aw-tile-qty">${qty}</b>` : ''}
+          ${isItemEquipped(item) ? '<i class="aw-tile-check">✓</i>' : ''}
+        </button>`;
+      }).join('');
 
-  const selectedItem = allBag.find(item => item.id === selectedInventoryItemId);
-  const detail = $('bag-detail-panel');
+  // Detalhe do item selecionado
+  const detail = $('inv-item-detail');
+  const selItem = ITEMS.find(i => i.id === selectedInvItemId);
   if (detail) {
-    if (!selectedItem) {
-      detail.innerHTML = '<div class="inv-detail-empty"><strong>DETALHES DO ITEM</strong><span>Selecione um produto da lista para ver suas informações.</span></div>';
+    if (!selItem) {
+      detail.innerHTML = '';
+      detail.classList.add('hidden');
     } else {
-      const isPotion = selectedItem.slot === 'potion';
-      const qty = isPotion ? (playerState.potionsCount[selectedItem.id] || 0) : 0;
-      const eqIdx = isPotion ? playerState.equippedPotions.indexOf(selectedItem.id) : -1;
-      const isEq = !isPotion && playerState.equipped[selectedItem.slot] === selectedItem.id;
-      const canUseClass = !selectedItem.classId || selectedItem.classId === playerState.selectedClass;
-      const action = isPotion
-        ? `<button type="button" class="cartoon-btn small-btn blue-btn" data-equip-potion="${selectedItem.id}">${eqIdx >= 0 ? `✓ NO SLOT [${potKeys[eqIdx]}]` : 'EQUIPAR NA BATALHA'}</button>`
-        : `<button type="button" class="cartoon-btn small-btn ${isEq ? 'green-btn' : 'blue-btn'}" data-equip-id="${selectedItem.id}" ${isEq ? 'disabled' : ''}>${isEq ? '✓ EQUIPADO' : 'EQUIPAR'}</button>`;
+      detail.classList.remove('hidden');
+      const eq = isItemEquipped(selItem);
+      const potIdx = playerState.equippedPotions.indexOf(selItem.id);
+      const tag = selItem.slot === 'potion' ? 'POÇÃO' : selItem.slot.toUpperCase();
+      const owner = selItem.slot === 'potion' ? `QTD: ${playerState.potionsCount[selItem.id] || 0}` : (selItem.classId ? (CLASSES[selItem.classId]?.name || 'CLASSE') : 'UNIVERSAL');
       detail.innerHTML = `
-        <div class="inv-detail-topline"><span>DETALHES DO ITEM</span><span>${(selectedItem.rarity || 'comum').toUpperCase()}</span></div>
-        <div class="inv-detail-main">
-          <div class="inv-detail-art">${renderItemIcon(selectedItem.icon, isPotion ? '🧪' : '⚔️')}</div>
-          <div class="inv-detail-copy">
-            <strong>${selectedItem.name}${isPotion ? ` · QTD: ${qty}` : ''}</strong>
-            <p>${selectedItem.desc || 'Item para sua jornada na Arena.'}</p>
-            <small><b>ATRIBUTOS:</b> ${formatItemBonuses(selectedItem)}</small>
-            ${selectedItem.classId ? `<small>CLASSE: ${CLASSES[selectedItem.classId]?.name || selectedItem.classId}</small>` : ''}
-          </div>
-          <div class="inv-detail-action">${action}</div>
+        <div class="aw-detail-art rarity-${selItem.rarity}">${renderItemIcon(selItem.icon, '⚔️')}</div>
+        <div class="aw-detail-info">
+          <div class="aw-detail-tags"><span class="aw-chip">${tag}</span><span class="aw-chip green">${owner}</span></div>
+          <h4>${selItem.name}</h4>
+          <p>${selItem.desc || ''}</p>
+          <div class="aw-detail-bonus">${formatItemBonuses(selItem)}</div>
         </div>
-        ${!canUseClass ? '<div class="inv-detail-warning">Item exclusivo de outra classe. Troque de classe para equipá-lo.</div>' : ''}
-      `;
+        <button type="button" class="aw-btn ${eq ? 'green' : 'blue'}" data-equip-selected="${selItem.id}" ${(eq && selItem.slot !== 'potion') ? 'disabled' : ''}>
+          ${eq ? (selItem.slot === 'potion' ? `✓ NO SLOT [${potKeys[potIdx]}]` : '✓ EQUIPADO') : (selItem.slot === 'potion' ? 'EQUIPAR NA BATALHA' : 'EQUIPAR')}
+        </button>`;
     }
   }
 
-  $('bag-grid').querySelectorAll('[data-inv-select]').forEach(button => {
-    button.onclick = () => {
-      selectedInventoryItemId = button.dataset.invSelect;
+  $('bag-grid').querySelectorAll('[data-item-id]').forEach(btn => {
+    btn.onclick = () => {
       sfx.play('click');
+      selectedInvItemId = btn.dataset.itemId;
       renderInventoryTab();
     };
+    btn.ondblclick = () => equipInventoryItem(ITEMS.find(i => i.id === btn.dataset.itemId));
   });
+  const eqBtn = detail && detail.querySelector('[data-equip-selected]');
+  if (eqBtn) eqBtn.onclick = () => equipInventoryItem(ITEMS.find(i => i.id === eqBtn.dataset.equipSelected));
+}
 
-  $('bag-detail-panel')?.querySelectorAll('[data-equip-id]').forEach(btn => {
+// ================= ABA LOJA ESTILO BRAWL =================
+function renderShopTab() {
+  const filtered = ITEMS.filter(i => i.price > 0 && (currentShopFilter === 'all' || i.slot === currentShopFilter));
+  const coin = '<svg class="ic coin"><use href="#i-coin"/></svg>';
+  $('shop-grid').innerHTML = filtered.map(item => {
+    const isPotion = item.slot === 'potion';
+    const owned = !isPotion && playerState.ownedItems.includes(item.id);
+    const qty = isPotion ? (playerState.potionsCount[item.id] || 0) : 0;
+    const canBuy = playerState.gold >= item.price;
+
+    return `
+      <div class="brawl-card aw-shop-card rarity-${item.rarity}">
+        <div class="brawl-card-top">
+          <div class="brawl-ribbon-row">
+            <span class="brawl-badge-pill">${isPotion ? 'CONSUMÍVEL' : item.slot.toUpperCase()}</span>
+            ${item.classId ? `<span class="brawl-badge-pill">${CLASSES[item.classId]?.name || 'CLASSE'}</span>` : ''}
+            <span class="brawl-badge-pill gold">${isPotion ? `NA MOCHILA: ${qty}` : item.rarity.toUpperCase()}</span>
+          </div>
+          <div class="brawl-art"><span class="aw-art-glyph">${renderItemIcon(item.icon, '⚔️')}</span></div>
+        </div>
+        <div class="brawl-card-body">
+          <div>
+            <h4 class="brawl-card-title">${item.name}</h4>
+            <p class="brawl-card-desc">${item.desc}</p>
+            <div class="brawl-stat-chips">
+              <span class="brawl-chip">${formatItemBonuses(item)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="brawl-price-footer">
+          <button class="cartoon-btn aw-buy ${owned ? 'green-btn owned' : canBuy ? 'gold-btn' : 'alt nofunds'}" data-buy-id="${item.id}" ${(owned || !canBuy) ? 'disabled' : ''}>
+            ${owned ? '✓ ADQUIRIDO' : canBuy ? `COMPRAR - ${item.price} ${coin}` : `${item.price} ${coin} · FALTA OURO`}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  $('shop-grid').querySelectorAll('[data-buy-id]').forEach(btn => {
     btn.onclick = () => {
-      const item = ITEMS.find(i => i.id === btn.dataset.equipId);
-      if (item) {
-        if (item.classId && item.classId !== playerState.selectedClass) {
-          showToast(`Esta arma é exclusiva da classe ${CLASSES[item.classId]?.name || item.classId}.`);
-          return;
+      const item = ITEMS.find(i => i.id === btn.dataset.buyId);
+      if (!item || playerState.gold < item.price) return;
+
+      if (item.slot === 'potion') {
+        sfx.play('victory');
+        playerState.gold -= item.price;
+        playerState.potionsCount[item.id] = (playerState.potionsCount[item.id] || 0) + 1;
+        if (!playerState.equippedPotions.includes(item.id)) {
+          if (!playerState.equippedPotions[0]) playerState.equippedPotions[0] = item.id;
+          else if (!playerState.equippedPotions[1]) playerState.equippedPotions[1] = item.id;
         }
-        sfx.play('click');
-        playerState.equipped[item.slot] = item.id;
+        saveState();
+        refreshLobbyUI();
+      } else if (!playerState.ownedItems.includes(item.id)) {
+        sfx.play('victory');
+        playerState.gold -= item.price;
+        playerState.ownedItems.push(item.id);
+        if (!item.classId || item.classId === playerState.selectedClass) playerState.equipped[item.slot] = item.id;
         saveState();
         refreshLobbyUI();
       }
     };
   });
-
-  $('bag-detail-panel')?.querySelectorAll('[data-equip-potion]').forEach(btn => {
-    btn.onclick = () => {
-      const pid = btn.dataset.equipPotion;
-      sfx.play('click');
-      const existing = playerState.equippedPotions.indexOf(pid);
-      if (existing >= 0) return;
-      if (!playerState.equippedPotions[0]) playerState.equippedPotions[0] = pid;
-      else if (!playerState.equippedPotions[1]) playerState.equippedPotions[1] = pid;
-      else {
-        playerState.equippedPotions[1] = playerState.equippedPotions[0];
-        playerState.equippedPotions[0] = pid;
-      }
-      saveState();
-      refreshLobbyUI();
-    };
-  });
-}
-
-// ================= ABA LOJA ESTILO BRAWL =================
-function renderShopTab() {
-  const grid = $('shop-grid');
-  const detail = $('shop-detail-panel');
-  if (!grid || !detail) return;
-
-  const filtered = ITEMS.filter(i => i.price > 0 && (currentShopFilter === 'all' || i.slot === currentShopFilter));
-  if (!filtered.some(i => i.id === selectedShopItemId)) {
-    selectedShopItemId = filtered[0]?.id || null;
-  }
-
-  grid.innerHTML = filtered.map(item => {
-    const isPotion = item.slot === 'potion';
-    const owned = !isPotion && playerState.ownedItems.includes(item.id);
-    const qty = isPotion ? (playerState.potionsCount[item.id] || 0) : 0;
-    const selected = item.id === selectedShopItemId;
-    return `
-      <button type="button" class="shop-item-tile rarity-${item.rarity || 'common'} ${selected ? 'selected-shop-item' : ''}" data-shop-select="${item.id}" aria-pressed="${selected}">
-        <span class="shop-item-icon-art">${renderItemIcon(item.icon, isPotion ? '🧪' : '⚔️')}</span>
-        <span class="shop-item-name">${item.name}</span>
-        <span class="shop-item-price">🪙 ${item.price}</span>
-        ${owned ? '<span class="shop-item-owned-mark">✓</span>' : ''}
-        ${isPotion && qty ? `<span class="shop-item-qty">x${qty}</span>` : ''}
-      </button>
-    `;
-  }).join('') || '<div class="inv-empty-state">Nenhum produto nesta categoria.</div>';
-
-  const selectedItem = filtered.find(i => i.id === selectedShopItemId);
-  if (!selectedItem) {
-    detail.innerHTML = '<div class="shop-detail-empty"><span>🛒</span><strong>Selecione um produto</strong><p>Escolha um item na grade para ver seus detalhes.</p></div>';
-    return;
-  }
-
-  const isPotion = selectedItem.slot === 'potion';
-  const owned = !isPotion && playerState.ownedItems.includes(selectedItem.id);
-  const qty = isPotion ? (playerState.potionsCount[selectedItem.id] || 0) : 0;
-  const canBuy = playerState.gold >= selectedItem.price;
-  const canUseClass = !selectedItem.classId || selectedItem.classId === playerState.selectedClass;
-  const buyLabel = owned ? '✓ ADQUIRIDO' : !canUseClass ? 'EXCLUSIVO DE OUTRA CLASSE' : canBuy ? `🪙 COMPRAR · ${selectedItem.price} OURO` : `FALTAM ${selectedItem.price - playerState.gold} OURO`;
-
-  detail.innerHTML = `
-    <div class="shop-detail-topline"><span>DETALHES DO PRODUTO</span><span class="shop-detail-rarity">${(selectedItem.rarity || 'comum').toUpperCase()}</span></div>
-    <div class="shop-detail-art">${renderItemIcon(selectedItem.icon, isPotion ? '🧪' : '⚔️')}</div>
-    <span class="shop-item-type">${isPotion ? 'CONSUMÍVEL' : selectedItem.slot.toUpperCase()}</span>
-    <h3>${selectedItem.name}</h3>
-    <p class="shop-detail-description">${selectedItem.desc || 'Equipamento para sua jornada na Arena.'}</p>
-    <div class="shop-detail-bonuses"><strong>ATRIBUTOS</strong><span>${formatItemBonuses(selectedItem)}</span></div>
-    ${isPotion ? `<div class="shop-detail-stock">Em seu inventário: <b>x${qty}</b></div>` : ''}
-    <div class="shop-detail-footer">
-      <div class="shop-detail-price"><small>PREÇO</small><strong>🪙 ${selectedItem.price}</strong></div>
-      <button type="button" class="shop-buy-button ${owned ? 'is-owned' : ''}" data-buy-id="${selectedItem.id}" ${(owned || !canBuy || !canUseClass) ? 'disabled' : ''}>${buyLabel}</button>
-    </div>
-  `;
-
-  grid.querySelectorAll('[data-shop-select]').forEach(button => {
-    button.onclick = () => {
-      selectedShopItemId = button.dataset.shopSelect;
-      sfx.play('click');
-      renderShopTab();
-    };
-  });
-
-  detail.querySelector('[data-buy-id]')?.addEventListener('click', () => {
-    const item = ITEMS.find(i => i.id === selectedItem.id);
-    if (!item || playerState.gold < item.price || (!isPotion && playerState.ownedItems.includes(item.id))) return;
-
-    if (item.slot === 'potion') {
-      sfx.play('victory');
-      playerState.gold -= item.price;
-      playerState.potionsCount[item.id] = (playerState.potionsCount[item.id] || 0) + 1;
-      if (!playerState.equippedPotions.includes(item.id)) {
-        if (!playerState.equippedPotions[0]) playerState.equippedPotions[0] = item.id;
-        else if (!playerState.equippedPotions[1]) playerState.equippedPotions[1] = item.id;
-      }
-    } else {
-      sfx.play('victory');
-      playerState.gold -= item.price;
-      playerState.ownedItems.push(item.id);
-      if (!item.classId || item.classId === playerState.selectedClass) playerState.equipped[item.slot] = item.id;
-    }
-    saveState();
-    refreshLobbyUI();
-  });
-}
-
-function positionItemInfoPopover(tile) {
-  const pop = tile?.querySelector('.inv-item-popover, .shop-item-popover');
-  if (!tile || !pop) return;
-  pop.style.display = 'flex';
-  pop.style.flexDirection = 'column';
-  const rect = tile.getBoundingClientRect();
-  const popRect = pop.getBoundingClientRect();
-  const margin = 8;
-  let left = rect.left + rect.width / 2 - popRect.width / 2;
-  left = Math.max(margin, Math.min(left, window.innerWidth - popRect.width - margin));
-  let top = rect.bottom + 7;
-  if (top + popRect.height > window.innerHeight - margin) top = rect.top - popRect.height - 7;
-  top = Math.max(margin, Math.min(top, window.innerHeight - popRect.height - margin));
-  pop.style.left = `${Math.round(left)}px`;
-  pop.style.top = `${Math.round(top)}px`;
 }
 
 function renderItemIcon(icon, fallback = '⚔️', cls = '') {
@@ -2441,28 +2306,6 @@ function renderFriendsList() {
 
 
 // ================= ABA ADMINISTRATIVA DE ASSETS & ESTATÍSTICAS (ITENS, HABILIDADES E CLASSES) =================
-window.arenaIsAdmin = false;
-window.arenaSetAdminAccess = function(isAdmin) {
-  const allowed = isAdmin === true;
-  window.arenaIsAdmin = allowed;
-  const adminTab = document.querySelector('.admin-tab-btn[data-tab="admin"]');
-  const adminPanel = $('tab-admin');
-  const debugLevelButton = $('btn-debug-xp');
-  if (adminTab) adminTab.hidden = !allowed;
-  if (adminPanel) adminPanel.hidden = !allowed;
-  if (debugLevelButton) debugLevelButton.hidden = !allowed;
-  if (!allowed && adminPanel?.classList.contains('active')) {
-    adminPanel.classList.remove('active');
-    $('tab-play')?.classList.add('active');
-    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === 'play'));
-  }
-  if (allowed) renderAdminAssetsTab();
-};
-function arenaRequireAdmin() {
-  if (window.arenaIsAdmin === true) return true;
-  showToast('🔒 Acesso exclusivo ao administrador do Arena Wars.');
-  return false;
-}
 let currentAdminSection = 'items';
 let currentAdminFilter = 'all';
 let currentAdminSearch = '';
@@ -2508,7 +2351,6 @@ function updateAdminToolbarFilters() {
       <button class="filter-btn ${currentAdminFilter === 'all' ? 'active' : ''}" data-admin-filter="all">⭐ Todos os Itens</button>
       <button class="filter-btn ${currentAdminFilter === 'weapon' ? 'active' : ''}" data-admin-filter="weapon">🔫 Armas</button>
       <button class="filter-btn ${currentAdminFilter === 'armor' ? 'active' : ''}" data-admin-filter="armor">🛡️ Armaduras</button>
-      <button class="filter-btn ${currentAdminFilter === 'helmet' ? 'active' : ''}" data-admin-filter="helmet">🪖 Capacetes</button>
       <button class="filter-btn ${currentAdminFilter === 'relic' ? 'active' : ''}" data-admin-filter="relic">💎 Relíquias</button>
       <button class="filter-btn ${currentAdminFilter === 'potion' ? 'active' : ''}" data-admin-filter="potion">🧪 Poções</button>
     `;
@@ -2537,7 +2379,7 @@ function updateAdminToolbarFilters() {
 
 function renderAdminAssetsTab() {
   const grid = $('admin-assets-grid');
-  if (!grid || !arenaRequireAdmin()) return;
+  if (!grid) return;
   updateAdminToolbarFilters();
 
   const q = currentAdminSearch.trim().toLowerCase();
@@ -2549,7 +2391,7 @@ function renderAdminAssetsTab() {
       return true;
     });
 
-    const slotLabels = { weapon: '🔫 ARMA', armor: '🛡️ ARMADURA', helmet: '🪖 CAPACETE', relic: '💎 RELÍQUIA', potion: '🧪 POÇÃO' };
+    const slotLabels = { weapon: '🔫 ARMA', armor: '🛡️ ARMADURA', relic: '💎 RELÍQUIA', potion: '🧪 POÇÃO' };
 
     grid.innerHTML = list.map(item => {
       const custom = customAdminData.items[item.id] || {};
@@ -2655,7 +2497,7 @@ function renderAdminAssetsTab() {
 
     grid.innerHTML = allSkills.map(sk => {
       const custom = customAdminData.skills[sk.id] || {};
-      const isCustom = Boolean(custom.icon || custom.stats || custom.name || custom.desc || custom.unlockLevel !== undefined);
+      const isCustom = Boolean(custom.icon || custom.stats || custom.name || custom.desc);
       const urlInputVal = custom.icon && !String(custom.icon).startsWith('data:image') ? custom.icon : '';
       const clsName = CLASSES[sk.classId]?.name || sk.classId;
 
@@ -2665,7 +2507,7 @@ function renderAdminAssetsTab() {
             <div class="admin-preview-box">${renderItemIcon(sk.icon, DEFAULT_SKILL_DATA[sk.id].icon)}</div>
             <div class="admin-item-meta" style="flex:1">
               <div>
-                <span class="brawl-badge-pill">${clsName} · Req. Conta Nv.${sk.unlockLevel || sk.lvl}</span>
+                <span class="brawl-badge-pill">${clsName} · Nv.${sk.lvl}</span>
                 <span class="admin-status-tag ${isCustom ? 'custom' : ''}">${isCustom ? '✓ EDITADA' : 'PADRÃO'}</span>
               </div>
               <input type="text" class="admin-desc-input" style="font-weight:900;font-size:13px;margin:4px 0 2px" data-skill-meta="name" data-id="${sk.id}" value="${sk.name}">
@@ -2690,9 +2532,8 @@ function renderAdminAssetsTab() {
             </div>
 
             <div class="admin-stats-box">
-              <div class="admin-stats-title">⚡ Estatísticas e Desbloqueio da Habilidade</div>
+              <div class="admin-stats-title">⚡ Estatísticas da Habilidade</div>
               <div class="admin-stats-grid">
-                <label class="admin-stat-field"><span>🔒 Nível da Conta para desbloquear (1–100)</span><input type="number" min="1" max="100" step="1" data-skill-unlock-level="${sk.id}" value="${sk.unlockLevel || sk.lvl}"></label>
                 ${sk.cd !== undefined ? `<label class="admin-stat-field"><span>⏱️ Recarga (s)</span><input type="number" step="0.5" data-skill-stat="cd" data-id="${sk.id}" value="${sk.cd}"></label>` : ''}
                 ${sk.mult !== undefined ? `<label class="admin-stat-field"><span>⚔️ Multiplicador Dano</span><input type="number" step="0.05" data-skill-stat="mult" data-id="${sk.id}" value="${sk.mult}"></label>` : ''}
                 ${sk.rad !== undefined ? `<label class="admin-stat-field"><span>💥 Alcance / Raio</span><input type="number" step="2" data-skill-stat="rad" data-id="${sk.id}" value="${sk.rad}"></label>` : ''}
@@ -2906,28 +2747,6 @@ function bindAdminSkillEvents(grid) {
     };
   });
 
-  grid.querySelectorAll('[data-skill-unlock-level]').forEach(inp => {
-    inp.onchange = () => {
-      const id = inp.dataset.skillUnlockLevel;
-      const val = Math.max(1, Math.min(100, Math.round(Number(inp.value) || 1)));
-      inp.value = String(val);
-      customAdminData.skills[id] = { ...(customAdminData.skills[id] || {}), unlockLevel: val };
-      if (playerState.accountLevel < val) {
-        Object.keys(ALL_CLASS_SKILLS).forEach(cid => {
-          const build = playerState.builds[cid];
-          if (!build) return;
-          build.actives = build.actives.map(skillId => skillId === id ? null : skillId);
-          if (build.passive === id) build.passive = null;
-        });
-        saveState();
-      }
-      saveCustomAdminData();
-      sfx.play('click');
-      showToast(`🔒 Desbloqueio atualizado: nível ${val} da conta.`);
-      refreshLobbyUI();
-    };
-  });
-
   grid.querySelectorAll('[data-skill-stat]').forEach(inp => {
     inp.onchange = () => {
       const id = inp.dataset.id;
@@ -3032,7 +2851,6 @@ function bindAdminClassEvents(grid) {
 
 document.querySelectorAll('#admin-section-tabs .filter-btn').forEach(btn => {
   btn.onclick = () => {
-    if (!arenaRequireAdmin()) return;
     sfx.play('click');
     document.querySelectorAll('#admin-section-tabs .filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
@@ -3051,7 +2869,6 @@ if ($('admin-search-input')) {
 
 if ($('btn-admin-reset-all')) {
   $('btn-admin-reset-all').onclick = () => {
-    if (!arenaRequireAdmin()) return;
     if (!confirm('Deseja restaurar todas as imagens e estatísticas (itens, habilidades e classes) para o padrão original?')) return;
     customAdminData = { items: {}, skills: {}, classes: {} };
     localStorage.removeItem('arena_wars_custom_assets_v1');
@@ -3064,7 +2881,6 @@ if ($('btn-admin-reset-all')) {
 
 if ($('btn-admin-export')) {
   $('btn-admin-export').onclick = () => {
-    if (!arenaRequireAdmin()) return;
     const blob = new Blob([JSON.stringify(customAdminData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -3078,7 +2894,6 @@ if ($('btn-admin-export')) {
 
 if ($('input-admin-import')) {
   $('input-admin-import').onchange = (e) => {
-    if (!arenaRequireAdmin()) { e.target.value = ''; return; }
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
@@ -3168,7 +2983,15 @@ document.querySelectorAll('[data-queue-opponent]').forEach(btn => {
 });
 updateFindMatchButtonLabel();
 
-// Navegação delegada registrada no início do arquivo.
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    sfx.play('click');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $(`tab-${btn.dataset.tab}`).classList.add('active');
+  };
+});
 
 document.querySelectorAll('#shop-filters .filter-btn').forEach(btn => {
   btn.onclick = () => {
@@ -3180,10 +3003,10 @@ document.querySelectorAll('#shop-filters .filter-btn').forEach(btn => {
   };
 });
 
-document.querySelectorAll('#inv-filters .filter-btn').forEach(btn => {
+document.querySelectorAll('#inv-filters .aw-pill').forEach(btn => {
   btn.onclick = () => {
     sfx.play('click');
-    document.querySelectorAll('#inv-filters .filter-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#inv-filters .aw-pill').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentInvFilter = btn.dataset.invFilter;
     renderInventoryTab();
@@ -3206,10 +3029,7 @@ $('btn-sound-toggle').onclick = () => {
   if (sfx.enabled) sfx.play('click');
 };
 
-$('btn-debug-xp').onclick = () => {
-  if (!arenaRequireAdmin()) return;
-  grantProgress(accountXpNeeded(playerState.accountLevel), classXpNeeded(playerState.classProgress[playerState.selectedClass].level), 200);
-};
+$('btn-debug-xp').onclick = () => grantProgress(accountXpNeeded(playerState.accountLevel), classXpNeeded(playerState.classProgress[playerState.selectedClass].level), 200);
 
 const BOT_NAMES = ['ShadowHunter', 'Valkyria_99', 'TitaDeAco', 'MagoSupremo', 'Drako_X', 'Zed_Arena', 'Kira_Blade', 'Orion_Tank'];
 
@@ -3262,7 +3082,7 @@ function triggerMatchmaking() {
   }
 
   queueSeconds = 0;
-  $('queue-mode-label').textContent = '1x1 · PROCURANDO JOGADORES';
+  $('queue-mode-label').textContent = '1x1 · PROCURANDO JOGADOR REAL';
   $('queue-status').classList.remove('hidden');
   $('btn-find-match').disabled = true;
   $('queue-timer').textContent = '0s';
@@ -3341,16 +3161,11 @@ $('btn-join-code').onclick = () => {
   joinRoomByCode(raw, typedPass);
 };
 
-async function returnToLobby() {
+function returnToLobby() {
   if (typeof closeAwHudEditor === 'function') closeAwHudEditor(false);
-  const wasOnline = !!onlineMatch;
-  if (wasOnline) {
+  if (onlineMatch) {
     onlineMatch = null;
-    if (window.arenaOnlineRooms?.resetAfterMatch) {
-      await window.arenaOnlineRooms.resetAfterMatch();
-    } else {
-      await window.arenaBattleSync?.disconnect().catch(() => {});
-    }
+    window.arenaBattleSync?.disconnect().catch(() => {});
   }
   inArena = false;
   document.body.classList.remove('in-match-fullscreen');
@@ -3430,7 +3245,6 @@ let onlineRevision = 0;
 let onlinePendingState = null;
 let onlineLastAppliedRevision = 0;
 let onlineLastTerrainEventId = 0;
-let onlineLastVisualEventId = 0;
 function getLocalCombatant() {
   return combatants.find(c => c.id === localCombatantId) || combatants.find(c => c.isHuman) || combatants[0] || null;
 }
@@ -3467,9 +3281,9 @@ let flashAlpha = 0;
 let wind = 0;
 let windTimer = 0;
 
-const DASH_COOLDOWN = 1500;
+const DASH_COOLDOWN = 3000;
 const DASH_DURATION = 165;
-const WEAPON_RELOAD_MS = 500;
+const WEAPON_RELOAD_MS = 1000;
 
 function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, classId, spawnX, stats, equipped, buildObj }) {
   const cls = CLASSES[classId];
@@ -3516,7 +3330,7 @@ function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, class
     reloadTimer: 0,
     dashTime: 0,
     dashCooldown: 0,
-    dashMaxCd: DASH_COOLDOWN,
+    dashMaxCd: stats.dashCdOverride || DASH_COOLDOWN,
     invuln: 0,
     walkAnim: Math.random() * 5,
     idleAnim: Math.random() * 6,
@@ -3974,15 +3788,15 @@ function makeTerrain(mapType = 'classic') {
       { type: 'spring', x: 1340, y: GROUND - 35, w: 54, h: 16, bounceVy: -730, label: '🔼 MOLA' }
     ];
   } else if (mapType === 'citadel') {
-    // Plataformas industriais em sete pontos, com vãos verticais maiores para saltos mais confortáveis.
+    // Passarelas e plataformas metálicas destrutíveis alinhadas ao cenário da Cidadela Industrial.
     [
-      [160, 500, 285, 22],
-      [1800, 2140, 285, 22],
-      [560, 950, 415, 24],
-      [1350, 1740, 415, 24],
-      [180, 650, 545, 22],
-      [930, 1370, 545, 22],
-      [1650, 2120, 545, 22]
+      [110, 565, 335, 22],
+      [1735, 2190, 335, 22],
+      [545, 1755, 415, 24],
+      [90, 355, 480, 20],
+      [1945, 2210, 480, 20],
+      [355, 960, 550, 22],
+      [1340, 1945, 550, 22]
     ].forEach(([x1, x2, y, h]) => {
       fillRectTerrain(x1, y, x2, y + 6, 1);
       fillRectTerrain(x1, y + 6, x2, y + h, 2);
@@ -4461,7 +4275,7 @@ function fire(shooter, opts = {}) {
   const now = performance.now();
   const isMage = shooter.classId === 'mage';
   const projectileKind = isMage ? 'fireball' : (shooter.classId === 'tank' ? 'heavy_shell' : (shooter.classId === 'fighter' ? 'blade_wave' : 'bullet'));
-  if (!opts.ignoreWeaponCd && now - (Number.isFinite(shooter.lastShotTime) ? shooter.lastShotTime : -5000) < 120) return;
+  if (isMage && !opts.ignoreWeaponCd && now - (Number.isFinite(shooter.lastShotTime) ? shooter.lastShotTime : -5000) < 1500) return;
   if (!opts.ignoreWeaponCd) {
     shooter.ammo = Number.isFinite(shooter.ammo) ? shooter.ammo : 5;
     shooter.reloadTimer = Number.isFinite(shooter.reloadTimer) ? shooter.reloadTimer : 0;
@@ -4578,7 +4392,7 @@ function explode(x, y, b, directHitId = null) {
         // Fórmula calibrada: Dano = Ataque * [200 / (200 + Defesa)]
         const defenseFactor = 200 / (200 + p.stats.def);
         const shieldMult = p.shieldTimer > 0 ? 0.25 : 1.0;
-        const finalDmg = Math.max(5, Math.round(b.damage * falloff * shieldMult));
+        const finalDmg = Math.max(5, Math.round(b.damage * falloff * defenseFactor * shieldMult));
 
         const previousHp = p.hp;
         p.hp = Math.max(0, p.hp - finalDmg);
@@ -4626,32 +4440,9 @@ function explode(x, y, b, directHitId = null) {
   if (b.isCrit) flashAlpha = 0.2;
 }
 
-// Teste contínuo do segmento percorrido pelo projétil contra a hitbox inteira.
-function projectileCrossesHitbox(x1, y1, x2, y2, p) {
-  const left = p.x - (p.w * 0.5 + 10);
-  const right = p.x + (p.w * 0.5 + 10);
-  const top = p.y - 8 - (p.h * 0.5 + 14);
-  const bottom = p.y - 8 + (p.h * 0.5 + 14);
-  const dx = x2 - x1, dy = y2 - y1;
-  let tMin = 0, tMax = 1;
-  for (const [origin, delta, min, max] of [[x1, dx, left, right], [y1, dy, top, bottom]]) {
-    if (Math.abs(delta) < 1e-9) {
-      if (origin < min || origin > max) return false;
-      continue;
-    }
-    let a = (min - origin) / delta, b = (max - origin) / delta;
-    if (a > b) [a, b] = [b, a];
-    tMin = Math.max(tMin, a);
-    tMax = Math.min(tMax, b);
-    if (tMin > tMax) return false;
-  }
-  return true;
-}
-
 function updateProjectiles(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const b = projectiles[i];
-    const previousX = b.x, previousY = b.y;
     b.trail.push({ x: b.x, y: b.y });
     if (b.trail.length > 14) b.trail.shift();
 
@@ -4663,13 +4454,12 @@ function updateProjectiles(dt) {
 
     let hit = isSolid(b.x, b.y) || b.x < 0 || b.x >= WORLD_W || b.y >= WORLD_H;
     let directHitId = null;
-    for (const p of combatants) {
-      if (p.hp > 0 && p.team !== b.ownerTeam && projectileCrossesHitbox(previousX, previousY, b.x, b.y, p)) {
+    combatants.forEach(p => {
+      if (p.hp > 0 && p.team !== b.ownerTeam && Math.abs(b.x - p.x) < p.w * 0.5 + 8 && Math.abs(b.y - p.y) < p.h * 0.5 + 8) {
         hit = true;
         directHitId = p.id;
-        break;
       }
-    }
+    });
 
     if (hit || b.life <= 0) {
       explode(b.x, b.y, b, directHitId);
@@ -4819,13 +4609,7 @@ function drawTraps() {
 
 function drawTerrain() {
   if (terrainDirty) renderTerrainBuffer();
-  // Envia ao Canvas apenas o recorte visível da arena, em vez de rasterizar
-  // a textura inteira de 2300x820 a cada quadro.
-  const sx = Math.max(0, Math.min(WORLD_W - 1, camX));
-  const sy = Math.max(0, Math.min(WORLD_H - 1, camY));
-  const sw = Math.max(1, Math.min(WORLD_W - sx, W / viewZoom));
-  const sh = Math.max(1, Math.min(WORLD_H - sy, H / viewZoom));
-  ctx.drawImage(terrainCanvas, sx, sy, sw, sh, sx, sy, sw, sh);
+  ctx.drawImage(terrainCanvas, 0, 0);
 }
 
 const WEAPON_PATH_BY_CLASS = {
@@ -4884,25 +4668,12 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   const displayHeight = customCharacterDrawn
     ? (window.ArenaCharacters?.getDisplayHeight?.(classId) || 112)
     : 50;
-  // Unit V-8 Volt: encaixe baseado na referencia.jpeg do repositorio.
-  // A arma cruza a frente do tronco, na altura das maos/peito, sem descer
-  // para os joelhos. A ancora vertical parte dos pes reais do sprite.
-  const isVolt = customCharacterDrawn && (classId === 'fighter' || classId === 'tank');
-  // O sprite personalizado é mais alto que a caixa física de colisão (p.h).
-  // Usar p.h aqui prendia a arma acima do tronco. Alinha a empunhadura
-  // pela base visual real do personagem, mantendo p.h apenas para a física.
-  const visualHeight = customCharacterDrawn ? displayHeight : (p.h || 50);
-  const feetY = p.y + visualHeight / 2;
-
-  // anchorUp maior sobe a arma; offsetX controla a empunhadura no eixo horizontal.
-  // A escala reduzida preserva a proporcao da metralhadora da referencia.
-  const voltWeapon = { anchorUp: 0.52, offsetX: 0.08, scale: 0.74, pivotX: 0.15, pivotY: 0.55 };
-  const handX = p.x + facing * (isVolt
-    ? displayHeight * voltWeapon.offsetX
-    : (customCharacterDrawn ? displayHeight * 0.19 : 14));
-  const handY = isVolt
-    ? feetY - displayHeight * voltWeapon.anchorUp
-    : (customCharacterDrawn ? feetY - displayHeight * 0.53 : p.y + 1);
+  const feetY = p.y + (p.h || 50) / 2;
+  // Âncora ajustada para a mão do personagem, em vez do centro do corpo.
+  // Mão real do personagem (calculada pelo sprite); se não houver, usa a âncora aproximada.
+  const realHand = customCharacterDrawn && p._hand && Number.isFinite(p._hand.x) && Number.isFinite(p._hand.y) ? p._hand : null;
+  const handX = realHand ? realHand.x : p.x + facing * (customCharacterDrawn ? displayHeight * 0.17 : 14);
+  const handY = realHand ? realHand.y : (customCharacterDrawn ? feetY - displayHeight * 0.52 : p.y + 1);
 
   ctx.save();
   ctx.translate(handX, handY);
@@ -4910,7 +4681,7 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   ctx.rotate(-aim);
   ctx.translate(-(p.recoil || 0) * 0.45, 0);
 
-  // Mantém o PNG original. No Volt, escala 74% e rotação em torno da empunhadura.
+  // Não desenha armas geométricas genéricas: mostra exclusivamente o PNG real.
   if (image) {
     const crop = getWeaponOpaqueBounds(image);
     const ratio = crop.sw / Math.max(1,crop.sh);
@@ -4918,12 +4689,12 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
     const maxShort = classId === 'tank' ? 56 : 48;
     let width = maxLong, height = width / Math.max(.35,ratio);
     if(height>maxShort){height=maxShort;width=height*ratio;}
-    if (isVolt) { width *= voltWeapon.scale; height *= voltWeapon.scale; }
-    const drawX = isVolt ? -width * voltWeapon.pivotX : -8;
-    const drawY = isVolt ? -height * voltWeapon.pivotY : -height / 2;
     ctx.shadowColor = classId === 'mage' ? '#b197fc' : (classId === 'tank' ? '#3bc9db' : '#ffffff');
     ctx.shadowBlur = 4;
-    ctx.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh, drawX,drawY,width,height);
+    // A mão segura a arma pelo cabo: o ponto de empunhadura fica sobre a mão,
+    // e não a ponta traseira da imagem (isso fazia a arma "flutuar" à frente do corpo).
+    const gripFrac = classId === 'mage' ? 0.30 : (classId === 'tank' ? 0.30 : (classId === 'fighter' ? 0.12 : 0.14));
+    ctx.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh, -width * gripFrac,-height/2,width,height);
     ctx.shadowBlur = 0;
   }
 
@@ -5489,17 +5260,7 @@ function showEndScreen(won) {
 }
 
 $('btn-end-close').onclick = () => { sfx.play('click'); closeEndScreen(); };
-$('btn-end-rematch').onclick = async () => {
-  sfx.play('click');
-  if (onlineMatch) {
-    await returnToLobby();
-    selectedQueueOpponent = 'players';
-    updateFindMatchButtonLabel();
-    triggerMatchmaking();
-  } else {
-    startMatch(matchConfig);
-  }
-};
+$('btn-end-rematch').onclick = () => { sfx.play('click'); startMatch(matchConfig); };
 $('btn-end-add-friend').onclick = () => {
   const enemyName = matchConfig.mainEnemyName || 'Rival_1';
   if (!playerState.friends.includes(enemyName)) {
@@ -5511,13 +5272,7 @@ $('btn-end-add-friend').onclick = () => {
     showToast(`🤝 ${enemyName} adicionado aos amigos!`);
   }
 };
-$('btn-end-next-match').onclick = async () => {
-  const wasOnlineMatch = !!matchConfig.isOnline;
-  await returnToLobby();
-  if (wasOnlineMatch) selectedQueueOpponent = 'players';
-  updateFindMatchButtonLabel();
-  triggerMatchmaking();
-};
+$('btn-end-next-match').onclick = () => { returnToLobby(); triggerMatchmaking(); };
 $('btn-end-lobby').onclick = () => { sfx.play('click'); returnToLobby(); };
 
 function updateCamera(dt) {
@@ -5568,8 +5323,6 @@ function drawArena() {
 }
 
 let prev = performance.now();
-let lastHudUpdateAt = 0;
-let lastLobbyPreviewAt = 0;
 function loop(now) {
   const dt = Math.min((now - prev) / 1000, 0.033);
   prev = now;
@@ -5577,8 +5330,7 @@ function loop(now) {
   if (!inArena) {
     previewAnimTime += dt;
     const pCanvas = $('preview-canvas');
-    if (pCanvas && now - lastLobbyPreviewAt >= 33) {
-      lastLobbyPreviewAt = now;
+    if (pCanvas) {
       const pctx = pCanvas.getContext('2d');
       pctx.clearRect(0, 0, pCanvas.width, pCanvas.height);
       const cls = CLASSES[playerState.selectedClass];
@@ -5599,10 +5351,7 @@ function loop(now) {
         equipped: playerState.equipped
       });
     }
-    if (now - lastLobbyPreviewAt >= 33) {
-      lastLobbyPreviewAt = now;
-      renderInventoryPreviewHero();
-    }
+    renderInventoryPreviewHero();
   } else {
     if (onlineMatch && !onlineMatch.isHost && onlinePendingState) {
       const packet = onlinePendingState;
@@ -5624,7 +5373,6 @@ function loop(now) {
     if (!gameOver) {
       if (onlineMatch?.authoritative) {
         updateEffects(dt);
-        updateAuthoritativeInterpolation(dt);
         updateCamera(dt);
         if (now - onlineLastInputAt >= 33) {
           onlineLastInputAt = now;
@@ -5699,12 +5447,7 @@ function loop(now) {
     }
 
     drawArena();
-    // O canvas continua renderizando em todo requestAnimationFrame (meta 60 FPS).
-    // Atualizações de DOM/HUD a 10 Hz evitam reconstruir listas e textos 60 vezes/s.
-    if (now - lastHudUpdateAt >= 100) {
-      lastHudUpdateAt = now;
-      updateHud();
-    }
+    updateHud();
   }
   requestAnimationFrame(loop);
 }
@@ -6294,30 +6037,8 @@ function activateAuthoritative(packet) {
   onlinePendingState = null;
   onlineLastAppliedRevision = 0;
   onlineLastTerrainEventId = 0;
-  onlineLastVisualEventId = 0;
   onlineLastInputAt = 0;
-  showToast('Servidor oficial conectado: a arena agora é simulada pelo seu computador.');
-}
-function updateAuthoritativeInterpolation(dt) {
-  // O servidor envia 30 quadros/s; a renderização local pode rodar a 60/120 FPS.
-  // Suaviza somente a posição visual, sem executar física nem alterar o estado do servidor.
-  // Resposta mais rápida: reduz o atraso visual sem deixar os movimentos bruscos.
-  const alpha = 1 - Math.exp(-Math.min(dt, 0.05) * 36);
-  for (const player of combatants) {
-    if (!player._netPositionReady) continue;
-    // Compensa uma pequena fração do intervalo entre snapshots (30 Hz).
-    const targetX = player._netX + (player._netVX || 0) * 0.018;
-    const targetY = player._netY + (player._netVY || 0) * 0.018;
-    const dx = targetX - player.x;
-    const dy = targetY - player.y;
-    if (Math.abs(dx) > 260 || Math.abs(dy) > 180) {
-      player.x = targetX;
-      player.y = targetY;
-    } else {
-      player.x += dx * alpha;
-      player.y += dy * alpha;
-    }
-  }
+  showToast('Servidor oficial conectado: a arena agora é simulada pelo Render.');
 }
 function applyAuthoritativeState(state) {
   if (!onlineMatch?.authoritative || !state || state.roomId !== onlineMatch.roomId) return;
@@ -6328,19 +6049,7 @@ function applyAuthoritativeState(state) {
       const target = combatants.find(c => c.id === snapshot.id);
       if (!target) continue;
       const previousKills = target.matchStats?.kills || 0;
-      const { activeBar: serverBar, x: serverX, y: serverY, ...dynamicState } = snapshot;
-      // Inicializa sem salto e, nos quadros seguintes, aproxima a renderização do servidor.
-      if (Number.isFinite(serverX) && Number.isFinite(serverY)) {
-        if (!target._netPositionReady) {
-          target.x = serverX;
-          target.y = serverY;
-          target._netPositionReady = true;
-        }
-        target._netX = serverX;
-        target._netY = serverY;
-        target._netVX = Number.isFinite(snapshot.vx) ? snapshot.vx : 0;
-        target._netVY = Number.isFinite(snapshot.vy) ? snapshot.vy : 0;
-      }
+      const { activeBar: serverBar, ...dynamicState } = snapshot;
       Object.assign(target, dynamicState);
       if ((target.matchStats?.kills || 0) > previousKills) showKillFeed(`${target.name} conseguiu uma eliminação`);
       if (Array.isArray(serverBar) && Array.isArray(target.activeBar)) {
@@ -6355,21 +6064,6 @@ function applyAuthoritativeState(state) {
   if (Array.isArray(state.projectiles)) projectiles = state.projectiles.map(p => ({ ...p, color: p.color || '#ffe066', isHumanOwner: p.ownerId === localCombatantId, trail: p.trail || [] }));
   if (Number.isFinite(state.wind)) wind = state.wind;
   if (Number.isFinite(state.windTimer)) windTimer = state.windTimer;
-  if (Array.isArray(state.visualEvents)) {
-    for (const event of state.visualEvents) {
-      if (Number(event.id) <= onlineLastVisualEventId) continue;
-      if (event.type === 'shot') {
-        shockwaves.push({ x:event.x, y:event.y, r:3, maxR:18, alpha:0.9, color:event.color||'#ffe066', lineWidth:3 });
-        for(let i=0;i<4;i++){const a=Math.random()*Math.PI*2,s=35+Math.random()*85;particles.push({x:event.x,y:event.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,size:2+Math.random()*2,life:0.18,maxLife:0.18,color:event.color||'#ffe066',gravity:80,bounce:false});}
-      } else if (event.type === 'explosion') {
-        shockwaves.push({ x:event.x, y:event.y, r:8, maxR:(event.radius||48)*1.45, alpha:0.95, color:event.color||'#ffe066', lineWidth:event.critical?6:4 });
-        for(let i=0;i<28;i++){const a=Math.random()*Math.PI*2,s=65+Math.random()*260;particles.push({x:event.x,y:event.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,size:3+Math.random()*4,life:0.52,maxLife:0.52,color:i%2===0?(event.color||'#ffe066'):'#ffffff',gravity:260,bounce:false});}
-        sfx.play('explosion',event.critical?1.25:0.95);
-        if(event.critical)sfx.play('crit');
-      }
-      onlineLastVisualEventId=Math.max(onlineLastVisualEventId,Number(event.id)||0);
-    }
-  }
   if (Array.isArray(state.terrainEvents)) {
     for (const event of state.terrainEvents) {
       if (Number(event.id) <= onlineLastTerrainEventId) continue;

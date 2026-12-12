@@ -4,18 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="screen-orientation" content="landscape">
-<meta name="x5-fullscreen" content="true">
-<script>
-(function(){
-  var ua=navigator.userAgent||"";
-  var isIOS=/iPhone|iPod|iPad/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-  var isPortrait=window.matchMedia&&window.matchMedia("(orientation: portrait)").matches;
-  if(isIOS&&isPortrait) document.documentElement.classList.add("aw-force-landscape");
-  function sync(){ if(isIOS) document.documentElement.classList.toggle("aw-force-landscape",window.matchMedia("(orientation: portrait)").matches); }
-  window.addEventListener("orientationchange",sync);
-  window.addEventListener("resize",sync);
-})();
-</script>
 <meta name="x5-orientation" content="landscape">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,8 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261212-landscape-all-screens1">
-<link rel="stylesheet" href="lobby-cyber.css?v=20261211-inventory-shop-fix">
+<link rel="stylesheet" href="style.css?v=20261208-lobby-scroll1">
+<link rel="stylesheet" href="lobby-cyber.css?v=20261211-inventory-mobile-side">
+<link rel="stylesheet" href="lobby-panels.css?v=20261211-panels1">
 <style>html.auth-required #game-shell{visibility:hidden!important;pointer-events:none!important}</style>
 </head>
 <body>
@@ -55,10 +44,41 @@
     <symbol id="i-shieldline" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
     <symbol id="i-ammo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h10"/></symbol>
     <symbol id="i-volume-off" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15" fill="none"/><line x1="16" x2="22" y1="9" y2="15" fill="none"/></symbol>
+    <!-- ARTE DOS ATRIBUTOS / ITENS (estilo painel Cyber-Fantasy) -->
+    <linearGradient id="awg-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#b9c8dc"/><stop offset="1" stop-color="#7488a6"/></linearGradient>
+    <linearGradient id="awg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".5" stop-color="#f0b43a"/><stop offset="1" stop-color="#a8650f"/></linearGradient>
+    <linearGradient id="awg-blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fd4ff"/><stop offset="1" stop-color="#1f5fb8"/></linearGradient>
+    <linearGradient id="awg-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc064"/><stop offset="1" stop-color="#d8561a"/></linearGradient>
+    <linearGradient id="awg-brown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d89a52"/><stop offset="1" stop-color="#7a4318"/></linearGradient>
+    <radialGradient id="awg-burst" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff6c4"/><stop offset=".45" stop-color="#ffb02e"/><stop offset="1" stop-color="#e2461c"/></radialGradient>
+    <symbol id="a-atk" viewBox="0 0 64 64">
+      <g stroke="#26364f" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <g transform="rotate(45 32 32)"><path d="M29.2 6h5.6l1.2 32h-8z" fill="url(#awg-steel)"/><path d="M32 6v32" stroke="#8aa0bd" stroke-width="1"/><rect x="21" y="38" width="22" height="5" rx="2.2" fill="url(#awg-gold)"/><rect x="29" y="43" width="6" height="11" rx="2" fill="url(#awg-brown)"/><circle cx="32" cy="57" r="3.4" fill="url(#awg-gold)"/></g>
+        <g transform="rotate(-45 32 32)"><path d="M29.2 6h5.6l1.2 32h-8z" fill="url(#awg-steel)"/><path d="M32 6v32" stroke="#8aa0bd" stroke-width="1"/><rect x="21" y="38" width="22" height="5" rx="2.2" fill="url(#awg-gold)"/><rect x="29" y="43" width="6" height="11" rx="2" fill="url(#awg-brown)"/><circle cx="32" cy="57" r="3.4" fill="url(#awg-gold)"/></g>
+      </g>
+    </symbol>
+    <symbol id="a-def" viewBox="0 0 64 64">
+      <path d="M32 3 55 11v19c0 15.5-10 25.5-23 31C19 55.500 9 45.500 9 30V11z" fill="url(#awg-gold)" stroke="#5a3508" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M32 8.500 50 15v15c0 12.200-7.800 20.200-18 25-10.200-4.800-18-12.800-18-25V15z" fill="url(#awg-blue)"/>
+      <path d="M32 8.500 50 15v15c0 12.200-7.800 20.200-18 25z" fill="url(#awg-orange)"/>
+      <path d="M32 8.500v46.500" stroke="#ffe9a6" stroke-width="2.200"/>
+      <path d="M32 8.500 50 15v15c0 12.200-7.800 20.200-18 25-10.200-4.800-18-12.800-18-25V15z" fill="none" stroke="#fff3c9" stroke-opacity=".7" stroke-width="1.200"/>
+    </symbol>
+    <symbol id="a-spd" viewBox="0 0 64 64">
+      <path d="M6 22c6-7 14-10 24-9-7 3-12 6-15 11 8-5 17-6 26-4-9 1-15 4-19 9 7-2 13-2 19 1-8 0-14 2-18 6z" fill="#fff" stroke="#8aa0bd" stroke-width="1.200" stroke-linejoin="round" opacity=".95"/>
+      <path d="M17 30h15v11c5 1 11 4 16 8 3 2 2 7-2 7H17c-3 0-4-2-4-4V34c0-2 2-4 4-4z" fill="url(#awg-brown)" stroke="#3b1f09" stroke-width="1.800" stroke-linejoin="round"/>
+      <path d="M13 53h35c3 0 4 3 2 5-1 1-2 1-4 1H17c-2 0-4-2-4-4z" fill="#f4e0b8" stroke="#3b1f09" stroke-width="1.400"/>
+      <path d="M17 30h15v6H17z" fill="#f4e0b8" stroke="#3b1f09" stroke-width="1.400"/>
+      <path d="M2 40h9M0 46h8M4 52h6" stroke="#7fd4ff" stroke-width="2.200" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="a-crit" viewBox="0 0 64 64">
+      <polygon points="32,2 38,20 55,9 46,27 62,32 46,37 55,55 38,44 32,62 26,44 9,55 18,37 2,32 18,27 9,9 26,20" fill="url(#awg-burst)" stroke="#7a1e08" stroke-width="1.800" stroke-linejoin="round"/>
+      <circle cx="32" cy="32" r="8" fill="#fff6c4" opacity=".95"/>
+    </symbol>
     <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f5b82e" stroke="#a86a00" stroke-width="1.6"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="#a86a00" stroke-width="1.4"/><path d="M12 8.4v7.2M9.6 10.2h3.6a1.3 1.3 0 0 1 0 2.6h-2.4a1.3 1.3 0 0 0 0 2.6h3.6" fill="none" stroke="#a86a00" stroke-width="1.3" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
-<!-- O layout horizontal é aplicado automaticamente no iOS; Android usa bloqueio nativo quando permitido. -->
+<!-- AVISO AUTOMÁTICO CASO O CELULAR ESTEJA EM PÉ (RETRATO) -->
 <div id="rotate-overlay" class="rotate-overlay">
   <div class="rotate-box">
     <div class="rotate-phone">📱</div>
@@ -94,9 +114,10 @@
     </div>
 
     <div class="top-actions">
+      <button id="btn-fullscreen" class="cartoon-btn small-btn blue-btn" title="Tela Cheia"><svg class="ic"><use href="#i-expand"/></svg>Tela Cheia</button>
       <button id="btn-sound-toggle" class="cartoon-btn small-btn" title="Ativar/Mutar Som"><svg class="ic"><use href="#i-volume"/></svg>Som: ON</button>
       <button id="btn-to-lobby" class="cartoon-btn small-btn hidden">🏠 Lobby</button>
-      <button id="btn-debug-xp" class="cartoon-btn small-btn alt" title="Testar Evolução" hidden>+1 Nível Conta &amp; Classe</button>
+      <button id="btn-debug-xp" class="cartoon-btn small-btn alt" title="Testar Evolução">+1 Nível Conta &amp; Classe</button>
     </div>
   </header>
 
@@ -110,7 +131,7 @@
       <button class="tab-btn" data-tab="inventory"><svg class="ic"><use href="#i-flask"/></svg>Inventário &amp; Poções</button>
       <button class="tab-btn" data-tab="shop"><svg class="ic"><use href="#i-cart"/></svg>Loja Brawl</button>
       <button class="tab-btn" data-tab="controls"><svg class="ic"><use href="#i-gamepad"/></svg>Controles HUD</button>
-      <button class="tab-btn admin-tab-btn" data-tab="admin" hidden><svg class="ic"><use href="#i-gear"/></svg>Admin Assets</button>
+      <button class="tab-btn admin-tab-btn" data-tab="admin"><svg class="ic"><use href="#i-gear"/></svg>Admin Assets</button>
     </nav>
 
     <!-- ABA 1: JOGAR (1 TELA ÚNICA SEM ROLAGEM + JANELAS PARA SALAS & AMIGOS) -->
@@ -227,7 +248,7 @@
               <div class="rank-banner-box" id="lobby-rank-card"></div>
 
               <div id="queue-status" class="queue-box hidden">
-                <span class="spinner"></span> Buscando jogadores <b id="queue-mode-label">1x1</b>... <b id="queue-timer">0s</b>
+                <span class="spinner"></span> Buscando sala <b id="queue-mode-label">1x1</b>... <b id="queue-timer">0s</b>
                 <button id="btn-cancel-queue" class="cartoon-btn danger-btn small-btn">Cancelar</button>
               </div>
               <div class="jogar-wrap">
@@ -329,10 +350,10 @@
     </div>
 
     <!-- ABA 2: DISTRIBUIÇÃO LIVRE DE ATRIBUTOS -->
-    <div id="tab-attributes" class="tab-panel">
+    <div id="tab-attributes" class="tab-panel aw-panel">
       <div class="panel-header split">
         <div>
-          <h2>📊 Distribuição Livre de Atributos</h2>
+          <h2><svg class="ic aw-h-ic"><use href="#i-chart"/></svg>Distribuição Livre de Atributos</h2>
           <p class="muted-text">Cada ponto tem impacto real no combate! Fórmula de Dano: <b>Ataque × [200 ÷ (200 + Defesa)]</b> · Crítico: <b>1,5×</b> (limite 65%).</p>
         </div>
         <div class="skill-actions">
@@ -390,65 +411,67 @@
       <div class="classes-grid brawl-cards-grid" id="classes-grid"></div>
     </div>
 
-    <!-- ABA 5: INVENTÁRIO VISUAL COM PERSONAGEM & COMPARATIVO DE ATRIBUTOS -->
-    <div id="tab-inventory" class="tab-panel">
-      <div class="inventory-layout enhanced-inv-layout">
-        <div class="inv-showcase-col">
-          <div class="inv-hero-stage">
-            <div class="inv-stage-top">
-              <span class="brawl-badge-pill" id="inv-hero-class-badge">🗡️ ASSASSINO</span>
-              <span class="brawl-badge-pill gold" id="inv-hero-lvl-badge">NV. 1</span>
+    <!-- ABA 5: INVENTÁRIO ESTILO CYBER-FANTASY (herói + slots à esquerda, lista de itens à direita) -->
+    <div id="tab-inventory" class="tab-panel aw-panel">
+      <div class="aw-inv">
+        <section class="aw-inv-left">
+          <div class="aw-inv-stage aw-frame">
+            <div class="aw-inv-badges">
+              <span class="aw-chip" id="inv-hero-class-badge">ASSASSINO</span>
+              <span class="aw-chip gold" id="inv-hero-lvl-badge">CONTA NV.1 · CLASSE NV.1</span>
             </div>
-            <canvas id="inventory-preview-canvas" width="260" height="190"></canvas>
-            <div class="equipped-slots" id="equipped-slots" aria-label="Equipamentos ao redor do personagem"></div>
-            <div class="inv-stage-caption">Passe o mouse ou toque nos ícones para ver os atributos</div>
+            <div class="aw-inv-hero-row" id="equipped-slots" aria-label="Equipamentos ao redor do personagem">
+              <div class="aw-slot-group left" id="equip-left"></div>
+              <div class="aw-inv-hero"><img id="inv-hero-art" alt="Herói" draggable="false"><i class="aw-hero-pad"></i></div>
+              <div class="aw-slot-group right" id="equip-right"></div>
+            </div>
+            <div class="aw-equip-tip" id="inv-equip-tooltip" aria-live="polite">Toque em um equipamento para ver seus atributos.</div>
           </div>
-          <div class="inv-stats-compare-box" id="inv-stats-compare"></div>
-        </div>
-        <div class="inv-bag-area" aria-label="Mochila e detalhes dos itens">
-          <section class="inv-bag-col" aria-label="Lista de itens">
-            <div class="inv-bag-toolbar">
-              <div class="inv-bag-heading"><strong>LISTA DE ITENS</strong><span>Equipamentos, poções e relíquias</span></div>
-              <div class="shop-filters" id="inv-filters">
-                <button class="filter-btn active" data-inv-filter="all">Todos</button>
-                <button class="filter-btn" data-inv-filter="weapon">🔫 Armas</button>
-                <button class="filter-btn" data-inv-filter="armor">🛡️ Armaduras</button>
-                <button class="filter-btn" data-inv-filter="helmet">🪖 Capacetes</button>
-                <button class="filter-btn" data-inv-filter="relic">💎 Relíquias</button>
-                <button class="filter-btn" data-inv-filter="potion">🧪 Poções</button>
-              </div>
-            </div>
-            <div class="bag-grid brawl-cards-grid" id="bag-grid"></div>
-          </section>
-          <section class="inv-bag-detail-panel" id="bag-detail-panel" aria-live="polite" aria-label="Detalhes do item selecionado"></section>
-        </div>
+          <div class="inv-stats-compare-box aw-frame" id="inv-stats-compare"></div>
+        </section>
+
+        <section class="aw-inv-right">
+          <div class="aw-pills" id="inv-filters">
+            <button class="aw-pill active" data-inv-filter="all">Todos</button>
+            <button class="aw-pill" data-inv-filter="potion"><svg class="ic"><use href="#i-flask"/></svg>Poções</button>
+            <button class="aw-pill" data-inv-filter="weapon"><svg class="ic"><use href="#i-swords"/></svg>Armas</button>
+            <button class="aw-pill" data-inv-filter="armor"><svg class="ic"><use href="#i-shieldline"/></svg>Armaduras</button>
+            <button class="aw-pill" data-inv-filter="relic"><svg class="ic"><use href="#i-sparkle"/></svg>Relíquias</button>
+          </div>
+          <div class="aw-list-panel aw-frame">
+            <div class="aw-list-head"><h3>Lista de Itens</h3><p>Equipamentos, Poções &amp; Relíquias</p></div>
+            <div class="aw-item-grid" id="bag-grid"></div>
+            <div class="aw-item-detail" id="inv-item-detail"></div>
+          </div>
+        </section>
       </div>
     </div>
 
     <!-- ABA 6: LOJA ESTILO BRAWL -->
-    <div id="tab-shop" class="tab-panel">
-      <div class="brawl-shop-banner shop-categories-only">
+    <div id="tab-shop" class="tab-panel aw-panel">
+      <div class="brawl-shop-banner">
+        <div>
+          <span class="brawl-tag">OFERTAS DA ARENA</span>
+          <h2><svg class="ic aw-h-ic"><use href="#i-cart"/></svg>LOJA OFICIAL · EQUIPAMENTOS &amp; POÇÕES</h2>
+          <p>Compre armas lendárias, armaduras, relíquias e poções consumíveis de cura, ataque e velocidade!</p>
+        </div>
         <div class="shop-filters" id="shop-filters">
-          <button class="filter-btn active" data-filter="all">⭐ Todos</button>
-          <button class="filter-btn" data-filter="weapon">🔫 Armas</button>
-          <button class="filter-btn" data-filter="armor">🛡️ Armaduras</button>
-          <button class="filter-btn" data-filter="helmet">🪖 Capacetes</button>
-          <button class="filter-btn" data-filter="relic">💎 Relíquias</button>
-          <button class="filter-btn" data-filter="potion">🧪 Poções</button>
+          <button class="filter-btn active" data-filter="all"><svg class="ic"><use href="#i-star"/></svg>Todos</button>
+          <button class="filter-btn" data-filter="potion"><svg class="ic"><use href="#i-flask"/></svg>Poções Essenciais</button>
+          <button class="filter-btn" data-filter="weapon"><svg class="ic"><use href="#i-swords"/></svg>Armas</button>
+          <button class="filter-btn" data-filter="armor"><svg class="ic"><use href="#i-shieldline"/></svg>Armaduras</button>
+          <button class="filter-btn" data-filter="relic"><svg class="ic"><use href="#i-sparkle"/></svg>Relíquias</button>
         </div>
       </div>
-      <div class="shop-content-layout">
-        <div class="shop-grid brawl-cards-grid" id="shop-grid"></div>
-        <aside class="shop-detail-panel" id="shop-detail-panel" aria-live="polite" aria-label="Detalhes do produto"></aside>
-      </div>
+      <div class="shop-grid brawl-cards-grid" id="shop-grid"></div>
     </div>
 
     <!-- ABA 7: ÁREA ADMINISTRATIVA DE ASSETS & BALANCEAMENTO (ITENS, HABILIDADES E CLASSES) -->
-    <div id="tab-admin" class="tab-panel" hidden>
+    <div id="tab-admin" class="tab-panel aw-panel">
       <div class="brawl-shop-banner admin-banner">
         <div>
           <span class="brawl-tag" style="background:#ff6b6b;color:#fff">PAINEL ADMINISTRATIVO · ASSETS &amp; STATUS</span>
-          <h2>🛠️ EDITOR DE IMAGENS &amp; ESTATÍSTICAS (ITENS, HABILIDADES E CLASSES)</h2>
+          <h2><svg class="ic aw-h-ic"><use href="#i-gear"/></svg>EDITOR DE IMAGENS &amp; ESTATÍSTICAS (ITENS, HABILIDADES E CLASSES)</h2>
           <p>Personalize imagens e estatísticas de <b>Itens/Produtos</b> (Ataque, Defesa, Precisão, Alcance, Vel. Disparo, Crítico, HP, Preço), <b>Habilidades</b> (Recarga, Dano, Alcance/Raio, Cura, Duração) e <b>Classes</b>!</p>
         </div>
         <div class="admin-global-actions">
@@ -472,7 +495,6 @@
           <button class="filter-btn active" data-admin-filter="all">⭐ Todos</button>
           <button class="filter-btn" data-admin-filter="weapon">🔫 Armas</button>
           <button class="filter-btn" data-admin-filter="armor">🛡️ Armaduras</button>
-          <button class="filter-btn" data-admin-filter="helmet">🪖 Capacetes</button>
           <button class="filter-btn" data-admin-filter="relic">💎 Relíquias</button>
           <button class="filter-btn" data-admin-filter="potion">🧪 Poções</button>
         </div>
@@ -532,11 +554,11 @@
     </div>
 
     <!-- ABA 8: CONTROLES & HUD ESTILO FREE FIRE -->
-    <div id="tab-controls" class="tab-panel">
+    <div id="tab-controls" class="tab-panel aw-panel">
       <div class="brawl-shop-banner">
         <div>
           <span class="brawl-tag">PERSONALIZAÇÃO DE TELA</span>
-          <h2>⚙️ CONTROLES DE ANDAR &amp; ATIRAR (ESTILO FREE FIRE)</h2>
+          <h2><svg class="ic aw-h-ic"><use href="#i-gamepad"/></svg>CONTROLES DE ANDAR &amp; ATIRAR (ESTILO FREE FIRE)</h2>
           <p>Escolha entre Joystick ou Botões de Seta, veja onde ficam na tela e ajuste posição, tamanho e transparência!</p>
         </div>
         <div class="admin-global-actions">
@@ -745,13 +767,12 @@
   <div id="skill-floating-popover" class="skill-popover hidden" role="tooltip"></div>
   <footer id="main-footer">ARENA WARS · VERSÃO 1.0 · EMBLEMAS DE HABILIDADE · ESCALA DE CLASSES · INVENTÁRIO COM HERÓI AO VIVO</footer>
 </div>
-<script src="character-editor.js?v=20261208-feet-anchor1"></script>
-<script src="game.js?v=20261212-online-rematch-fix1"></script>
+<script src="character-editor.js?v=20261212-weapon-grip"></script>
+<script src="game.js?v=20261212-weapon-grip"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="online.js?v=20261208-login-email1"></script>
-<script src="online-rooms.js?v=20261212-online-rematch-fix1"></script>
-<script>window.ARENA_GAME_SERVER_URL = "wss://analysis-compile-socket-piece.trycloudflare.com/ws";</script>
-<script src="online-battle.js?v=20261212-local-server1"></script>
+<script src="online-rooms.js?v=20261208-server-rooms1"></script>
+<script src="online-battle.js?v=20261208-server-ws1"></script>
 </body>
 </html>
