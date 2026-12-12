@@ -3516,7 +3516,7 @@ function createCombatant({ id, name, team, isHuman, isRemoteHuman = false, class
     reloadTimer: 0,
     dashTime: 0,
     dashCooldown: 0,
-    dashMaxCd: stats.dashCdOverride || DASH_COOLDOWN,
+    dashMaxCd: DASH_COOLDOWN,
     invuln: 0,
     walkAnim: Math.random() * 5,
     idleAnim: Math.random() * 6,
