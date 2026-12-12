@@ -3974,15 +3974,15 @@ function makeTerrain(mapType = 'classic') {
       { type: 'spring', x: 1340, y: GROUND - 35, w: 54, h: 16, bounceVy: -730, label: '🔼 MOLA' }
     ];
   } else if (mapType === 'citadel') {
-    // Passarelas e plataformas metálicas destrutíveis alinhadas ao cenário da Cidadela Industrial.
+    // Plataformas industriais em sete pontos, com vãos verticais maiores para saltos mais confortáveis.
     [
-      [110, 565, 335, 22],
-      [1735, 2190, 335, 22],
-      [545, 1755, 415, 24],
-      [90, 355, 480, 20],
-      [1945, 2210, 480, 20],
-      [355, 960, 550, 22],
-      [1340, 1945, 550, 22]
+      [160, 500, 285, 22],
+      [1800, 2140, 285, 22],
+      [560, 950, 415, 24],
+      [1350, 1740, 415, 24],
+      [180, 650, 545, 22],
+      [930, 1370, 545, 22],
+      [1650, 2120, 545, 22]
     ].forEach(([x1, x2, y, h]) => {
       fillRectTerrain(x1, y, x2, y + 6, 1);
       fillRectTerrain(x1, y + 6, x2, y + h, 2);
