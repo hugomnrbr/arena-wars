@@ -5449,13 +5449,13 @@ function loop(now) {
         updateEffects(dt);
         updateCamera(dt);
         if (onlinePendingActions.jump || onlinePendingActions.dash || onlinePendingActions.shootOnce || onlinePendingActions.skillSlot !== null ||
-            Math.abs(awVirtualMoveX) > 0.01 || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight || dragging || awVirtualFire) {
+            Math.abs(awVirtualMoveX) > 0.01 || Math.abs(gamepadMoveX) > 0.01 || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight || dragging || awVirtualFire || gamepadFire) {
           if (now - onlineLastInputAt >= 80) {
             onlineLastInputAt = now;
             const packet = {
-              move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX,
+              move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX || gamepadMoveX,
               aimAngle: dragAim.angle, power: dragAim.power,
-              fire: !!onlinePendingActions.shootOnce || awVirtualFire,
+              fire: !!onlinePendingActions.shootOnce || awVirtualFire || gamepadFire,
               jump: !!onlinePendingActions.jump, dash: !!onlinePendingActions.dash,
               skillSlot: onlinePendingActions.skillSlot
             };
