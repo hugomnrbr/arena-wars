@@ -4062,7 +4062,7 @@ function updateCombatant(p, dt) {
     const remote = onlineMatch?.isHost && p.isRemoteHuman ? onlineRemoteInput : null;
     const keyDir = isLocal ? ((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)) : 0;
     const dir = isLocal
-      ? (keyDir !== 0 ? keyDir : (Math.abs(awVirtualMoveX) > 0.12 ? awVirtualMoveX : 0))
+      ? (keyDir !== 0 ? keyDir : (Math.abs(awVirtualMoveX) > 0.12 ? awVirtualMoveX : gamepadMoveX))
       : (remote ? remote.move : 0);
     if (p.dashTime > 0) {
       p.dashTime = Math.max(0, p.dashTime - dt * 1000);
@@ -4076,7 +4076,7 @@ function updateCombatant(p, dt) {
     }
     if (isLocal) {
       p.aimAngle = dragAim.angle;
-      if (dragging) p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
+      if (dragging || gamepadAimActive) p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
     } else if (remote) {
       p.aimAngle = Number.isFinite(remote.aimAngle) ? remote.aimAngle : p.aimAngle;
       p.aimPower = Number.isFinite(remote.power) ? remote.power : 72;
@@ -5322,10 +5322,69 @@ function drawArena() {
   ctx.restore();
 }
 
+// ================= CONTROLE USB / BLUETOOTH (GAMEPAD API) =================
+let gamepadMoveX = 0;
+let gamepadFire = false;
+let gamepadAimActive = false;
+let gamepadButtonsPrev = [];
+let activeGamepadIndex = null;
+function pollGamepadInput() {
+  if (!navigator.getGamepads) return;
+  const pads = navigator.getGamepads();
+  let pad = activeGamepadIndex !== null ? pads[activeGamepadIndex] : null;
+  if (!pad || !pad.connected) {
+    pad = Array.from(pads).find(Boolean) || null;
+    activeGamepadIndex = pad ? pad.index : null;
+    gamepadButtonsPrev = [];
+  }
+  if (!pad || !pad.connected) {
+    gamepadMoveX = 0; gamepadFire = false; gamepadAimActive = false;
+    return;
+  }
+  const axis = (v) => Math.abs(v || 0) < 0.18 ? 0 : Math.max(-1, Math.min(1, v));
+  const button = (i) => !!pad.buttons[i]?.pressed;
+  const pressed = (i) => button(i) && !gamepadButtonsPrev[i];
+  gamepadMoveX = axis(pad.axes[0]);
+  const aimX = axis(pad.axes[2]);
+  const aimY = axis(pad.axes[3]);
+  gamepadAimActive = Math.hypot(aimX, aimY) > 0.18;
+  if (gamepadAimActive) {
+    const magnitude = Math.min(1, Math.hypot(aimX, aimY));
+    dragAim.angle = Math.atan2(-aimY, aimX);
+    dragAim.power = Math.max(22, Math.min(100, 22 + magnitude * 78));
+  }
+  gamepadFire = button(7) || (button(0) && !!pad.mapping && pad.mapping !== 'standard');
+  if (inArena && !gameOver && !awEditorActive) {
+    if (pressed(0)) jump();
+    if (pressed(1)) dash();
+    for (let i = 0; i < 4; i++) {
+      if (pressed(i + 2)) {
+        if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.skillSlot = i;
+        else castSkillSlot(getLocalCombatant(), i);
+      }
+    }
+    if (pressed(8)) usePotionSlot(0);
+    if (pressed(9)) arenaSettingsButton?.click();
+  }
+  gamepadButtonsPrev = pad.buttons.map(b => !!b?.pressed);
+}
+window.addEventListener('gamepadconnected', e => {
+  activeGamepadIndex = e.gamepad.index;
+  gamepadButtonsPrev = [];
+  if (typeof showToast === 'function') showToast('Controle conectado: ' + (e.gamepad.id || 'Gamepad'));
+});
+window.addEventListener('gamepaddisconnected', e => {
+  if (activeGamepadIndex === e.gamepad.index) {
+    activeGamepadIndex = null; gamepadMoveX = 0; gamepadFire = false; gamepadAimActive = false;
+    gamepadButtonsPrev = [];
+  }
+});
+
 let prev = performance.now();
 function loop(now) {
   const dt = Math.min((now - prev) / 1000, 0.033);
   prev = now;
+  pollGamepadInput();
 
   if (!inArena) {
     previewAnimTime += dt;
@@ -5377,9 +5436,9 @@ function loop(now) {
         if (now - onlineLastInputAt >= 33) {
           onlineLastInputAt = now;
           const packet = {
-            move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX,
+            move: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || awVirtualMoveX || gamepadMoveX,
             aimAngle: dragAim.angle, power: dragAim.power,
-            fire: !!onlinePendingActions.shootOnce || awVirtualFire,
+            fire: !!onlinePendingActions.shootOnce || awVirtualFire || gamepadFire,
             jump: !!onlinePendingActions.jump, dash: !!onlinePendingActions.dash,
             skillSlot: onlinePendingActions.skillSlot
           };
@@ -5416,7 +5475,7 @@ function loop(now) {
             onlineRemoteInput._previousFire = false;
           }
         }
-        if (awVirtualFire && (!onlineMatch || (onlineMatch.isHost && !onlineMatch.authoritative))) fire(getLocalCombatant());
+        if ((awVirtualFire || gamepadFire) && (!onlineMatch || (onlineMatch.isHost && !onlineMatch.authoritative))) fire(getLocalCombatant());
         combatants.forEach(c => updateCombatant(c, dt));
         updateProjectiles(dt);
         updateEffects(dt);
