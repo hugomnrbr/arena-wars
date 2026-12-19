@@ -5353,7 +5353,7 @@ function pollGamepadInput() {
     dragAim.angle = Math.atan2(-aimY, aimX);
     dragAim.power = Math.max(22, Math.min(100, 22 + magnitude * 78));
   }
-  gamepadFire = button(7) || (button(0) && !!pad.mapping && pad.mapping !== 'standard');
+  gamepadFire = button(7);
   if (inArena && !gameOver && !awEditorActive) {
     if (pressed(0)) jump();
     if (pressed(1)) dash();
