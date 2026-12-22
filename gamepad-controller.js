@@ -1,5 +1,5 @@
 /* Arena Wars — suporte a controles USB/Bluetooth via Gamepad API.
- * Integração isolada: não altera o layout nem substitui teclado, mouse ou HUD touch.
+ * Usa a ponte pública do jogo; não modifica o layout nem substitui teclado, mouse ou HUD touch.
  */
 (() => {
   'use strict';
@@ -9,7 +9,6 @@
   let navAt = 0;
   let lastMoveX = 0;
   let lastMoveY = 0;
-  let lastOfflineShotAt = 0;
   const DEAD = 0.24;
   const pressed = (pad, index) => !!pad.buttons[index]?.pressed;
   const edge = (pad, index) => pressed(pad, index) && !previous[index];
@@ -62,57 +61,22 @@
     return true;
   }
 
-  function arenaAction(name) {
-    if (typeof inArena === 'undefined' || !inArena || (typeof gameOver !== 'undefined' && gameOver)) return;
-    try {
-      if (name === 'jump' && typeof jump === 'function') jump();
-      if (name === 'dash' && typeof dash === 'function') dash();
-      if (name === 'shoot') {
-        if (typeof onlineMatch !== 'undefined' && onlineMatch) {
-          onlinePendingActions.shootOnce = true;
-        } else if (typeof fire === 'function' && typeof getLocalCombatant === 'function') {
-          fire(getLocalCombatant());
-        }
-      }
-      if (name === 'skill1' || name === 'skill2') {
-        const slot = name === 'skill1' ? 0 : 1;
-        if (typeof onlineMatch !== 'undefined' && onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) {
-          onlinePendingActions.skillSlot = slot;
-        } else if (typeof castSkillSlot === 'function' && typeof getLocalCombatant === 'function') {
-          castSkillSlot(getLocalCombatant(), slot);
-        }
-      }
-      if (name === 'potion' && typeof usePotionSlot === 'function') usePotionSlot(0);
-    } catch (err) {
-      console.warn('[Gamepad] ação não disponível neste estado:', name, err);
-    }
+  function gamepadBridge() {
+    return window.arenaGame?.gamepad || null;
   }
 
-  function updateArenaAxes(pad) {
-    const lx = pad.axes[0] || 0;
-    const ly = pad.axes[1] || 0;
-
-    // O motor do Arena Wars lê estas teclas para movimento local e envio online.
-    if (typeof keys !== 'undefined') {
-      keys.KeyA = lx < -DEAD;
-      keys.KeyD = lx > DEAD;
-      keys.ArrowLeft = lx < -DEAD;
-      keys.ArrowRight = lx > DEAD;
-      keys.ArrowUp = ly < -DEAD;
-      keys.ArrowDown = ly > DEAD;
-    }
-
-    // A mira do jogo é calculada por dragAim.angle (não pelo objeto mouse).
-    // Atualizar diretamente o ângulo corrige a mira que antes não acompanhava o analógico.
-    const rx = pad.axes[2] || 0;
-    const ry = pad.axes[3] || 0;
-    const magnitude = Math.hypot(rx, ry);
-    if (magnitude > DEAD && typeof dragAim !== 'undefined') {
-      dragAim.angle = Math.atan2(-ry, rx);
-      dragAim.power = Math.max(22, Math.min(100, 22 + Math.min(1, magnitude) * 78));
-      if (typeof awVirtualAimActive !== 'undefined') awVirtualAimActive = true;
-    } else if (typeof awVirtualAimActive !== 'undefined') {
-      awVirtualAimActive = false;
+  function arenaAction(name) {
+    const api = gamepadBridge();
+    if (!api?.isArenaActive?.()) return;
+    try {
+      if (name === 'jump') api.jump();
+      if (name === 'dash') api.dash();
+      if (name === 'shoot') api.shoot();
+      if (name === 'skill1') api.skill(0);
+      if (name === 'skill2') api.skill(1);
+      if (name === 'potion') api.potion(0);
+    } catch (err) {
+      console.warn('[Gamepad] ação não disponível neste estado:', name, err);
     }
   }
 
@@ -129,19 +93,26 @@
         document.dispatchEvent(new CustomEvent('arena:gamepadconnected', { detail: { id: pad.id } }));
       }
 
-      const arena = typeof inArena !== 'undefined' && inArena &&
-        !(typeof gameOver !== 'undefined' && gameOver);
+      const api = gamepadBridge();
+      const arena = !!api?.isArenaActive?.();
 
       if (arena) {
-        updateArenaAxes(pad);
+        const lx = pad.axes[0] || 0;
+        const ly = pad.axes[1] || 0;
+        const rx = pad.axes[2] || 0;
+        const ry = pad.axes[3] || 0;
+        const moveX = Math.abs(lx) > DEAD ? Math.max(-1, Math.min(1, lx)) : 0;
+        api.setMove(moveX);
+        if (Math.hypot(rx, ry) > DEAD) api.setAim(rx, ry);
+
         if (edge(pad, 0)) arenaAction('jump');    // A / Cross
         if (edge(pad, 1)) arenaAction('dash');    // B / Circle
-        if (edge(pad, 2)) arenaAction('shoot');   // X / Square
+        if (edge(pad, 2) || edge(pad, 7)) arenaAction('shoot'); // X / Square ou RT
         if (edge(pad, 3)) arenaAction('skill1');  // Y / Triangle
         if (edge(pad, 4)) arenaAction('skill2');  // LB
-        if (edge(pad, 5)) arenaAction('potion');   // RB
-        if (edge(pad, 7)) arenaAction('shoot');    // RT
+        if (edge(pad, 5)) arenaAction('potion');  // RB
       } else {
+        api?.release?.();
         const now = performance.now();
         const x = Math.abs(pad.axes[0] || 0) > DEAD
           ? Math.sign(pad.axes[0])
@@ -173,12 +144,9 @@
         activePad = null;
         previous = [];
       }
-      if (typeof keys !== 'undefined') {
-        keys.KeyA = false; keys.KeyD = false;
-        keys.ArrowLeft = false; keys.ArrowRight = false;
-        keys.ArrowUp = false; keys.ArrowDown = false;
-      }
-      if (typeof awVirtualAimActive !== 'undefined') awVirtualAimActive = false;
+      gamepadBridge()?.release?.();
+      lastMoveX = 0;
+      lastMoveY = 0;
     }
 
     requestAnimationFrame(poll);
@@ -193,15 +161,11 @@
     if (activePad === event.gamepad.index) {
       activePad = null;
       previous = [];
+      gamepadBridge()?.release?.();
     }
   });
   window.addEventListener('blur', () => {
-    if (typeof keys !== 'undefined') {
-      keys.KeyA = false; keys.KeyD = false;
-      keys.ArrowLeft = false; keys.ArrowRight = false;
-      keys.ArrowUp = false; keys.ArrowDown = false;
-    }
-    if (typeof awVirtualAimActive !== 'undefined') awVirtualAimActive = false;
+    gamepadBridge()?.release?.();
   });
 
   requestAnimationFrame(poll);
