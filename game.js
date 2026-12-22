@@ -4069,14 +4069,15 @@ function updateCombatant(p, dt) {
       if (Math.random() < 0.75) afterimages.push({ x: p.x, y: p.y, facing: p.facing, color: p.color, alpha: 0.45, squashX: 1.25, squashY: 0.8 });
     } else if (dir !== 0) {
       p.vx += (dir * p.stats.actualPxSpeed - p.vx) * Math.min(1, dt * 15);
-      if (isLocal ? !dragging : true) p.facing = dir;
+      if (!isLocal) p.facing = dir;
       p.walkAnim += dt * 12;
     } else {
       p.vx *= Math.pow(0.001, dt);
     }
     if (isLocal) {
       p.aimAngle = dragAim.angle;
-      if (dragging) p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
+      // A orientação do personagem acompanha a mira mesmo com o analógico solto.
+      p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
     } else if (remote) {
       p.aimAngle = Number.isFinite(remote.aimAngle) ? remote.aimAngle : p.aimAngle;
       p.aimPower = Number.isFinite(remote.power) ? remote.power : 72;
