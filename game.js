@@ -3680,7 +3680,7 @@ function loadArcaneCollisionMask() {
     applyArcaneCollisionMask();
   };
   mask.onerror = () => { arcaneCollisionMaskLoading = false; console.error('Falha ao carregar mapas/nucleo-colisoes.svg'); };
-  mask.src = 'mapas/nucleo-colisoes.svg';
+  mask.src = 'mapas/nucleo-colisoes.svg?v=20261222-real-floor';
 }
 
 function getMapBgImage(src) {
