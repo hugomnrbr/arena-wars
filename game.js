@@ -3694,6 +3694,12 @@ function getMapBgImage(src) {
   return (img.complete && img.naturalWidth > 0) ? img : null;
 }
 
+// Pré-carrega a arte e a máscara da Cidadela enquanto o jogador ainda está no lobby.
+// Assim a primeira entrada na partida não precisa iniciar os downloads.
+getMapBgImage('mapas/nucleo.jpeg');
+loadArcaneCollisionMask();
+
+
 // ================= GERAÇÃO DE MAPAS GIGANTES COM PLATAFORMAS, OBJETOS INDESTRUTÍVEIS E ARMADILHAS =================
 function fillRectTerrain(x1, y1, x2, y2, mat) {
   const sx = Math.max(0, Math.floor(x1));
