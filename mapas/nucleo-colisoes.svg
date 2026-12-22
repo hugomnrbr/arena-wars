@@ -1,23 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2300" height="946" viewBox="0 0 2048 842">
-  <title>Máscara de colisão alinhada aos pisos da Cidadela do Núcleo Arcano</title>
+  <title>Máscara de colisão da Cidadela do Núcleo Arcano</title>
   <g fill="#fff">
-    <!-- Pisos superiores: colisão na face de apoio, abaixo das paredes de laser. -->
+    <!-- Mantidas sem alterações: plataformas superiores aprovadas. -->
     <path d="M120 300 L474 300 L474 315 L160 315 L120 307 Z"/>
     <path d="M1574 300 L1928 300 L1928 307 L1888 315 L1598 315 L1574 307 Z"/>
 
-    <!-- Pisos intermediários: superfície de apoio na base das plataformas. -->
-    <path d="M365 490 L705 490 L705 505 L395 505 L365 497 Z"/>
-    <path d="M1343 490 L1683 490 L1683 497 L1653 505 L1373 505 L1343 497 Z"/>
+    <!-- Plataformas laterais intermediárias: colisão na superfície visível do piso. -->
+    <path d="M365 452 L705 452 L705 468 L395 468 L365 460 Z"/>
+    <path d="M1343 452 L1683 452 L1683 460 L1653 468 L1373 468 L1343 460 Z"/>
 
-    <!-- Piso da plataforma central do portal. -->
+    <!-- Mantida sem alterações: plataforma gigante central aprovada. -->
     <path d="M733 407 L1315 407 L1300 422 L800 422 L748 415 Z"/>
 
-    <!-- Degraus e rampas laterais que ligam os patamares ao piso inferior. -->
-    <path d="M112 535 L155 535 L180 555 L220 555 L246 575 L286 575 L312 596 L352 596 L380 617 L420 617 L420 650 L112 650 Z"/>
-    <path d="M1628 617 L1668 617 L1696 596 L1736 596 L1762 575 L1802 575 L1828 555 L1868 555 L1893 535 L1936 535 L1936 650 L1628 650 Z"/>
+    <!-- Escadas laterais: acompanham os degraus visíveis até o piso inferior. -->
+    <path d="M96 574 L142 574 L170 590 L204 590 L232 606 L266 606 L294 622 L330 622 L360 638 L402 638 L430 650 L96 650 Z"/>
+    <path d="M1618 650 L1660 638 L1690 622 L1726 622 L1754 606 L1788 606 L1816 590 L1850 590 L1878 574 L1924 574 L1924 650 Z"/>
 
-    <!-- Piso inferior esquerdo e direito. -->
-    <path d="M0 590 L104 590 L138 574 L268 574 L304 590 L365 590 L414 614 L508 614 L562 632 L806 632 L876 650 L1024 650 L1024 842 L0 842 Z"/>
-    <path d="M1024 650 L1172 650 L1242 632 L1486 632 L1540 614 L1634 614 L1682 590 L1743 590 L1779 574 L1909 574 L1944 590 L2048 590 L2048 842 L1024 842 Z"/>
+    <!-- Piso inferior: topo acompanha o caminho de pedra, sem elevar a colisão acima do piso. -->
+    <path d="M0 590 L112 590 L150 600 L210 600 L260 610 L320 610 L370 622 L430 638 L520 638 L570 650 L1024 650 L1024 842 L0 842 Z"/>
+    <path d="M1024 650 L1478 650 L1528 638 L1618 638 L1678 622 L1728 610 L1788 610 L1838 600 L1898 600 L1936 590 L2048 590 L2048 842 L1024 842 Z"/>
+
+    <!-- Pilares estruturais nos dois cantos: corpos sólidos para impedir atravessamento. -->
+    <path d="M0 190 L96 190 L96 590 L0 590 Z"/>
+    <path d="M1952 190 L2048 190 L2048 590 L1952 590 Z"/>
+
+    <!-- Pilares de pedra internos próximos aos cantos. -->
+    <path d="M226 398 L278 398 L278 600 L226 600 Z"/>
+    <path d="M1770 398 L1822 398 L1822 600 L1770 600 Z"/>
   </g>
 </svg>
