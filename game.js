@@ -3640,6 +3640,49 @@ function showToast(text) {
 }
 
 const MAP_BG_CACHE = {};
+
+// Máscara vetorial de colisão traçada sobre as superfícies visíveis de mapas/nucleo.jpeg.
+// O SVG usa as mesmas coordenadas da arte original (2048 x 842).
+let arcaneCollisionMask = null;
+let arcaneCollisionMaskLoading = false;
+function applyArcaneCollisionMask() {
+  if (!arcaneCollisionMask || activeMapTheme?.bgStyle !== 'arcane_citadel') return;
+  const maskCanvas = document.createElement('canvas');
+  maskCanvas.width = WORLD_W;
+  maskCanvas.height = WORLD_H;
+  const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+  // A arte e a máscara ocupam a largura inteira do mundo, mantendo a proporção original.
+  maskCtx.drawImage(arcaneCollisionMask, 0, 0, WORLD_W, WORLD_W * 842 / 2048);
+  const pixels = maskCtx.getImageData(0, 0, WORLD_W, WORLD_H).data;
+  terrain.fill(0);
+  let solidCount = 0;
+  for (let i = 0; i < terrain.length; i++) {
+    if (pixels[i * 4 + 3] > 16) {
+      terrain[i] = 9; // superfícies fixas da arte: não são apagadas por explosões
+      solidCount++;
+    }
+  }
+  initialTerrainPixels = solidCount;
+  currentTerrainPixels = solidCount;
+  terrainDirty = true;
+}
+function loadArcaneCollisionMask() {
+  if (arcaneCollisionMask) {
+    applyArcaneCollisionMask();
+    return;
+  }
+  if (arcaneCollisionMaskLoading) return;
+  arcaneCollisionMaskLoading = true;
+  const mask = new Image();
+  mask.onload = () => {
+    arcaneCollisionMask = mask;
+    arcaneCollisionMaskLoading = false;
+    applyArcaneCollisionMask();
+  };
+  mask.onerror = () => { arcaneCollisionMaskLoading = false; console.error('Falha ao carregar mapas/nucleo-colisoes.svg'); };
+  mask.src = 'mapas/nucleo-colisoes.svg';
+}
+
 function getMapBgImage(src) {
   if (!src) return null;
   if (!MAP_BG_CACHE[src]) {
@@ -3711,15 +3754,8 @@ function makeTerrain(mapType = 'classic') {
         top = GROUND + 18;
       }
     } else if (mapType === 'arcane_citadel') {
-      // Chão contínuo destrutível com depressão leve no centro sobre o reator arcano
-      if (x >= 950 && x <= 1350) {
-        const centerDist = Math.abs(x - 1150) / 200;
-        top = Math.round(GROUND + 24 * (1 - centerDist * centerDist));
-      } else if (x < 320 || x > WORLD_W - 320) {
-        top = GROUND - 18;
-      } else {
-        top = GROUND;
-      }
+      // Neste mapa, todo o relevo vem da máscara alinhada à imagem; não há chão genérico.
+      top = WORLD_H + 1;
     } else if (mapType === 'ruins') {
       // Terraços escalonados de templo antigo
       const terrace = Math.floor(x / 287);
@@ -3813,22 +3849,9 @@ function makeTerrain(mapType = 'classic') {
       fillRectTerrain(x1, y + 6, x2, y + h, 2);
     });
   } else if (mapType === 'arcane_citadel') {
-    // Colisões alinhadas às cinco plataformas desenhadas em mapas/nucleo.jpeg.
-    // A imagem é renderizada em 2156 x 842 (escala aproximada: 1.053 x 0.822).
-    // Material 9 mantém as estruturas sólidas e resistentes aos disparos.
-    // Plataformas superiores laterais.
-    fillRectTerrain(126, 210, 495, 232, 9);
-    fillRectTerrain(1653, 210, 2021, 232, 9);
-    // Plataformas intermediárias laterais.
-    fillRectTerrain(384, 370, 747, 392, 9);
-    fillRectTerrain(1411, 370, 1775, 392, 9);
-    // Grande plataforma central do reator.
-    fillRectTerrain(774, 292, 1384, 318, 9);
-    // Molas laterais para alcançar as plataformas suspensas.
-    mapTraps = [
-      { type: 'spring', x: 710,  y: GROUND - 16, w: 56, h: 16, bounceVy: -760, label: '🔼 MOLA' },
-      { type: 'spring', x: 1534, y: GROUND - 16, w: 56, h: 16, bounceVy: -760, label: '🔼 MOLA' }
-    ];
+    // Plataformas, degraus e piso inferior são carregados da máscara da própria arte.
+    loadArcaneCollisionMask();
+    mapTraps = [];
   } else {
     // ruins: Arcos e colunas de templo
     [[420, 700, 420, 24], [950, 1350, 360, 26], [1600, 1880, 420, 24]]
@@ -4506,6 +4529,13 @@ function drawBackground() {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, viewW, viewH);
 
+  // A Cidadela do Núcleo usa a arte em escala de mundo, sincronizada com a câmera.
+  if (activeMapTheme.bgStyle === 'arcane_citadel') {
+    const mapImage = getMapBgImage(activeMapTheme.bgImage);
+    if (mapImage) ctx.drawImage(mapImage, -camX, -camY, WORLD_W, WORLD_W * 842 / 2048);
+    return;
+  }
+
   // Imagem de fundo exclusiva da Cidadela Industrial.
   if (activeMapTheme.bgImage) {
     const bgImg = getMapBgImage(activeMapTheme.bgImage);
@@ -4668,6 +4698,8 @@ function drawTraps() {
 }
 
 function drawTerrain() {
+  // A geometria do Núcleo Arcano é invisível: a arte já mostra as superfícies sólidas.
+  if (activeMapTheme.bgStyle === 'arcane_citadel') return;
   if (terrainDirty) renderTerrainBuffer();
   ctx.drawImage(terrainCanvas, 0, 0);
 }
