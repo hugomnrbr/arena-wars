@@ -6192,11 +6192,15 @@ window.arenaGame = {
   gamepad: {
     isArenaActive: () => inArena && !gameOver,
     setMove: value => { awVirtualMoveX = Math.max(-1, Math.min(1, Number(value) || 0)); },
+    // Mantém a trajetória da mira visível enquanto o controle está na partida.
+    showAim: () => { awVirtualAimActive = true; },
+    // A direção fica travada quando o analógico retorna ao centro; só muda ao mover novamente.
     setAim: (x, y) => {
       const ax = Number(x) || 0, ay = Number(y) || 0;
       if (Math.hypot(ax, ay) > 0.18) {
         dragAim.angle = Math.atan2(-ay, ax);
         dragAim.power = 72;
+        awVirtualAimActive = true;
       }
     },
     jump: () => jump(),
