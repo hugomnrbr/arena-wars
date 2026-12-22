@@ -23,14 +23,49 @@
     )].filter(el => visible(el) && !el.closest('.hidden') && !el.hasAttribute('disabled'));
   }
 
-  function moveFocus(direction) {
+  function moveFocus(dx, dy = 0) {
     const targets = lobbyTargets();
     if (!targets.length) return;
-    let index = targets.indexOf(document.activeElement);
-    if (index < 0) index = 0;
-    const next = (index + direction + targets.length) % targets.length;
-    targets[next].focus({ preventScroll: false });
-    targets[next].scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+
+    const current = document.activeElement;
+    if (!targets.includes(current)) {
+      targets[0].focus({ preventScroll: false });
+      targets[0].scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      return;
+    }
+
+    const center = el => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    };
+    const origin = center(current);
+    const length = Math.hypot(dx, dy) || 1;
+    const ux = dx / length;
+    const uy = dy / length;
+
+    let best = null;
+    let bestScore = Infinity;
+    for (const candidate of targets) {
+      if (candidate === current) continue;
+      const point = center(candidate);
+      const vx = point.x - origin.x;
+      const vy = point.y - origin.y;
+      const forward = vx * ux + vy * uy;
+      if (forward <= 2) continue;
+
+      // Prioriza opções na direção pressionada e penaliza distância lateral.
+      const lateral = Math.abs(vx * uy - vy * ux);
+      const score = forward + lateral * 1.7 + (lateral * lateral) / Math.max(forward, 1) * 0.15;
+      if (score < bestScore) {
+        best = candidate;
+        bestScore = score;
+      }
+    }
+
+    // Se não houver opção nessa direção, não salta para outra linha/coluna.
+    if (!best) return;
+    best.focus({ preventScroll: false });
+    best.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }
 
   function changeTab(direction) {
@@ -125,8 +160,7 @@
 
         if ((x && x !== lastMoveX) || (y && y !== lastMoveY) ||
             ((x || y) && now - navAt > 260)) {
-          if (x) moveFocus(x > 0 ? 1 : -1);
-          else if (y) moveFocus(y > 0 ? 1 : -1);
+          if (x || y) moveFocus(x, y);
           navAt = now;
         }
         lastMoveX = x;
@@ -136,8 +170,10 @@
         if (edge(pad, 1) || edge(pad, 8)) closeTopModal();   // B / Back
         if (edge(pad, 4)) changeTab(-1);                     // LB
         if (edge(pad, 5)) changeTab(1);                      // RB
-        if (edge(pad, 12) || edge(pad, 14)) moveFocus(-1);
-        if (edge(pad, 13) || edge(pad, 15)) moveFocus(1);
+        if (edge(pad, 12)) moveFocus(0, -1);
+        if (edge(pad, 13)) moveFocus(0, 1);
+        if (edge(pad, 14)) moveFocus(-1, 0);
+        if (edge(pad, 15)) moveFocus(1, 0);
       }
       previous = pad.buttons.map(b => !!b.pressed);
     } else {
