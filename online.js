@@ -66,8 +66,6 @@
         <input id="arena-auth-email" type="email" autocomplete="email" placeholder="voce@email.com">
         <label for="arena-auth-signup-password">Senha</label>
         <input id="arena-auth-signup-password" type="password" autocomplete="new-password" minlength="6" placeholder="Mínimo de 6 caracteres">
-        <label for="arena-auth-confirm-password">Confirmar senha</label>
-        <input id="arena-auth-confirm-password" type="password" autocomplete="new-password" minlength="6" placeholder="Digite a senha novamente">
         <button id="arena-auth-signup" class="cartoon-btn play-btn" type="button">Cadastrar conta</button>
       </div>
       <button id="arena-auth-logout" class="cartoon-btn danger-btn" type="button" style="display:none">Sair da conta</button>
@@ -117,10 +115,6 @@
 
   function showUser(user, profile) {
     window.arenaOnlineUser = user || null;
-    // A permissão é vinculada ao e-mail autenticado, nunca ao nome público sozinho.
-    const isArenaOwner = !!user && String(user.email || "").trim().toLowerCase() === "hugomiqueas@hotmail.com";
-    window.arenaIsAdmin = isArenaOwner;
-    if (typeof window.arenaSetAdminAccess === "function") window.arenaSetAdminAccess(isArenaOwner);
     applyAccess(window.arenaOnlineUser);
     const accountButton = $("arena-account-button");
     if (accountButton) accountButton.textContent = user ? "👤 " + (profile?.username || user.email || "Minha conta") : "👤 Conta online";
@@ -132,7 +126,7 @@
     $("arena-auth-tab-signup").style.display = user ? "none" : "inline-block";
     $("arena-auth-login-panel").style.display = user ? "none" : "";
     $("arena-auth-signup-panel").style.display = user ? "none" : "";
-    ["arena-auth-login-name","arena-auth-login-password","arena-auth-username","arena-auth-email","arena-auth-signup-password","arena-auth-confirm-password"].forEach(id => { $(id).disabled = !!user; });
+    ["arena-auth-login-name","arena-auth-login-password","arena-auth-username","arena-auth-email","arena-auth-signup-password"].forEach(id => { $(id).disabled = !!user; });
   }
 
   async function refreshProfile(user) {
@@ -160,7 +154,7 @@
   $("arena-auth-tab-signup").addEventListener("click", () => setAuthMode("signup"));
 
   $("arena-auth-login").addEventListener("click", async () => {
-    const email = $("arena-auth-login-name").value.trim().toLowerCase();
+    const email = $("arena-auth-login-name").value.trim();
     const password = $("arena-auth-login-password").value;
     if (!email || !password) return message("Informe seu e-mail e senha.", true);
     message("Entrando...");
@@ -174,46 +168,21 @@
   });
 
   $("arena-auth-signup").addEventListener("click", async () => {
-    const email = $("arena-auth-email").value.trim().toLowerCase();
+    const email = $("arena-auth-email").value.trim();
     const password = $("arena-auth-signup-password").value;
-    const confirmPassword = $("arena-auth-confirm-password").value;
     const username = $("arena-auth-username").value.trim();
-    if (!username || !email || !password || !confirmPassword) return message("Preencha nick, e-mail, senha e confirmação de senha.", true);
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return message("Informe um e-mail válido.", true);
+    if (!username || !email || !password) return message("Preencha nome, e-mail e senha para cadastrar.", true);
     if (password.length < 6) return message("A senha precisa ter pelo menos 6 caracteres.", true);
-    if (password !== confirmPassword) return message("As senhas não coincidem. Confira e tente novamente.", true);
-    if (username.length < 3 || username.length > 20) return message("O nick deve ter entre 3 e 20 caracteres.", true);
-
-    message("Verificando disponibilidade do nick...");
-    const { data: nickTaken, error: nickCheckError } = await client.rpc("is_arena_username_taken", { p_username: username });
-    if (nickCheckError) {
-      console.error("[Arena Wars] Não foi possível verificar o nick:", nickCheckError);
-      return message("Não foi possível verificar o nick no banco. A configuração de nomes únicos do Supabase precisa ser aplicada.", true);
-    }
-    if (nickTaken === true) return message("Já existe esse nick, escolha outro.", true);
-
+    if (username.length < 3 || username.length > 20) return message("O nome deve ter entre 3 e 20 caracteres.", true);
     message("Criando sua conta...");
     const options = { email, password, options: { data: { username } } };
     const { data, error } = await client.auth.signUp(options);
-    if (error) {
-      const errText = String(error.message || "").toLowerCase();
-      if (error.code === "23505" || errText.includes("profiles_username_lower_unique") || errText.includes("username")) {
-        return message("Já existe esse nick, escolha outro.", true);
-      }
-      if (/already registered|already exists|user already|email.*taken|duplicate/.test(errText)) {
-        return message("Este e-mail já está cadastrado. Entre com seu e-mail e senha.", true);
-      }
-      console.error("[Arena Wars] Falha no cadastro:", error);
-      return message(error.message || "Não foi possível criar a conta.", true);
-    }
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      return message("Este e-mail já está cadastrado. Entre com seu e-mail e senha.", true);
-    }
+    if (error) return message(error.message, true);
     if (data.session && data.user) {
       await refreshProfile(data.user);
       message("Conta criada! Bem-vindo ao Arena Wars.");
     } else {
-      message("Conta criada! Confirme seu e-mail pelo link enviado. Depois entre com o e-mail e a senha cadastrados.");
+      message("Conta criada! Confirme seu e-mail pelo link enviado. Depois entre usando seu nome de jogador e senha.");
       setAuthMode("login");
     }
   });
