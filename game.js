@@ -620,7 +620,7 @@ const MAPS_INFO = {
   glacier: { name: '❄️ Geleira Polar',      sky1: '#1864ab', sky2: '#e7f5ff', top: [227, 250, 252], mid: [116, 192, 252], deep: [51, 154, 240],  bgStyle: 'peaks',    indestructibleStyle: 'ice_fortress' },
   ruins:   { name: '🏛️ Ruínas Antigas',     sky1: '#343a40', sky2: '#dee2e6', top: [148, 216, 45],  mid: [134, 142, 150], deep: [73, 80, 87],    bgStyle: 'pillars',  indestructibleStyle: 'ancient_gate' },
   citadel: { name: '🏭 Cidadela Industrial', sky1: '#1c2430', sky2: '#435368', top: [138, 134, 128], mid: [96, 92, 88], deep: [52, 56, 64], bgStyle: 'citadel', indestructibleStyle: 'ancient_gate', bgImage: 'mapas/mapa1.jpeg' },
-  arcane_citadel: { name: '🔮 Cidadela do Núcleo Arcano', sky1: '#0d0b1a', sky2: '#1d1438', top: [0, 242, 255], mid: [35, 32, 61], deep: [20, 16, 40], bgStyle: 'arcane_citadel', indestructibleStyle: 'crystal_monolith' }
+  arcane_citadel: { name: '🔮 Cidadela do Núcleo Arcano', sky1: '#0d0b1a', sky2: '#1d1438', top: [0, 242, 255], mid: [35, 32, 61], deep: [20, 16, 40], bgStyle: 'arcane_citadel', indestructibleStyle: 'crystal_monolith', bgImage: 'mapas/nucleo.jpeg' }
 };
 
 
