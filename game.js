@@ -6187,7 +6187,32 @@ window.arenaGame = {
   applyAuthoritativeResult,
   receiveOnlineInput,
   receiveOnlineAction,
-  isOnline: () => !!onlineMatch
+  isOnline: () => !!onlineMatch,
+  // API pública para o módulo de controle: mantém o estado interno do jogo encapsulado.
+  gamepad: {
+    isArenaActive: () => inArena && !gameOver,
+    setMove: value => { awVirtualMoveX = Math.max(-1, Math.min(1, Number(value) || 0)); },
+    setAim: (x, y) => {
+      const ax = Number(x) || 0, ay = Number(y) || 0;
+      if (Math.hypot(ax, ay) > 0.18) {
+        dragAim.angle = Math.atan2(-ay, ax);
+        dragAim.power = 72;
+      }
+    },
+    jump: () => jump(),
+    dash: () => dash(),
+    shoot: () => {
+      if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.shootOnce = true;
+      else fire(getLocalCombatant());
+    },
+    skill: slot => {
+      if (!Number.isInteger(slot) || slot < 0 || slot > 4) return;
+      if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.skillSlot = slot;
+      else castSkillSlot(getLocalCombatant(), slot);
+    },
+    potion: slot => usePotionSlot(Number.isInteger(slot) ? slot : 0),
+    release: () => { awVirtualMoveX = 0; }
+  }
 };
 
 refreshLobbyUI();
