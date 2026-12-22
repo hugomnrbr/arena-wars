@@ -619,7 +619,8 @@ const MAPS_INFO = {
   volcano: { name: '🌋 Cratera Vulcânica',  sky1: '#2b060a', sky2: '#b02a2a', top: [255, 107, 107], mid: [73, 80, 87],    deep: [33, 37, 41],    bgStyle: 'volcanoes',indestructibleStyle: 'obsidian_anvil' },
   glacier: { name: '❄️ Geleira Polar',      sky1: '#1864ab', sky2: '#e7f5ff', top: [227, 250, 252], mid: [116, 192, 252], deep: [51, 154, 240],  bgStyle: 'peaks',    indestructibleStyle: 'ice_fortress' },
   ruins:   { name: '🏛️ Ruínas Antigas',     sky1: '#343a40', sky2: '#dee2e6', top: [148, 216, 45],  mid: [134, 142, 150], deep: [73, 80, 87],    bgStyle: 'pillars',  indestructibleStyle: 'ancient_gate' },
-  citadel: { name: '🏭 Cidadela Industrial', sky1: '#1c2430', sky2: '#435368', top: [138, 134, 128], mid: [96, 92, 88], deep: [52, 56, 64], bgStyle: 'citadel', indestructibleStyle: 'ancient_gate', bgImage: 'mapas/mapa1.jpeg' }
+  citadel: { name: '🏭 Cidadela Industrial', sky1: '#1c2430', sky2: '#435368', top: [138, 134, 128], mid: [96, 92, 88], deep: [52, 56, 64], bgStyle: 'citadel', indestructibleStyle: 'ancient_gate', bgImage: 'mapas/mapa1.jpeg' },
+  arcane_citadel: { name: '🔮 Cidadela do Núcleo Arcano', sky1: '#0d0b1a', sky2: '#1d1438', top: [0, 242, 255], mid: [35, 32, 61], deep: [20, 16, 40], bgStyle: 'arcane_citadel', indestructibleStyle: 'crystal_monolith' }
 };
 
 
@@ -3709,6 +3710,16 @@ function makeTerrain(mapType = 'classic') {
       } else {
         top = GROUND + 18;
       }
+    } else if (mapType === 'arcane_citadel') {
+      // Chão contínuo destrutível com depressão leve no centro sobre o reator arcano
+      if (x >= 950 && x <= 1350) {
+        const centerDist = Math.abs(x - 1150) / 200;
+        top = Math.round(GROUND + 24 * (1 - centerDist * centerDist));
+      } else if (x < 320 || x > WORLD_W - 320) {
+        top = GROUND - 18;
+      } else {
+        top = GROUND;
+      }
     } else if (mapType === 'ruins') {
       // Terraços escalonados de templo antigo
       const terrace = Math.floor(x / 287);
@@ -3801,6 +3812,21 @@ function makeTerrain(mapType = 'classic') {
       fillRectTerrain(x1, y, x2, y + 6, 1);
       fillRectTerrain(x1, y + 6, x2, y + h, 2);
     });
+  } else if (mapType === 'arcane_citadel') {
+    // Plataformas fixas indestrutíveis (material 9): não são destruídas por balas
+    // 2 Pontes laterais baixas
+    fillRectTerrain(280, 535, 680, 559, 9);
+    fillRectTerrain(1620, 535, 2020, 559, 9);
+    // 1 Plataforma central elevada (controle de mapa)
+    fillRectTerrain(910, 405, 1390, 431, 9);
+    // 2 Torres de flanco superiores
+    fillRectTerrain(150, 315, 390, 335, 9);
+    fillRectTerrain(1910, 315, 2150, 335, 9);
+    // Molas laterais para subir rapidamente às torres e plataforma central
+    mapTraps = [
+      { type: 'spring', x: 710,  y: GROUND - 16, w: 56, h: 16, bounceVy: -760, label: '🔼 MOLA' },
+      { type: 'spring', x: 1534, y: GROUND - 16, w: 56, h: 16, bounceVy: -760, label: '🔼 MOLA' }
+    ];
   } else {
     // ruins: Arcos e colunas de templo
     [[420, 700, 420, 24], [950, 1350, 360, 26], [1600, 1880, 420, 24]]
@@ -4538,6 +4564,37 @@ function drawBackground() {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
       ctx.fillRect(sx - 18, 230, 36, viewH - 230);
       ctx.fillRect(sx - 28, 220, 56, 14);
+    }
+  } else if (activeMapTheme.bgStyle === 'arcane_citadel') {
+    // Reator arcano pulsante no centro da Cidadela
+    const rx = 1150 - camX * 0.35;
+    const ry = 290;
+    const pulse = 1 + Math.sin(performance.now() * 0.004) * 0.08;
+    const coreGrad = ctx.createRadialGradient(rx, ry, 10, rx, ry, 190 * pulse);
+    coreGrad.addColorStop(0, 'rgba(255, 169, 77, 0.85)');
+    coreGrad.addColorStop(0.35, 'rgba(0, 242, 255, 0.45)');
+    coreGrad.addColorStop(1, 'rgba(29, 20, 56, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 190 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0, 242, 255, 0.65)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 110 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 123, 0, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 145, 0, Math.PI * 2);
+    ctx.stroke();
+    // Pilares tecnológicos flutuantes ao fundo
+    for (const px of [260, 640, 1660, 2040]) {
+      const sx = px - camX * 0.25;
+      ctx.fillStyle = 'rgba(35, 32, 61, 0.72)';
+      ctx.fillRect(sx - 28, 170, 56, 260);
+      ctx.fillStyle = 'rgba(0, 242, 255, 0.38)';
+      ctx.fillRect(sx - 4, 190, 8, 220);
     }
   } else if (activeMapTheme.bgStyle === 'peaks') {
     // Montanhas nevadas ao fundo
