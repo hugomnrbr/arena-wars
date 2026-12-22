@@ -97,6 +97,8 @@
       const arena = !!api?.isArenaActive?.();
 
       if (arena) {
+        // Deixa a trajetória sempre desenhada; o ângulo permanece salvo ao soltar o analógico.
+        api.showAim?.();
         const lx = pad.axes[0] || 0;
         const ly = pad.axes[1] || 0;
         const rx = pad.axes[2] || 0;
