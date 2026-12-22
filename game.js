@@ -3813,16 +3813,18 @@ function makeTerrain(mapType = 'classic') {
       fillRectTerrain(x1, y + 6, x2, y + h, 2);
     });
   } else if (mapType === 'arcane_citadel') {
-    // Plataformas fixas indestrutíveis (material 9): não são destruídas por balas
-    // 2 Pontes laterais baixas
-    fillRectTerrain(280, 535, 680, 559, 9);
-    fillRectTerrain(1620, 535, 2020, 559, 9);
-    // 1 Plataforma central elevada (controle de mapa)
-    fillRectTerrain(910, 405, 1390, 431, 9);
-    // 2 Torres de flanco superiores
-    fillRectTerrain(150, 315, 390, 335, 9);
-    fillRectTerrain(1910, 315, 2150, 335, 9);
-    // Molas laterais para subir rapidamente às torres e plataforma central
+    // Colisões alinhadas às cinco plataformas desenhadas em mapas/nucleo.jpeg.
+    // A imagem é renderizada em 2156 x 842 (escala aproximada: 1.053 x 0.822).
+    // Material 9 mantém as estruturas sólidas e resistentes aos disparos.
+    // Plataformas superiores laterais.
+    fillRectTerrain(126, 210, 495, 232, 9);
+    fillRectTerrain(1653, 210, 2021, 232, 9);
+    // Plataformas intermediárias laterais.
+    fillRectTerrain(384, 370, 747, 392, 9);
+    fillRectTerrain(1411, 370, 1775, 392, 9);
+    // Grande plataforma central do reator.
+    fillRectTerrain(774, 292, 1384, 318, 9);
+    // Molas laterais para alcançar as plataformas suspensas.
     mapTraps = [
       { type: 'spring', x: 710,  y: GROUND - 16, w: 56, h: 16, bounceVy: -760, label: '🔼 MOLA' },
       { type: 'spring', x: 1534, y: GROUND - 16, w: 56, h: 16, bounceVy: -760, label: '🔼 MOLA' }
