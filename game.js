@@ -5534,16 +5534,18 @@ if ($('btn-touch-dash')) {
 }
 
 function performJump(p) {
-  if (!p || p.hp <= 0) return;
-  if (p.onGround || p.coyoteTime > 0) {
-    p.vy = -515; p.onGround = false; p.coyoteTime = 0; p.jumpsLeft = 1;
-    p.squashX = 0.78; p.squashY = 1.28;
-    sfx.play('jump');
-  } else if (p.jumpsLeft > 0) {
-    p.vy = -460; p.jumpsLeft = 0;
-    p.squashX = 0.8; p.squashY = 1.24;
-    sfx.play('jump');
-  }
+  if (!p || p.hp <= 0 || p.jumpsLeft <= 0) return;
+
+  // A saída da plataforma não consome pulo: cada acionamento usa exatamente
+  // uma das duas cargas, inclusive quando o jogador já está caindo.
+  const isGroundJump = p.onGround || p.coyoteTime > 0;
+  p.vy = isGroundJump ? -515 : -460;
+  p.onGround = false;
+  p.coyoteTime = 0;
+  p.jumpsLeft = Math.max(0, p.jumpsLeft - 1);
+  p.squashX = isGroundJump ? 0.78 : 0.8;
+  p.squashY = isGroundJump ? 1.28 : 1.24;
+  sfx.play('jump');
 }
 function performDash(p, direction = 0) {
   if (!p || p.hp <= 0 || p.dashCooldown > 0) return;
