@@ -233,7 +233,11 @@
                     <option value="glacier">Geleira</option>
                     <option value="ruins">Ruínas</option>
                     <option value="citadel">Cidadela Industrial</option>
-                    <option value="arcane_citadel">🔮 Cidadela do Núcleo Arcano</option>
+                    <option value="forest">🍄 Floresta Mística (bots)</option>
+                    <option value="pyramid">🔺 Templo do Sol (bots)</option>
+                    <option value="neon">🌃 Neon City (bots)</option>
+                    <option value="lunar">🌙 Base Lunar (bots)</option>
+                    <option value="castle">🏰 Castelo Assombrado (bots)</option>
                   </select><svg class="ic sel-chev"><use href="#i-chev"/></svg></label>
               </div>
 
@@ -308,7 +312,6 @@
                 <option value="volcano">🌋 Cratera Vulcânica</option>
                 <option value="glacier">❄️ Geleira Polar</option>
                 <option value="ruins">🏛️ Ruínas Antigas</option>
-                <option value="arcane_citadel">🔮 Cidadela do Núcleo Arcano</option>
               </select>
               <select id="create-room-diff">
                 <option value="normal">Bots: Normal</option>
@@ -557,6 +560,30 @@
 
     <!-- ABA 8: CONTROLES & HUD ESTILO FREE FIRE -->
     <div id="tab-controls" class="tab-panel aw-panel">
+      <div class="aw-pad-legend aw-frame">
+        <h3><svg class="ic aw-h-ic"><use href="#i-gamepad"/></svg>Controle (Xbox / PlayStation / USB)</h3>
+        <div class="aw-pad-cols">
+          <div>
+            <h4>Na partida</h4>
+            <p><kbd>L</kbd> Analógico esquerdo: andar</p>
+            <p><kbd>R</kbd> Analógico direito: mirar (solte para atirar)</p>
+            <p><kbd>A</kbd> / <kbd>LT</kbd> Pular &nbsp; <kbd>B</kbd> / <kbd>RB</kbd> Dash</p>
+            <p><kbd>RT</kbd> Atirar agora</p>
+            <p><kbd>X</kbd> Poção Q &nbsp; <kbd>Y</kbd> Poção E</p>
+            <p><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd><kbd>←</kbd> Habilidades 1–4 &nbsp; <kbd>LB</kbd> Habilidade 5</p>
+            <p><kbd>Start</kbd> Menu da partida</p>
+          </div>
+          <div>
+            <h4>Nos menus</h4>
+            <p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ou analógico: mover o foco</p>
+            <p><kbd>A</kbd> Selecionar &nbsp; <kbd>B</kbd> Voltar / fechar</p>
+            <p><kbd>LB</kbd> / <kbd>RB</kbd> Aba anterior / próxima</p>
+            <p><kbd>R</kbd> Analógico direito: rolar a tela</p>
+            <p><kbd>Start</kbd> Ir para o botão JOGAR</p>
+            <p>Em listas, <kbd>←</kbd><kbd>→</kbd> trocam a opção.</p>
+          </div>
+        </div>
+      </div>
       <div class="brawl-shop-banner">
         <div>
           <span class="brawl-tag">PERSONALIZAÇÃO DE TELA</span>
@@ -769,13 +796,15 @@
   <div id="skill-floating-popover" class="skill-popover hidden" role="tooltip"></div>
   <footer id="main-footer">ARENA WARS · VERSÃO 1.0 · EMBLEMAS DE HABILIDADE · ESCALA DE CLASSES · INVENTÁRIO COM HERÓI AO VIVO</footer>
 </div>
-<script src="character-editor.js?v=20261212-weapon-grip"></script>
-<script src="game.js?v=20261222-arcanepreload2"></script>
+<script src="assets/characters/embedded-characters.js"></script>
+<script src="character-editor.js?v=20261212-weapon-grip4"></script>
+<script src="game.js?v=20261212-weapon-grip4"></script>
+<script src="gamepad.js?v=20261213-pad1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="online.js?v=20261208-login-email1"></script>
+<script src="modo-teste.js?v=20261213-teste1"></script>
 <script src="online-rooms.js?v=20261208-server-rooms1"></script>
 <script src="online-battle.js?v=20261208-server-ws1"></script>
-<script src="gamepad-controller.js?v=20261222-gamepad5"></script>
 </body>
 </html>

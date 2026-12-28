@@ -577,3 +577,28 @@
   html body:not(.in-match-fullscreen) #game-shell #tab-shop .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
   html body:not(.in-match-fullscreen) #game-shell #tab-controls .attr-allocator-grid{grid-template-columns:minmax(0,1fr) !important}
 }
+
+/* =====================================================================
+   FOCO DO CONTROLE (gamepad.js)
+   ===================================================================== */
+.gp-focus{
+  outline:3px solid #ffd36b !important;outline-offset:2px !important;
+  box-shadow:0 0 0 2px rgba(255,211,107,.25),0 0 18px rgba(255,190,70,.75) !important;
+  position:relative;z-index:3;
+}
+select.gp-focus,input.gp-focus{border-color:#ffd36b !important}
+
+/* Legenda do controle (aba Controles HUD) */
+#game-shell .aw-pad-legend{margin:0 6px 18px;padding:18px 22px}
+#game-shell .aw-pad-legend h3{margin:0 0 10px;font-family:inherit;font-size:22px;font-weight:700;color:var(--aw-gold-l);display:flex;align-items:center;gap:10px}
+#game-shell .aw-pad-legend .aw-pad-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px}
+#game-shell .aw-pad-legend h4{margin:8px 0 4px;font-size:14px;letter-spacing:.6px;text-transform:uppercase;color:#74c0fc}
+#game-shell .aw-pad-legend p{margin:2px 0;font-size:15px;color:#cfe0f7;line-height:1.3}
+#game-shell .aw-pad-legend kbd{display:inline-block;min-width:28px;padding:1px 8px;margin-right:6px;text-align:center;font:700 13px/1.5 inherit;color:#fff;background:#12294d;border:1px solid #2d6ea8;border-radius:5px}
+@media (max-width:900px){
+  html body:not(.in-match-fullscreen) #game-shell .aw-pad-legend{margin:0 3px 10px;padding:8px 10px}
+  html body:not(.in-match-fullscreen) #game-shell .aw-pad-legend h3{font-size:13px}
+  html body:not(.in-match-fullscreen) #game-shell .aw-pad-legend h4{font-size:9.5px}
+  html body:not(.in-match-fullscreen) #game-shell .aw-pad-legend p{font-size:10px}
+  html body:not(.in-match-fullscreen) #game-shell .aw-pad-legend kbd{font-size:9px;min-width:20px;padding:0 5px}
+}

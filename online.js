@@ -87,6 +87,7 @@
     overlay.classList.remove("open");
   };
   function applyAccess(user) {
+    if (!user && window.arenaTestMode) return;
     document.documentElement.classList.toggle("auth-required", !user);
     if (user) {
       overlay.classList.remove("open");
@@ -114,6 +115,7 @@
   });
 
   function showUser(user, profile) {
+    if (!user && window.arenaTestMode) return; // modo teste local: não deixa o Supabase bloquear de novo
     window.arenaOnlineUser = user || null;
     applyAccess(window.arenaOnlineUser);
     const accountButton = $("arena-account-button");

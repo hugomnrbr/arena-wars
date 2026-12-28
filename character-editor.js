@@ -118,9 +118,9 @@ function drawCharacter(ctx, p) {
       const Y = py => topY + py / sh * dh;
       const bodyCx = (X(bb.x0) + X(bb.x1)) / 2, bodyW = X(bb.x1) - X(bb.x0);
       const bodyTop = Y(bb.y0), bodyH = Y(bb.y1) - Y(bb.y0);
-      p._hand = { x: p.x + faceDir * (bodyCx + bodyW * 0.30), y: originY + bodyTop + bodyH * 0.56 };
+      p._body = { cx: p.x + faceDir * bodyCx, top: originY + bodyTop, w: bodyW, h: bodyH };
     } else {
-      p._hand = null;
+      p._body = null;
     }
   }
   ctx.save();
@@ -264,7 +264,32 @@ async function importFolder(files) {
   characters = characters.filter(x => x.id !== c.id); characters.push(c);
   selectedId = c.id; saveStore(); renderList(); loadForm(c.id);
 }
+// Reserva para file:// (duplo clique no index.html): usa os dados embutidos e carrega o sprite como <img> direto.
+function loadEmbeddedCharacters() {
+  const data = window.ARENA_CHARACTERS_EMBEDDED;
+  if (!data || !data.manifest) return false;
+  const manifest = data.manifest;
+  if (manifest.activeByClass && typeof manifest.activeByClass === 'object') {
+    activeByClass = {...activeByClass, ...manifest.activeByClass};
+    try { localStorage.setItem('arena_wars_active_custom_characters', JSON.stringify(activeByClass)); } catch (_) {}
+  }
+  for (const entry of (manifest.characters || [])) {
+    const id = typeof entry === 'string' ? entry : entry.id;
+    const config = data.configs && data.configs[id];
+    if (!config) continue;
+    const base = new URL('assets/characters/' + encodeURIComponent(id) + '/', document.baseURI);
+    const spriteData = new URL(config.sprite || 'sprite.png', base).href;
+    const portraitData = config.portrait ? new URL(config.portrait, base).href : spriteData;
+    characters = characters.filter(c => c.id !== config.id);
+    characters.push({...config, spriteData, portraitData, source:'project'});
+  }
+  window.ArenaCharacters.refresh();
+  try { renderList(); } catch (_) {}
+  console.info('[Arena Wars] Personagens carregados do pacote embutido (modo arquivo local).');
+  return true;
+}
 async function loadProjectCharacters() {
+  if (location.protocol === 'file:' && loadEmbeddedCharacters()) return;
   try {
     const response = await fetch('assets/characters/manifest.json', {cache:'no-store'});
     if (!response.ok) return;
@@ -294,7 +319,10 @@ async function loadProjectCharacters() {
     }
     window.ArenaCharacters.refresh();
     renderList();
-  } catch (error) { console.warn('[Arena Wars] Não foi possível carregar assets/characters:', error); }
+  } catch (error) {
+    console.warn('[Arena Wars] Não foi possível carregar assets/characters:', error);
+    loadEmbeddedCharacters();
+  }
 }
 async function cleanSpriteSheet(dataUrl) {
   const img = new Image();

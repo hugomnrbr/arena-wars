@@ -620,7 +620,11 @@ const MAPS_INFO = {
   glacier: { name: '❄️ Geleira Polar',      sky1: '#1864ab', sky2: '#e7f5ff', top: [227, 250, 252], mid: [116, 192, 252], deep: [51, 154, 240],  bgStyle: 'peaks',    indestructibleStyle: 'ice_fortress' },
   ruins:   { name: '🏛️ Ruínas Antigas',     sky1: '#343a40', sky2: '#dee2e6', top: [148, 216, 45],  mid: [134, 142, 150], deep: [73, 80, 87],    bgStyle: 'pillars',  indestructibleStyle: 'ancient_gate' },
   citadel: { name: '🏭 Cidadela Industrial', sky1: '#1c2430', sky2: '#435368', top: [138, 134, 128], mid: [96, 92, 88], deep: [52, 56, 64], bgStyle: 'citadel', indestructibleStyle: 'ancient_gate', bgImage: 'mapas/mapa1.jpeg' },
-  arcane_citadel: { name: '🔮 Cidadela do Núcleo Arcano', sky1: '#0d0b1a', sky2: '#1d1438', top: [0, 242, 255], mid: [35, 32, 61], deep: [20, 16, 40], bgStyle: 'arcane_citadel', indestructibleStyle: 'crystal_monolith', bgImage: 'mapas/nucleo.jpeg' }
+  forest:  { name: '🍄 Floresta Mística',      sky1: '#0b1d3a', sky2: '#2d6a5a', top: [92, 205, 118],  mid: [104, 70, 46],  deep: [54, 40, 46],  edge: [196, 255, 150], solid: [86, 112, 98],  bgStyle: 'forest',  custom: true, offlineOnly: true },
+  pyramid: { name: '🔺 Templo do Sol',         sky1: '#ff7a3d', sky2: '#ffe3a1', top: [250, 212, 128], mid: [214, 150, 82], deep: [142, 88, 56], edge: [255, 238, 176], solid: [176, 120, 70], bgStyle: 'pyramid', custom: true, offlineOnly: true },
+  neon:    { name: '🌃 Neon City',             sky1: '#0a0620', sky2: '#5a1b7a', top: [70, 76, 120],   mid: [42, 46, 82],   deep: [24, 26, 52],  edge: [0, 240, 255],   solid: [120, 62, 170], bgStyle: 'neon',    custom: true, offlineOnly: true },
+  lunar:   { name: '🌙 Base Lunar',            sky1: '#02030d', sky2: '#1b2250', top: [208, 212, 224], mid: [152, 156, 172], deep: [92, 96, 116], edge: [255, 255, 255], solid: [96, 112, 170], bgStyle: 'lunar',   custom: true, offlineOnly: true },
+  castle:  { name: '🏰 Castelo Assombrado',    sky1: '#0b0714', sky2: '#3b2552', top: [112, 148, 106], mid: [80, 72, 88],   deep: [46, 42, 58],  edge: [176, 224, 150], solid: [98, 88, 124],  bgStyle: 'castle',  custom: true, offlineOnly: true }
 };
 
 
@@ -3041,11 +3045,18 @@ function triggerMatchmaking() {
 
   const mapPick = $('queue-map-select').value;
   const mapKeys = Object.keys(MAPS_INFO);
-  const chosenMap = mapPick === 'random' ? mapKeys[Math.floor(Math.random() * mapKeys.length)] : mapPick;
+  let chosenMap = mapPick === 'random' ? mapKeys[Math.floor(Math.random() * mapKeys.length)] : mapPick;
   const matchType = ($('queue-match-type') && $('queue-match-type').value) || 'normal';
   const balanceMode = ($('queue-balance-mode') && $('queue-balance-mode').value) || 'standard';
   const wantsPlayers = matchType === 'ranked' || selectedQueueOpponent === 'players';
   const tagStr = `${matchType === 'ranked' ? 'RANKED' : 'NORMAL'}${balanceMode === 'balanced' ? ' · EQUILIBRADO' : ''}`;
+  // Os mapas novos (plataformas móveis, portais, etc.) ainda não existem no servidor online:
+  // contra jogadores reais usamos só os mapas clássicos.
+  if (wantsPlayers && MAPS_INFO[chosenMap] && MAPS_INFO[chosenMap].offlineOnly) {
+    const classic = mapKeys.filter(k => !MAPS_INFO[k].offlineOnly && k !== 'citadel');
+    if (mapPick !== 'random') showToast('🌐 Este mapa é exclusivo contra bots por enquanto. Usando um mapa clássico online.');
+    chosenMap = classic[Math.floor(Math.random() * classic.length)];
+  }
 
   // Ranked nunca inicia contra bots, independentemente da seleção anterior.
   if (matchType === 'ranked' && !wantsPlayers) {
@@ -3640,49 +3651,6 @@ function showToast(text) {
 }
 
 const MAP_BG_CACHE = {};
-
-// Máscara vetorial de colisão traçada sobre as superfícies visíveis de mapas/nucleo.jpeg.
-// O SVG usa as mesmas coordenadas da arte original (2048 x 842).
-let arcaneCollisionMask = null;
-let arcaneCollisionMaskLoading = false;
-function applyArcaneCollisionMask() {
-  if (!arcaneCollisionMask || activeMapTheme?.bgStyle !== 'arcane_citadel') return;
-  const maskCanvas = document.createElement('canvas');
-  maskCanvas.width = WORLD_W;
-  maskCanvas.height = WORLD_H;
-  const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
-  // A arte e a máscara ocupam a largura inteira do mundo, mantendo a proporção original.
-  maskCtx.drawImage(arcaneCollisionMask, 0, 0, WORLD_W, WORLD_W * 842 / 2048);
-  const pixels = maskCtx.getImageData(0, 0, WORLD_W, WORLD_H).data;
-  terrain.fill(0);
-  let solidCount = 0;
-  for (let i = 0; i < terrain.length; i++) {
-    if (pixels[i * 4 + 3] > 16) {
-      terrain[i] = 9; // superfícies fixas da arte: não são apagadas por explosões
-      solidCount++;
-    }
-  }
-  initialTerrainPixels = solidCount;
-  currentTerrainPixels = solidCount;
-  terrainDirty = true;
-}
-function loadArcaneCollisionMask() {
-  if (arcaneCollisionMask) {
-    applyArcaneCollisionMask();
-    return;
-  }
-  if (arcaneCollisionMaskLoading) return;
-  arcaneCollisionMaskLoading = true;
-  const mask = new Image();
-  mask.onload = () => {
-    arcaneCollisionMask = mask;
-    arcaneCollisionMaskLoading = false;
-    applyArcaneCollisionMask();
-  };
-  mask.onerror = () => { arcaneCollisionMaskLoading = false; console.error('Falha ao carregar mapas/nucleo-colisoes.svg'); };
-  mask.src = 'mapas/nucleo-colisoes.svg?v=20261222-real-floor';
-}
-
 function getMapBgImage(src) {
   if (!src) return null;
   if (!MAP_BG_CACHE[src]) {
@@ -3693,12 +3661,6 @@ function getMapBgImage(src) {
   const img = MAP_BG_CACHE[src];
   return (img.complete && img.naturalWidth > 0) ? img : null;
 }
-
-// Pré-carrega a arte e a máscara da Cidadela enquanto o jogador ainda está no lobby.
-// Assim a primeira entrada na partida não precisa iniciar os downloads.
-getMapBgImage('mapas/nucleo.jpeg');
-loadArcaneCollisionMask();
-
 
 // ================= GERAÇÃO DE MAPAS GIGANTES COM PLATAFORMAS, OBJETOS INDESTRUTÍVEIS E ARMADILHAS =================
 function fillRectTerrain(x1, y1, x2, y2, mat) {
@@ -3715,10 +3677,858 @@ function fillRectTerrain(x1, y1, x2, y2, mat) {
   }
 }
 
+
+// =====================================================================
+//  NOVOS MAPAS — Floresta Mística · Templo do Sol · Neon City · Base Lunar · Castelo Assombrado
+//  Elementos novos: plataformas móveis, portais, fonte de cura, gravidade baixa,
+//  gêiseres, lasers, relâmpagos e meteoros.  Tudo roda só no modo offline (bots).
+// =====================================================================
+const NEW_MAP_KEYS = ['forest', 'pyramid', 'neon', 'lunar', 'castle'];
+const isNewMap = key => NEW_MAP_KEYS.includes(key);
+let mapFeatures = { active: false, movers: [], portals: [], zones: [], hazards: [], props: [], bolts: [], t: 0 };
+function resetMapFeatures() {
+  mapFeatures = { active: false, key: '', movers: [], portals: [], zones: [], hazards: [], props: [], bolts: [], meteors: [], t: 0, flash: 0, nextBolt: 5 };
+}
+function mkRng(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// ---------- perfil do chão (spawns ficam planos nas bordas) ----------
+function newMapGroundTop(m, x) {
+  const k = sstep(260, 560, Math.min(x, WORLD_W - x));
+  let v = 0;
+  if (m === 'forest') v = Math.sin(x * 0.006) * 24 + Math.sin(x * 0.017) * 8 + 34 * Math.exp(-Math.pow((x - 1150) / 150, 2));
+  else if (m === 'pyramid') v = Math.sin(x * 0.005) * 30 + Math.sin(x * 0.013) * 10 - 10;
+  else if (m === 'neon') v = 26 * (sstep(520, 700, x) * (1 - sstep(1600, 1780, x)));
+  else if (m === 'lunar') v = Math.sin(x * 0.008) * 10 + 46 * Math.exp(-Math.pow((x - 700) / 95, 2)) + 58 * Math.exp(-Math.pow((x - 1150) / 150, 2)) + 46 * Math.exp(-Math.pow((x - 1600) / 95, 2));
+  else if (m === 'castle') v = Math.sin(x * 0.008) * 20 + Math.cos(x * 0.021) * 8;
+  return Math.round(GROUND + v * k);
+}
+function groundYAt(x, from = 220) {
+  const ix = Math.max(0, Math.min(WORLD_W - 1, Math.floor(x)));
+  for (let y = from; y < WORLD_H; y++) { const m = terrain[y * WORLD_W + ix]; if (m !== 0 && m !== 10) return y; }
+  return WORLD_H;
+}
+
+// ---------- plataformas móveis ----------
+function moverPos(m, t) {
+  const a = t * m.speed + m.phase;
+  if (m.kind === 'h') return [m.cx + Math.sin(a) * m.rx - m.w / 2, m.cy];
+  if (m.kind === 'v') return [m.cx - m.w / 2, m.cy + Math.sin(a) * m.ry];
+  return [m.cx + Math.cos(a) * m.rx - m.w / 2, m.cy + Math.sin(a) * m.ry];
+}
+function stampMover(m, val) {
+  const x1 = Math.max(0, Math.round(m.x)), x2 = Math.min(WORLD_W, Math.round(m.x + m.w));
+  const y1 = Math.max(0, Math.round(m.y)), y2 = Math.min(WORLD_H, Math.round(m.y + m.h));
+  for (let y = y1; y < y2; y++) for (let x = x1; x < x2; x++) {
+    const i = y * WORLD_W + x;
+    if (val === 0) { if (terrain[i] === 10) terrain[i] = 0; } else if (terrain[i] === 0) terrain[i] = 10;
+  }
+}
+function addMover(o) {
+  const m = { kind: 'h', cx: 0, cy: 0, rx: 0, ry: 0, speed: 0.7, phase: 0, w: 170, h: 18, skin: 'wood', ...o };
+  const [x, y] = moverPos(m, 0);
+  m.x = Math.round(x); m.y = Math.round(y);
+  stampMover(m, 10);
+  mapFeatures.movers.push(m);
+}
+function updateMovers() {
+  const t = mapFeatures.t;
+  for (const m of mapFeatures.movers) {
+    const [nx, ny] = moverPos(m, t);
+    const dx = Math.round(nx) - m.x, dy = Math.round(ny) - m.y;
+    if (!dx && !dy) continue;
+    const riders = combatants.filter(c => c.hp > 0 && Math.abs(c.y + c.h * 0.5 - m.y) <= 6 && c.x > m.x - 6 && c.x < m.x + m.w + 6 && c.vy >= -20);
+    stampMover(m, 0); m.x += dx; m.y += dy; stampMover(m, 10);
+    for (const c of riders) { c.x += dx; c.y += dy; }
+    for (const c of combatants) {
+      if (c.hp <= 0 || riders.includes(c)) continue;
+      const hw = c.w * 0.5 - 4, hh = c.h * 0.5;
+      const ox = Math.min(c.x + hw, m.x + m.w) - Math.max(c.x - hw, m.x);
+      const oy = Math.min(c.y + hh, m.y + m.h) - Math.max(c.y - hh, m.y);
+      if (ox > 0 && oy > 0) {
+        if (ox < oy) c.x += (c.x < m.x + m.w / 2 ? -ox : ox);
+        else if (c.y < m.y + m.h / 2) { c.y -= oy; c.vy = Math.min(c.vy, 0); }
+        else { c.y += oy; c.vy = Math.max(c.vy, 60); }
+      }
+    }
+  }
+}
+
+// ---------- dano de elementos do mapa ----------
+function mapHurt(c, dmg, label, vy = -380) {
+  if (c.hp <= 0 || c.invuln > 0 || c.trapHitCooldown > 0) return;
+  c.trapHitCooldown = 1.1;
+  c.hp = Math.max(0, c.hp - dmg);
+  c.vy = vy; c.onGround = false; c.hurtFlash = 0.8;
+  sfx.play('explosion', 0.8);
+  spawnFloatingText(c.x, c.y - 35, `-${dmg} HP (${label})`, '#ff6b6b');
+}
+function mapSparks(x, y, color, n = 14, spd = 260) {
+  for (let i = 0; i < n && particles.length < 260; i++) {
+    const a = Math.random() * Math.PI * 2, s = spd * (0.35 + Math.random() * 0.65);
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, size: 2.5 + Math.random() * 3, life: 0.5, maxLife: 0.5, color, gravity: 520, bounce: false });
+  }
+}
+
+// ---------- construção de cada mapa ----------
+function buildNewMap(m) {
+  resetMapFeatures();
+  const F = mapFeatures; F.active = true; F.key = m;
+  const plat = (x1, x2, y, h = 22) => { fillRectTerrain(x1, y, x2, y + 6, 1); fillRectTerrain(x1, y + 6, x2, y + h, 2); };
+  const R = mkRng(m.length * 7919 + 13);
+  const prop = (type, x, extra = {}) => F.props.push({ type, x, y: groundYAt(x), s: 0.85 + R() * 0.5, ph: R() * 6.28, ...extra });
+  const spring = (x, skin, bounce = -760, dy = 16) => mapTraps.push({ type: 'spring', skin, x, y: groundYAt(x + 28) - dy, w: 56, h: 16, bounceVy: bounce, label: '🔼 MOLA' });
+  const spikes = (x, w, skin, dmg = 26) => mapTraps.push({ type: 'spikes', skin, x, y: groundYAt(x + w / 2) - 12, w, h: 16, dmg, label: '⚠️ ESPINHOS' });
+
+  if (m === 'forest') {
+    plat(300, 560, 455); plat(1740, 2000, 455); plat(1010, 1290, 335, 24); plat(700, 900, 520, 18); plat(1400, 1600, 520, 18);
+    fillRectTerrain(1136, 215, 1164, 335, 9);
+    addMover({ kind: 'h', cx: 1150, cy: 470, rx: 210, speed: 0.75, w: 170, skin: 'wood' });
+    addMover({ kind: 'v', cx: 640, cy: 330, ry: 85, speed: 0.9, w: 130, skin: 'wood', phase: 1 });
+    addMover({ kind: 'v', cx: 1660, cy: 330, ry: 85, speed: 0.9, w: 130, skin: 'wood', phase: 4.1 });
+    F.zones.push({ kind: 'heal', x: 1080, y: groundYAt(1150) - 120, w: 140, h: 120 });
+    F.portals.push({ a: { x: 430, y: 405 }, b: { x: 1870, y: 405 }, rgb: '120,255,190', name: 'Árvore Mágica' });
+    spring(600, 'mushroom'); spring(1650, 'mushroom'); spikes(930, 110, 'thorns');
+    for (const x of [120, 250, 700, 820, 1000, 1290, 1480, 1560, 1850, 2150, 2230]) prop('mushroom', x);
+    for (const x of [200, 470, 760, 1080, 1220, 1530, 1790, 2060]) prop('flower', x);
+  } else if (m === 'pyramid') {
+    plat(360, 640, 450); plat(1660, 1940, 450); plat(980, 1320, 300, 24); plat(760, 940, 545, 18); plat(1360, 1540, 545, 18);
+    fillRectTerrain(1136, 185, 1164, 300, 9);
+    fillRectTerrain(810, GROUND - 130, 846, GROUND + 50, 9); fillRectTerrain(1454, GROUND - 130, 1490, GROUND + 50, 9);
+    addMover({ kind: 'v', cx: 1150, cy: 470, ry: 110, speed: 0.8, w: 150, skin: 'sand' });
+    addMover({ kind: 'h', cx: 560, cy: 340, rx: 140, speed: 0.7, w: 150, skin: 'sand', phase: 2 });
+    addMover({ kind: 'h', cx: 1740, cy: 340, rx: 140, speed: 0.7, w: 150, skin: 'sand', phase: 5 });
+    F.hazards.push({ type: 'geyser', x: 960, w: 58, hgt: 200, period: 4.8, off: 0.4, warn: 1.0, act: 1.1, dmg: 24 });
+    F.hazards.push({ type: 'geyser', x: 1340, w: 58, hgt: 200, period: 4.8, off: 3.0, warn: 1.0, act: 1.1, dmg: 24 });
+    for (const h of F.hazards) h.y = groundYAt(h.x);
+    spring(640, 'scarab', -780); spring(1650, 'scarab', -780); spikes(1130, 90, 'iron');
+    for (const x of [140, 330, 700, 1010, 1290, 1600, 1860, 2160]) prop('brazier', x);
+    for (const x of [230, 520, 1220, 1470, 2050]) prop('cactus', x);
+  } else if (m === 'neon') {
+    plat(260, 560, 430); plat(1740, 2040, 430); plat(900, 1400, 335, 22); plat(700, 860, 545, 18); plat(1440, 1600, 545, 18);
+    fillRectTerrain(1146, 150, 1154, 335, 9); fillRectTerrain(390, 300, 410, 430, 9); fillRectTerrain(1890, 300, 1910, 430, 9);
+    addMover({ kind: 'h', cx: 1150, cy: 480, rx: 230, speed: 0.8, w: 160, skin: 'hover' });
+    addMover({ kind: 'v', cx: 760, cy: 380, ry: 80, speed: 1.0, w: 120, skin: 'hover', phase: 0.5 });
+    addMover({ kind: 'v', cx: 1540, cy: 380, ry: 80, speed: 1.0, w: 120, skin: 'hover', phase: 3.6 });
+    F.hazards.push({ type: 'laser', x: 1015, y1: 330, period: 5.2, off: 0.6, warn: 1.0, act: 1.2, dmg: 24 });
+    F.hazards.push({ type: 'laser', x: 1285, y1: 330, period: 5.2, off: 3.2, warn: 1.0, act: 1.2, dmg: 24 });
+    for (const h of F.hazards) h.y2 = groundYAt(h.x);
+    F.portals.push({ a: { x: 400, y: 385 }, b: { x: 1900, y: 385 }, rgb: '255,80,220', name: 'Portal Neon' });
+    spring(620, 'jumppad', -800); spring(1660, 'jumppad', -800);
+    for (const x of [150, 330, 600, 880, 1150, 1420, 1700, 1970, 2160]) prop('lamp', x);
+  } else if (m === 'lunar') {
+    plat(300, 560, 445, 20); plat(1740, 2000, 445, 20); plat(1010, 1290, 250, 20);
+    fillRectTerrain(1146, 130, 1154, 250, 9); fillRectTerrain(430, 330, 446, 445, 9); fillRectTerrain(1854, 330, 1870, 445, 9);
+    addMover({ kind: 'c', cx: 1150, cy: 420, rx: 300, ry: 70, speed: 0.55, w: 150, skin: 'tech', phase: 0 });
+    addMover({ kind: 'c', cx: 1150, cy: 420, rx: 300, ry: 70, speed: 0.55, w: 150, skin: 'tech', phase: Math.PI });
+    addMover({ kind: 'v', cx: 780, cy: 380, ry: 70, speed: 0.8, w: 110, skin: 'tech', phase: 1.5 });
+    addMover({ kind: 'v', cx: 1520, cy: 380, ry: 70, speed: 0.8, w: 110, skin: 'tech', phase: 4.6 });
+    F.zones.push({ kind: 'lowg', x: 860, y: 60, w: 580, h: GROUND - 20 });
+    F.zones.push({ kind: 'lowg', x: 290, y: 140, w: 290, h: 320 });
+    F.zones.push({ kind: 'lowg', x: 1720, y: 140, w: 290, h: 320 });
+    F.portals.push({ a: { x: 430, y: 400 }, b: { x: 1870, y: 400 }, rgb: '120,200,255', name: 'Teletransporte' });
+    spring(560, 'spacepad', -800); spring(1700, 'spacepad', -800);
+    for (const x of [140, 320, 660, 900, 1400, 1640, 1940, 2160]) prop('boulder', x);
+    for (const x of [240, 1060, 1240, 2080]) prop('dish', x);
+  } else if (m === 'castle') {
+    plat(280, 600, 440, 24); plat(1700, 2020, 440, 24); plat(930, 1370, 330, 24); plat(720, 900, 540, 18); plat(1400, 1580, 540, 18);
+    fillRectTerrain(1138, 170, 1162, 330, 9); fillRectTerrain(450, 300, 480, 440, 9); fillRectTerrain(1820, 300, 1850, 440, 9);
+    addMover({ kind: 'v', cx: 780, cy: 400, ry: 95, speed: 0.85, w: 140, skin: 'stone' });
+    addMover({ kind: 'v', cx: 1520, cy: 400, ry: 95, speed: 0.85, w: 140, skin: 'stone', phase: 3.2 });
+    addMover({ kind: 'h', cx: 1150, cy: 465, rx: 220, speed: 0.7, w: 160, skin: 'stone', phase: 1 });
+    F.portals.push({ a: { x: 380, y: 395 }, b: { x: 1920, y: 395 }, rgb: '190,120,255', name: 'Espelho Mágico' });
+    spring(640, 'orb', -770); spring(1650, 'orb', -770); spikes(1000, 130, 'iron', 28);
+    F.nextBolt = 4;
+    for (const x of [120, 300, 720, 840, 1000, 1300, 1460, 1880, 2200]) prop('torch', x);
+    for (const x of [210, 650, 1100, 1220, 1600, 1980, 2100]) prop('tomb', x);
+  }
+}
+
+// ---------- atualização por frame ----------
+function updateMapFeatures(dt) {
+  const F = mapFeatures;
+  if (!F.active) return;
+  F.t += dt;
+  F.flash = Math.max(0, F.flash - dt * 2.2);
+  updateMovers();
+
+  for (const c of combatants) {
+    if (c.hp <= 0) continue;
+    if (c.portalCd > 0) c.portalCd -= dt;
+    for (const z of F.zones) {
+      if (c.x > z.x && c.x < z.x + z.w && c.y > z.y && c.y < z.y + z.h) {
+        if (z.kind === 'heal') {
+          if (c.hp < c.maxHp) {
+            c.hp = Math.min(c.maxHp, c.hp + 9 * dt);
+            if (Math.random() < dt * 6 && particles.length < 240) particles.push({ x: c.x + (Math.random() - 0.5) * 30, y: c.y + 20, vx: 0, vy: -70, size: 3, life: 0.8, maxLife: 0.8, color: '#8cffb0', gravity: -40, bounce: false });
+          }
+        } else if (z.kind === 'lowg') c.vy -= 480 * dt;
+      }
+    }
+    if (!(c.portalCd > 0)) {
+      outer: for (const p of F.portals) {
+        for (const [from, to] of [[p.a, p.b], [p.b, p.a]]) {
+          if (Math.hypot(c.x - from.x, c.y - from.y) < 34) {
+            mapSparks(from.x, from.y, `rgb(${p.rgb})`, 12, 220);
+            c.x = to.x; c.y = to.y; c.portalCd = 1.3;
+            mapSparks(to.x, to.y, `rgb(${p.rgb})`, 16, 260);
+            sfx.play('skill');
+            spawnFloatingText(c.x, c.y - 40, '✨ TELEPORTE', `rgb(${p.rgb})`);
+            break outer;
+          }
+        }
+      }
+    }
+  }
+
+  for (const h of F.hazards) {
+    const ph = (F.t + h.off) % h.period;
+    h.state = ph < h.warn ? 'warn' : (ph < h.warn + h.act ? 'on' : 'off');
+    h.k = h.state === 'warn' ? ph / h.warn : (h.state === 'on' ? (ph - h.warn) / h.act : 0);
+    if (h.state !== 'on') continue;
+    for (const c of combatants) {
+      if (c.hp <= 0) continue;
+      const hw = c.w * 0.5 - 4, hh = c.h * 0.5;
+      if (h.type === 'geyser' && Math.abs(c.x - h.x) < h.w / 2 + hw && c.y + hh > h.y - h.hgt && c.y - hh < h.y) mapHurt(c, h.dmg, '💨 GÊISER', -640);
+      if (h.type === 'laser' && Math.abs(c.x - h.x) < 9 + hw && c.y + hh > h.y1 && c.y - hh < h.y2) mapHurt(c, h.dmg, '⚡ LASER', -420);
+    }
+  }
+
+  // Relâmpagos (castelo) e meteoros (lunar)
+  if (F.key === 'castle' || F.key === 'lunar') {
+    F.nextBolt -= dt;
+    if (F.nextBolt <= 0) {
+      F.nextBolt = F.key === 'castle' ? 5.5 + Math.random() * 3.5 : 6 + Math.random() * 4;
+      const alive = combatants.filter(c => c.hp > 0);
+      const tgt = alive.length ? alive[Math.floor(Math.random() * alive.length)] : null;
+      let x = tgt ? tgt.x + (Math.random() - 0.5) * 420 : 400 + Math.random() * 1500;
+      x = Math.max(230, Math.min(WORLD_W - 230, x));
+      F.bolts.push({ x, y: groundYAt(x), t: 0, warn: F.key === 'castle' ? 1.15 : 1.5, state: 'warn', kind: F.key });
+    }
+  }
+  for (let i = F.bolts.length - 1; i >= 0; i--) {
+    const b = F.bolts[i];
+    b.t += dt;
+    if (b.state === 'warn' && b.t >= b.warn) {
+      b.state = 'hit'; b.t = 0;
+      F.flash = 0.9; shake = Math.max(shake, b.kind === 'castle' ? 12 : 16);
+      mapSparks(b.x, b.y, b.kind === 'castle' ? '#d0b3ff' : '#ffb35c', 22, 340);
+      sfx.play('explosion', 1);
+      if (b.kind === 'lunar') carveCrater(b.x, b.y, 46);
+      for (const c of combatants) {
+        if (c.hp > 0 && Math.hypot(c.x - b.x, c.y - b.y) < (b.kind === 'castle' ? 70 : 86)) mapHurt(c, b.kind === 'castle' ? 28 : 26, b.kind === 'castle' ? '⚡ RAIO' : '☄️ METEORO', -480);
+      }
+    } else if (b.state === 'hit' && b.t > 0.45) F.bolts.splice(i, 1);
+  }
+}
+
+// ===================== VISUAL DOS NOVOS MAPAS =====================
+const NM_LAYER_W = 2600, NM_LAYER_H = 900;
+let nmBg = null;
+const nmGlowCache = {};
+function nmLayer(fn) {
+  const c = document.createElement('canvas'); c.width = NM_LAYER_W; c.height = NM_LAYER_H;
+  fn(c.getContext('2d'), NM_LAYER_W, NM_LAYER_H);
+  return c;
+}
+function nmGlowSprite(rgb) {
+  if (nmGlowCache[rgb]) return nmGlowCache[rgb];
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+  gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.3, `rgba(${rgb},.45)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 96, 96);
+  return (nmGlowCache[rgb] = c);
+}
+function nmGlow(g, x, y, r, rgb, a = 1) {
+  const old = g.globalAlpha, oc = g.globalCompositeOperation;
+  g.globalAlpha = a; g.globalCompositeOperation = 'lighter';
+  g.drawImage(nmGlowSprite(rgb), x - r, y - r, r * 2, r * 2);
+  g.globalAlpha = old; g.globalCompositeOperation = oc;
+}
+function nmRidge(g, w, base, amp, seed, fill, freq = 1) {
+  const R = mkRng(seed), ph = [R() * 6, R() * 6, R() * 6];
+  g.beginPath(); g.moveTo(0, NM_LAYER_H);
+  for (let x = 0; x <= w; x += 8) g.lineTo(x, base - amp * (0.55 + 0.3 * Math.sin(x * 0.0021 * freq + ph[0]) + 0.2 * Math.sin(x * 0.0057 * freq + ph[1]) + 0.12 * Math.sin(x * 0.013 * freq + ph[2])));
+  g.lineTo(w, NM_LAYER_H); g.closePath(); g.fillStyle = fill; g.fill();
+}
+function nmStars(g, w, n, seed, maxY) {
+  const R = mkRng(seed);
+  for (let i = 0; i < n; i++) { g.fillStyle = `rgba(255,255,255,${0.25 + R() * 0.75})`; const s = R() < 0.1 ? 2.2 : 1.2; g.fillRect(R() * w, R() * maxY, s, s); }
+}
+function nmSky(g, w, stops, h = 640) {
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  stops.forEach(([o, c]) => gr.addColorStop(o, c));
+  g.fillStyle = gr; g.fillRect(0, 0, w, NM_LAYER_H);
+}
+function nmFade(g, w, y0, y1, rgba0, rgba1) {
+  const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, rgba0); gr.addColorStop(1, rgba1);
+  g.fillStyle = gr; g.fillRect(0, y0, w, y1 - y0);
+}
+function nmBand(g, w, y0, amp, thick, rgb, a, seed) {
+  const R = mkRng(seed), p = R() * 6;
+  const gr = g.createLinearGradient(0, y0 - amp, 0, y0 + thick + amp);
+  gr.addColorStop(0, `rgba(${rgb},0)`); gr.addColorStop(0.5, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.beginPath(); g.moveTo(0, y0);
+  for (let x = 0; x <= w; x += 20) g.lineTo(x, y0 + Math.sin(x * 0.004 + p) * amp);
+  for (let x = w; x >= 0; x -= 20) g.lineTo(x, y0 + thick + Math.sin(x * 0.005 + p * 1.7) * amp);
+  g.closePath(); g.fillStyle = gr; g.fill();
+}
+
+// ---------------- FLORESTA MÍSTICA ----------------
+function nmSpruce(g, x, base, h, col) {
+  g.fillStyle = col;
+  for (let i = 0; i < 4; i++) {
+    const y = base - h * (i * 0.24), wd = h * (0.46 - i * 0.09);
+    g.beginPath(); g.moveTo(x - wd, y); g.lineTo(x, y - h * 0.42); g.lineTo(x + wd, y); g.closePath(); g.fill();
+  }
+  g.fillRect(x - 3, base - 4, 6, 10);
+}
+function nmGiantTree(g, x, base, R) {
+  const tw = 48 + R() * 34;
+  const grad = g.createLinearGradient(x - tw, 0, x + tw, 0);
+  grad.addColorStop(0, '#0b1f24'); grad.addColorStop(0.5, '#1c4a46'); grad.addColorStop(1, '#0a1a1f');
+  g.fillStyle = grad;
+  g.beginPath(); g.moveTo(x - tw * 1.6, base); g.quadraticCurveTo(x - tw * 0.6, base - 90, x - tw * 0.5, base - 260); g.lineTo(x - tw * 0.4, -20); g.lineTo(x + tw * 0.4, -20);
+  g.lineTo(x + tw * 0.5, base - 260); g.quadraticCurveTo(x + tw * 0.6, base - 90, x + tw * 1.6, base); g.closePath(); g.fill();
+  for (let b = 0; b < 3; b++) { // galhos e copas
+    const by = 110 + b * 120 + R() * 40, dir = b % 2 ? 1 : -1, len = 150 + R() * 110;
+    g.strokeStyle = '#123a3a'; g.lineWidth = 16 - b * 3; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, by + 40); g.quadraticCurveTo(x + dir * len * 0.5, by - 10, x + dir * len, by + 20); g.stroke();
+    for (let k = 0; k < 5; k++) {
+      const cx = x + dir * (len * (0.35 + k * 0.17)) + (R() - 0.5) * 40, cy = by + (R() - 0.5) * 50, r = 42 + R() * 40;
+      const cg = g.createRadialGradient(cx - r * 0.25, cy - r * 0.3, 4, cx, cy, r);
+      cg.addColorStop(0, '#2f8a73'); cg.addColorStop(0.7, '#17584f'); cg.addColorStop(1, '#0d3a3a');
+      g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, r, 0, 6.3); g.fill();
+    }
+    for (let k = 0; k < 4; k++) { // lanternas/vagalumes presos
+      const lx = x + dir * (len * (0.3 + R() * 0.7)), ly = by + 50 + R() * 40;
+      g.strokeStyle = 'rgba(150,230,200,.35)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(lx, by + 25); g.lineTo(lx, ly); g.stroke();
+      nmGlow(g, lx, ly, 26, k % 2 ? '255,230,130' : '130,255,220', 0.9);
+    }
+  }
+  for (let k = 0; k < 6; k++) { // cogumelos luminosos na base
+    const mx = x + (R() - 0.5) * tw * 3.4, r = 9 + R() * 12, col = ['255,120,200', '120,255,220', '170,140,255'][k % 3];
+    nmGlow(g, mx, base - r, r * 3.2, col, 0.55);
+    g.fillStyle = `rgb(${col})`; g.beginPath(); g.ellipse(mx, base - r * 0.8, r, r * 0.62, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#d8e8df'; g.fillRect(mx - r * 0.18, base - r * 0.8, r * 0.36, r * 0.8);
+  }
+}
+function nmBuildForest() {
+  const R = mkRng(101);
+  const sky = nmLayer((g, w) => {
+    nmSky(g, w, [[0, '#040a1f'], [0.4, '#0b3042'], [0.75, '#1f6b66'], [1, '#59b98f']]);
+    nmStars(g, w, 200, 11, 360);
+    nmBand(g, w, 120, 34, 90, '120,255,190', 0.16, 3); nmBand(g, w, 210, 28, 70, '110,200,255', 0.12, 8); nmBand(g, w, 60, 30, 70, '190,140,255', 0.1, 5);
+    nmGlow(g, 1180, 160, 230, '200,255,230', 0.55);
+    g.fillStyle = '#eefff4'; g.beginPath(); g.arc(1180, 160, 62, 0, 6.3); g.fill();
+    g.fillStyle = 'rgba(120,170,150,.35)'; for (const [dx, dy, r] of [[-20, -10, 14], [18, 12, 10], [-8, 26, 8], [24, -22, 7]]) { g.beginPath(); g.arc(1180 + dx, 160 + dy, r, 0, 6.3); g.fill(); }
+  });
+  const far = nmLayer((g, w) => {
+    nmRidge(g, w, 540, 130, 21, '#0f3d4b'); nmFade(g, w, 380, 600, 'rgba(120,230,200,0)', 'rgba(120,230,200,.18)');
+    nmRidge(g, w, 580, 95, 22, '#0b3340', 1.6);
+  });
+  const mid = nmLayer((g, w) => {
+    for (let x = 10; x < w; x += 34 + R() * 30) nmSpruce(g, x, 620, 120 + R() * 110, R() < 0.5 ? '#0a2b35' : '#0c3340');
+    nmFade(g, w, 470, 640, 'rgba(90,220,190,0)', 'rgba(90,220,190,.20)');
+  });
+  const near = nmLayer((g, w) => { for (let x = 140; x < w; x += 330 + R() * 120) nmGiantTree(g, x, 700, R); });
+  return [{ c: sky, f: 0.04 }, { c: far, f: 0.12 }, { c: mid, f: 0.28 }, { c: near, f: 0.5 }];
+}
+
+// ---------------- TEMPLO DO SOL ----------------
+function nmPyramid(g, x, base, half, hgt) {
+  const lg = g.createLinearGradient(x - half, base, x, base - hgt); lg.addColorStop(0, '#d9893d'); lg.addColorStop(1, '#ffc46b');
+  g.fillStyle = lg; g.beginPath(); g.moveTo(x - half, base); g.lineTo(x, base - hgt); g.lineTo(x, base); g.closePath(); g.fill();
+  const rg = g.createLinearGradient(x + half, base, x, base - hgt); rg.addColorStop(0, '#7f3a28'); rg.addColorStop(1, '#b4553a');
+  g.fillStyle = rg; g.beginPath(); g.moveTo(x + half, base); g.lineTo(x, base - hgt); g.lineTo(x, base); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(80,30,20,.28)'; g.lineWidth = 1.5;
+  for (let i = 1; i < 12; i++) { const y = base - hgt * i / 12, w = half * (1 - i / 12); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.stroke(); }
+  g.fillStyle = '#ffe9a8'; g.beginPath(); g.moveTo(x - half * 0.06, base - hgt * 0.94); g.lineTo(x, base - hgt); g.lineTo(x + half * 0.06, base - hgt * 0.94); g.closePath(); g.fill();
+}
+function nmPalm(g, x, base, h, col) {
+  g.strokeStyle = col; g.lineWidth = 7; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x + h * 0.12, base - h * 0.5, x + h * 0.04, base - h); g.stroke();
+  const tx = x + h * 0.04, ty = base - h;
+  for (let i = 0; i < 7; i++) { const a = -Math.PI + i * (Math.PI / 6) + 0.1; g.lineWidth = 4; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + Math.cos(a) * h * 0.25, ty + Math.sin(a) * h * 0.22 - 10, tx + Math.cos(a) * h * 0.42, ty + Math.sin(a) * h * 0.3 + 26); g.stroke(); }
+}
+function nmBuildPyramid() {
+  const R = mkRng(202);
+  const sky = nmLayer((g, w) => {
+    nmSky(g, w, [[0, '#2a1450'], [0.3, '#8a2f6a'], [0.55, '#ff6a3d'], [0.8, '#ffb15a'], [1, '#ffe3a1']]);
+    nmStars(g, w, 70, 5, 160);
+    nmGlow(g, 1250, 480, 420, '255,190,90', 0.85);
+    const sg = g.createRadialGradient(1250, 480, 10, 1250, 480, 118); sg.addColorStop(0, '#fff6c9'); sg.addColorStop(1, '#ffc457');
+    g.fillStyle = sg; g.beginPath(); g.arc(1250, 480, 118, 0, 6.3); g.fill();
+    for (let i = 0; i < 10; i++) { g.fillStyle = `rgba(255,170,130,${0.16 + R() * 0.16})`; g.beginPath(); g.ellipse(R() * w, 90 + R() * 260, 120 + R() * 180, 10 + R() * 14, 0, 0, 6.3); g.fill(); }
+  });
+  const far = nmLayer((g, w) => {
+    nmRidge(g, w, 560, 70, 31, '#d2713a');
+    for (const x of [420, 1500, 2300]) nmPyramid(g, x, 545, 90, 100);
+    nmRidge(g, w, 585, 55, 32, '#bd6034', 1.7);
+  });
+  const mid = nmLayer((g, w) => {
+    nmPyramid(g, 640, 610, 250, 270); nmPyramid(g, 1280, 612, 330, 360); nmPyramid(g, 1930, 608, 210, 225);
+    g.fillStyle = '#5a2430';
+    for (const x of [330, 980, 1630, 2260]) { g.fillRect(x - 7, 410, 14, 200); g.beginPath(); g.moveTo(x - 7, 410); g.lineTo(x, 380); g.lineTo(x + 7, 410); g.fill(); }
+    nmPalm(g, 180, 620, 150, '#4a1f2a'); nmPalm(g, 2100, 620, 170, '#4a1f2a'); nmPalm(g, 1000, 620, 130, '#4a1f2a');
+    nmFade(g, w, 520, 640, 'rgba(255,170,100,0)', 'rgba(255,170,100,.25)');
+  });
+  const near = nmLayer((g, w) => {
+    nmRidge(g, w, 640, 60, 33, '#8f4528', 1.3);
+    for (let x = 120; x < w; x += 360 + R() * 200) { g.fillStyle = '#42192a'; g.fillRect(x - 11, 520, 22, 130); g.fillRect(x - 26, 506, 52, 16); g.fillRect(x - 18, 650 - 20, 36, 20); nmGlow(g, x, 512, 40, '255,150,60', 0.5); }
+  });
+  return [{ c: sky, f: 0.04 }, { c: far, f: 0.12 }, { c: mid, f: 0.28 }, { c: near, f: 0.5 }];
+}
+
+// ---------------- NEON CITY ----------------
+function nmSkyline(g, w, base, minH, maxH, minW, maxW, body, neon, R, windows) {
+  let x = -20;
+  while (x < w) {
+    const bw = minW + R() * (maxW - minW), bh = minH + R() * (maxH - minH);
+    const gr = g.createLinearGradient(0, base - bh, 0, base); gr.addColorStop(0, body[0]); gr.addColorStop(1, body[1]);
+    g.fillStyle = gr; g.fillRect(x, base - bh, bw, bh + 300);
+    const nc = neon[Math.floor(R() * neon.length)];
+    g.fillStyle = `rgb(${nc})`; g.fillRect(x, base - bh, bw, 2.5); nmGlow(g, x + bw / 2, base - bh, bw * 0.6, nc, 0.3);
+    if (R() < 0.45) { g.fillStyle = '#2a1a4a'; g.fillRect(x + bw * 0.45, base - bh - 34, 3, 34); nmGlow(g, x + bw * 0.45 + 1, base - bh - 34, 10, '255,60,90', 0.9); }
+    if (windows) for (let wy = base - bh + 14; wy < base - 10; wy += windows.step) for (let wx = x + 8; wx < x + bw - 8; wx += windows.step) {
+      if (R() < windows.density) { const c = windows.cols[Math.floor(R() * windows.cols.length)]; g.fillStyle = `rgba(${c},${0.55 + R() * 0.4})`; g.fillRect(wx, wy, windows.size, windows.size * 1.3); }
+    }
+    if (R() < 0.35 && bw > 90) { // placa de neon vertical
+      const c = neon[Math.floor(R() * neon.length)], sx = x + bw - 22, sh = 80 + R() * 90;
+      g.fillStyle = `rgba(${c},.18)`; g.fillRect(sx - 6, base - bh + 30, 22, sh); g.strokeStyle = `rgb(${c})`; g.lineWidth = 2.4; g.strokeRect(sx, base - bh + 36, 10, sh - 12);
+      nmGlow(g, sx + 5, base - bh + 36 + sh / 2, 50, c, 0.55);
+    }
+    x += bw + 4 + R() * 14;
+  }
+}
+function nmBuildNeon() {
+  const R = mkRng(303);
+  const sky = nmLayer((g, w) => {
+    nmSky(g, w, [[0, '#05010f'], [0.35, '#1a0838'], [0.7, '#5a1070'], [1, '#d12a8f']]);
+    nmStars(g, w, 120, 9, 330);
+    nmGlow(g, 1250, 470, 380, '255,60,180', 0.55);
+    const sg = g.createLinearGradient(0, 330, 0, 560); sg.addColorStop(0, '#ffe45e'); sg.addColorStop(0.5, '#ff4fa0'); sg.addColorStop(1, '#a22fff');
+    g.save(); g.beginPath(); g.arc(1250, 450, 140, 0, 6.3); g.clip(); g.fillStyle = sg; g.fillRect(1100, 300, 300, 300);
+    g.fillStyle = '#240a45'; for (let i = 0; i < 7; i++) g.fillRect(1100, 440 + i * 18, 300, 2 + i * 1.7); g.restore();
+  });
+  const far = nmLayer((g, w) => nmSkyline(g, w, 580, 160, 340, 60, 120, ['#2a1259', '#160a36'], ['0,240,255', '255,60,200'], R, { step: 15, size: 3, density: 0.28, cols: ['120,230,255', '255,120,220', '255,230,140'] }));
+  const mid = nmLayer((g, w) => nmSkyline(g, w, 610, 220, 470, 90, 170, ['#1d0e42', '#0f0726'], ['0,240,255', '255,60,200', '160,90,255'], R, { step: 22, size: 6, density: 0.4, cols: ['120,230,255', '255,120,220', '255,230,140', '140,255,190'] }));
+  const near = nmLayer((g, w) => {
+    nmSkyline(g, w, 640, 170, 330, 130, 240, ['#120a2e', '#080419'], ['255,60,200', '0,240,255'], R, { step: 30, size: 9, density: 0.34, cols: ['120,230,255', '255,150,230', '255,235,150'] });
+    g.strokeStyle = '#2a1a55'; g.lineWidth = 10; g.beginPath(); g.moveTo(0, 520); g.lineTo(w, 520); g.stroke();
+    for (let x = 0; x < w; x += 70) { g.fillStyle = '#2a1a55'; g.fillRect(x, 520, 8, 120); if (R() < 0.6) nmGlow(g, x + 4, 516, 14, '255,90,210', 0.9); }
+  });
+  return [{ c: sky, f: 0.04 }, { c: far, f: 0.12 }, { c: mid, f: 0.28 }, { c: near, f: 0.5 }];
+}
+
+// ---------------- BASE LUNAR ----------------
+function nmDome(g, x, base, r, R) {
+  g.fillStyle = '#323a66'; g.fillRect(x - r - 14, base - 10, r * 2 + 28, 30);
+  const gr = g.createLinearGradient(0, base - r, 0, base); gr.addColorStop(0, 'rgba(160,230,255,.36)'); gr.addColorStop(1, 'rgba(100,180,255,.10)');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, base - 10, r, Math.PI, 0); g.fill();
+  g.strokeStyle = 'rgba(190,240,255,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(x, base - 10, r, Math.PI, 0); g.stroke();
+  g.lineWidth = 1.2; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(x - r + i * r * 0.4, base - 10); g.lineTo(x, base - 10 - r); g.stroke(); }
+  for (let i = 0; i < 9; i++) nmGlow(g, x + (R() - 0.5) * r * 1.5, base - 20 - R() * r * 0.5, 12, R() < 0.5 ? '255,230,150' : '150,230,255', 0.8);
+}
+function nmBuildLunar() {
+  const R = mkRng(404);
+  const sky = nmLayer((g, w) => {
+    nmSky(g, w, [[0, '#010208'], [0.5, '#0a0f30'], [1, '#232a66']]);
+    nmGlow(g, 700, 330, 560, '90,70,200', 0.28); nmGlow(g, 1700, 220, 480, '40,120,200', 0.22); nmGlow(g, 2200, 400, 380, '200,60,160', 0.16);
+    nmStars(g, w, 520, 19, 560);
+    nmGlow(g, 520, 230, 230, '110,170,255', 0.55);
+    const eg = g.createRadialGradient(490, 200, 10, 520, 230, 120); eg.addColorStop(0, '#6fb8ff'); eg.addColorStop(0.7, '#1f62c9'); eg.addColorStop(1, '#0a2a72');
+    g.fillStyle = eg; g.beginPath(); g.arc(520, 230, 118, 0, 6.3); g.fill();
+    g.save(); g.beginPath(); g.arc(520, 230, 118, 0, 6.3); g.clip();
+    g.fillStyle = '#3fae6a'; for (const [dx, dy, a, b] of [[-45, -30, 40, 26], [30, 10, 46, 30], [-10, 55, 34, 18], [50, -55, 22, 14]]) { g.beginPath(); g.ellipse(520 + dx, 230 + dy, a, b, 0.5, 0, 6.3); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse(430 + R() * 180, 150 + R() * 160, 30 + R() * 30, 6 + R() * 5, 0.3, 0, 6.3); g.fill(); }
+    const sh = g.createLinearGradient(430, 150, 620, 320); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,10,40,.6)'); g.fillStyle = sh; g.fillRect(400, 110, 240, 240);
+    g.restore();
+  });
+  const far = nmLayer((g, w) => {
+    nmRidge(g, w, 560, 120, 41, '#2a3158');
+    g.fillStyle = 'rgba(15,18,40,.5)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.ellipse(100 + i * 180 + R() * 60, 560 + R() * 30, 40 + R() * 50, 7 + R() * 7, 0, 0, 6.3); g.fill(); }
+  });
+  const mid = nmLayer((g, w) => {
+    nmDome(g, 520, 610, 120, R); nmDome(g, 1500, 612, 160, R); nmDome(g, 2200, 610, 100, R);
+    for (const x of [860, 1960]) { g.fillStyle = '#39406a'; g.fillRect(x - 9, 380, 18, 230); g.fillRect(x - 24, 372, 48, 10); nmGlow(g, x, 368, 16, '255,70,70', 0.95); nmGlow(g, x, 600, 60, '120,200,255', 0.3); }
+    g.fillStyle = '#2b3466'; for (let i = 0; i < 6; i++) { g.save(); g.translate(1100 + i * 64, 590); g.transform(1, 0, -0.5, 1, 0, 0); g.fillRect(0, -24, 42, 24); g.fillStyle = '#5a78d0'; g.fillRect(3, -21, 36, 18); g.fillStyle = '#2b3466'; g.restore(); }
+  });
+  const near = nmLayer((g, w) => { nmRidge(g, w, 650, 70, 42, '#161a33', 2.1); nmFade(g, w, 520, 660, 'rgba(110,140,255,0)', 'rgba(110,140,255,.16)'); });
+  return [{ c: sky, f: 0.03 }, { c: far, f: 0.1 }, { c: mid, f: 0.28 }, { c: near, f: 0.5 }];
+}
+
+// ---------------- CASTELO ASSOMBRADO ----------------
+function nmCastle(g, x, base, sc, R) {
+  const col = '#120a22', lit = '#ffcf6b';
+  g.fillStyle = col; g.fillRect(x - 150 * sc, base - 150 * sc, 300 * sc, 160 * sc);
+  for (let i = -7; i <= 7; i++) g.fillRect(x + i * 20 * sc - 6 * sc, base - 164 * sc, 12 * sc, 16 * sc);
+  const tower = (tx, th, tw) => {
+    g.fillStyle = col; g.fillRect(tx - tw / 2, base - th, tw, th + 10);
+    g.beginPath(); g.moveTo(tx - tw / 2 - 8 * sc, base - th); g.lineTo(tx, base - th - tw * 1.5); g.lineTo(tx + tw / 2 + 8 * sc, base - th); g.closePath(); g.fill();
+    g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(tx, base - th - tw * 1.5); g.lineTo(tx, base - th - tw * 1.5 - 30 * sc); g.stroke();
+    g.fillStyle = '#7b2fa0'; g.beginPath(); g.moveTo(tx, base - th - tw * 1.5 - 30 * sc); g.lineTo(tx + 24 * sc, base - th - tw * 1.5 - 22 * sc); g.lineTo(tx, base - th - tw * 1.5 - 14 * sc); g.fill();
+    for (let k = 0; k < 3; k++) if (R() < 0.8) { const wy = base - th + 30 * sc + k * 54 * sc; g.fillStyle = lit; g.beginPath(); g.roundRect(tx - 6 * sc, wy, 12 * sc, 22 * sc, [6 * sc, 6 * sc, 0, 0]); g.fill(); nmGlow(g, tx, wy + 10 * sc, 30 * sc, '255,200,100', 0.6); }
+  };
+  tower(x - 150 * sc, 300 * sc, 64 * sc); tower(x + 150 * sc, 280 * sc, 64 * sc); tower(x, 380 * sc, 82 * sc); tower(x - 80 * sc, 220 * sc, 46 * sc); tower(x + 80 * sc, 230 * sc, 46 * sc);
+  g.fillStyle = lit; g.beginPath(); g.roundRect(x - 14 * sc, base - 64 * sc, 28 * sc, 64 * sc, [14 * sc, 14 * sc, 0, 0]); g.fill(); nmGlow(g, x, base - 30 * sc, 70 * sc, '255,190,90', 0.5);
+}
+function nmDeadTree(g, x, y, len, ang, depth, R) {
+  if (depth <= 0 || len < 8) return;
+  const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+  g.lineWidth = depth * 2.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+  nmDeadTree(g, x2, y2, len * (0.7 + R() * 0.12), ang - 0.45 - R() * 0.3, depth - 1, R);
+  nmDeadTree(g, x2, y2, len * (0.68 + R() * 0.12), ang + 0.4 + R() * 0.3, depth - 1, R);
+  if (R() < 0.35) nmDeadTree(g, x2, y2, len * 0.55, ang + (R() - 0.5) * 1.4, depth - 2, R);
+}
+function nmBuildCastle() {
+  const R = mkRng(505);
+  const sky = nmLayer((g, w) => {
+    nmSky(g, w, [[0, '#05030d'], [0.35, '#1c1033'], [0.7, '#4b2554'], [1, '#8a3f66']]);
+    nmStars(g, w, 120, 7, 300);
+    nmGlow(g, 980, 170, 340, '190,170,255', 0.55);
+    g.fillStyle = '#f6f2ff'; g.beginPath(); g.arc(980, 170, 78, 0, 6.3); g.fill();
+    g.fillStyle = 'rgba(140,130,180,.35)'; for (const [dx, dy, r] of [[-26, -14, 18], [22, 18, 14], [-6, 34, 10], [30, -30, 9]]) { g.beginPath(); g.arc(980 + dx, 170 + dy, r, 0, 6.3); g.fill(); }
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(20,10,40,${0.35 + R() * 0.3})`; g.beginPath(); g.ellipse(R() * w, 120 + R() * 260, 160 + R() * 220, 12 + R() * 16, 0, 0, 6.3); g.fill(); }
+  });
+  const far = nmLayer((g, w) => { nmRidge(g, w, 540, 150, 51, '#1d1136'); nmFade(g, w, 400, 600, 'rgba(160,110,220,0)', 'rgba(160,110,220,.22)'); nmRidge(g, w, 590, 90, 52, '#150b29', 1.5); });
+  const mid = nmLayer((g, w) => {
+    nmCastle(g, 1250, 600, 1.35, R); nmCastle(g, 330, 610, 0.7, R); nmCastle(g, 2250, 610, 0.62, R);
+    g.strokeStyle = '#0c0618'; g.lineCap = 'round';
+    for (const x of [760, 1760, 2050]) nmDeadTree(g, x, 620, 70, -Math.PI / 2 + (R() - 0.5) * 0.3, 6, R);
+    nmFade(g, w, 520, 640, 'rgba(170,120,230,0)', 'rgba(170,120,230,.28)');
+  });
+  const near = nmLayer((g, w) => {
+    g.strokeStyle = '#090413';
+    for (const x of [200, 900, 1500, 2150]) nmDeadTree(g, x, 660, 90, -Math.PI / 2 + (R() - 0.5) * 0.25, 7, R);
+    g.fillStyle = '#090413'; for (let x = 0; x < w; x += 22) { g.fillRect(x, 560, 5, 100); g.beginPath(); g.moveTo(x - 2, 560); g.lineTo(x + 2.5, 548); g.lineTo(x + 7, 560); g.fill(); }
+    g.fillRect(0, 585, w, 6); g.fillRect(0, 630, w, 6);
+    nmFade(g, w, 560, 700, 'rgba(180,140,255,0)', 'rgba(180,140,255,.25)');
+  });
+  return [{ c: sky, f: 0.04 }, { c: far, f: 0.12 }, { c: mid, f: 0.28 }, { c: near, f: 0.5 }];
+}
+
+function drawCustomBackground(viewW, viewH) {
+  const key = matchConfig.mapType;
+  if (!nmBg || nmBg.key !== key) {
+    const build = { forest: nmBuildForest, pyramid: nmBuildPyramid, neon: nmBuildNeon, lunar: nmBuildLunar, castle: nmBuildCastle }[key];
+    nmBg = { key, layers: build ? build() : [] };
+  }
+  const yShift = -Math.max(-60, Math.min(120, camY - 133)) * 0.35;
+  ctx.fillStyle = activeMapTheme.sky1; ctx.fillRect(0, 0, viewW, viewH);
+  for (const L of nmBg.layers) ctx.drawImage(L.c, -camX * L.f, yShift - (L.f < 0.1 ? 36 : 20));
+}
+
+// ---------------- PROPS (atrás do terreno) ----------------
+function drawMapProps() {
+  const F = mapFeatures; if (!F.active) return;
+  const t = F.t;
+  for (const p of F.props) {
+    if (p.x < camX - 80 || p.x > camX + W / viewZoom + 80) continue;
+    const s = p.s, y = p.y + 3;
+    ctx.save(); ctx.translate(p.x, y);
+    if (p.type === 'mushroom') {
+      const rgb = ['255,120,200', '120,255,220', '170,140,255'][Math.floor(p.ph) % 3], r = 17 * s;
+      nmGlow(ctx, 0, -r, r * 3.4, rgb, 0.4 + 0.15 * Math.sin(t * 2 + p.ph));
+      ctx.fillStyle = '#e8efe3'; ctx.beginPath(); ctx.roundRect(-r * 0.22, -r * 1.1, r * 0.44, r * 1.2, 4); ctx.fill();
+      ctx.fillStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.ellipse(0, -r * 1.05, r, r * 0.66, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; for (const [dx, dy] of [[-0.45, -0.28], [0.1, -0.5], [0.5, -0.22]]) { ctx.beginPath(); ctx.arc(dx * r, -r * 1.05 + dy * r, r * 0.11, 0, 6.3); ctx.fill(); }
+    } else if (p.type === 'flower') {
+      const sw = Math.sin(t * 1.6 + p.ph) * 3;
+      ctx.strokeStyle = '#2f9a6a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(sw, -14 * s, sw * 1.4, -28 * s); ctx.stroke();
+      nmGlow(ctx, sw * 1.4, -30 * s, 22 * s, '255,230,130', 0.7);
+      ctx.fillStyle = '#ffe58a'; ctx.beginPath(); ctx.arc(sw * 1.4, -30 * s, 5 * s, 0, 6.3); ctx.fill();
+    } else if (p.type === 'brazier' || p.type === 'torch') {
+      const hgt = p.type === 'torch' ? 46 * s : 26 * s;
+      ctx.fillStyle = p.type === 'torch' ? '#3a2a22' : '#5a2f20'; ctx.fillRect(-4, -hgt, 8, hgt);
+      if (p.type === 'brazier') { ctx.beginPath(); ctx.moveTo(-15 * s, -hgt); ctx.lineTo(15 * s, -hgt); ctx.lineTo(9 * s, -hgt + 14 * s); ctx.lineTo(-9 * s, -hgt + 14 * s); ctx.closePath(); ctx.fill(); }
+      const fl = 1 + Math.sin(t * 11 + p.ph * 3) * 0.14, fh = 22 * s * fl;
+      const rgb = p.type === 'torch' ? '170,120,255' : '255,150,50';
+      nmGlow(ctx, 0, -hgt - 8, 60 * s, rgb, 0.5 + Math.sin(t * 9 + p.ph) * 0.1);
+      ctx.fillStyle = p.type === 'torch' ? '#b68cff' : '#ff9a2e'; ctx.beginPath(); ctx.moveTo(-8 * s, -hgt); ctx.quadraticCurveTo(-10 * s, -hgt - fh * 0.6, 0, -hgt - fh); ctx.quadraticCurveTo(10 * s, -hgt - fh * 0.6, 8 * s, -hgt); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff1b0'; ctx.beginPath(); ctx.ellipse(0, -hgt - 5 * s, 3.5 * s, fh * 0.35, 0, 0, 6.3); ctx.fill();
+    } else if (p.type === 'cactus') {
+      ctx.fillStyle = '#2d6a48'; ctx.strokeStyle = '#143a28'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-7, -58 * s, 14, 60 * s, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(-22, -40 * s, 10, 22 * s, 5); ctx.fill(); ctx.stroke(); ctx.fillRect(-22, -22 * s, 16, 6);
+      ctx.beginPath(); ctx.roundRect(12, -46 * s, 10, 24 * s, 5); ctx.fill(); ctx.stroke(); ctx.fillRect(6, -24 * s, 16, 6);
+    } else if (p.type === 'lamp') {
+      const rgb = Math.floor(p.ph) % 2 ? '0,240,255' : '255,70,210';
+      ctx.fillStyle = '#26184a'; ctx.fillRect(-3, -86 * s, 6, 88 * s); ctx.fillRect(-3, -86 * s, 22, 5);
+      nmGlow(ctx, 19, -80 * s, 70 * s, rgb, 0.55 + Math.sin(t * 3 + p.ph) * 0.12);
+      ctx.fillStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.roundRect(11, -84 * s, 16, 6, 3); ctx.fill();
+    } else if (p.type === 'boulder') {
+      ctx.fillStyle = '#434a73'; ctx.beginPath(); ctx.moveTo(-24 * s, 0); ctx.lineTo(-20 * s, -18 * s); ctx.lineTo(-6 * s, -28 * s); ctx.lineTo(14 * s, -24 * s); ctx.lineTo(26 * s, -8 * s); ctx.lineTo(28 * s, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(190,210,255,.35)'; ctx.beginPath(); ctx.moveTo(-18 * s, -16 * s); ctx.lineTo(-6 * s, -26 * s); ctx.lineTo(8 * s, -22 * s); ctx.lineTo(-4 * s, -14 * s); ctx.closePath(); ctx.fill();
+    } else if (p.type === 'dish') {
+      ctx.strokeStyle = '#7d89c8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -36 * s); ctx.stroke();
+      ctx.fillStyle = '#c9d3ff'; ctx.beginPath(); ctx.ellipse(0, -44 * s, 24 * s, 11 * s, -0.5, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = '#7d89c8'; ctx.beginPath(); ctx.moveTo(0, -44 * s); ctx.lineTo(10 * s, -62 * s); ctx.stroke();
+      nmGlow(ctx, 10 * s, -62 * s, 14, '255,80,80', Math.sin(t * 4 + p.ph) > 0 ? 0.9 : 0.15);
+    } else if (p.type === 'tomb') {
+      ctx.fillStyle = '#5c5870'; ctx.beginPath(); ctx.roundRect(-14 * s, -42 * s, 28 * s, 44 * s, [14 * s, 14 * s, 0, 0]); ctx.fill();
+      ctx.fillStyle = '#3a364a'; ctx.fillRect(-2, -34 * s, 4, 18 * s); ctx.fillRect(-7, -29 * s, 14, 4);
+      ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(-10 * s, -38 * s, 5 * s, 34 * s);
+    }
+    ctx.restore();
+  }
+}
+
+// ---------------- ELEMENTOS DO MAPA (mundo) ----------------
+function nmSlab(m, top, face, rim) {
+  const g = ctx;
+  const gr = g.createLinearGradient(0, m.y, 0, m.y + m.h); gr.addColorStop(0, top); gr.addColorStop(1, face);
+  g.fillStyle = gr; g.beginPath(); g.roundRect(m.x, m.y, m.w, m.h, 6); g.fill();
+  g.strokeStyle = rim; g.lineWidth = 2; g.stroke();
+}
+function drawMapFeatures() {
+  const F = mapFeatures; if (!F.active) return;
+  const t = F.t, g = ctx;
+  // zonas
+  for (const z of F.zones) {
+    if (z.kind === 'heal') {
+      const cx = z.x + z.w / 2, by = groundYAt(cx);
+      const col = g.createLinearGradient(0, by - 130, 0, by); col.addColorStop(0, 'rgba(120,255,170,0)'); col.addColorStop(1, 'rgba(120,255,170,.32)');
+      g.fillStyle = col; g.fillRect(z.x + 20, by - 130, z.w - 40, 130);
+      g.fillStyle = '#4b6a5a'; g.beginPath(); g.ellipse(cx, by + 2, 64, 15, 0, 0, 6.3); g.fill();
+      g.fillStyle = '#8fe8c4'; g.beginPath(); g.ellipse(cx, by - 2, 54, 10, 0, 0, 6.3); g.fill();
+      g.fillStyle = '#5c7a6a'; g.fillRect(cx - 7, by - 46, 14, 46);
+      g.strokeStyle = 'rgba(170,255,220,.8)'; g.lineWidth = 3;
+      for (let i = -1; i <= 1; i += 2) { g.beginPath(); g.moveTo(cx, by - 46); g.quadraticCurveTo(cx + i * 30, by - 78 + Math.sin(t * 3) * 3, cx + i * 46, by - 4); g.stroke(); }
+      nmGlow(g, cx, by - 50, 80, '120,255,190', 0.55 + Math.sin(t * 2.4) * 0.15);
+      for (let i = 0; i < 9; i++) { const k = (t * 0.5 + i / 9) % 1; g.fillStyle = `rgba(190,255,220,${1 - k})`; g.beginPath(); g.arc(cx + Math.sin(i * 2.3) * 40, by - k * 120, 2.4, 0, 6.3); g.fill(); }
+      g.fillStyle = '#c8ffe6'; g.font = '900 11px Trebuchet MS, Arial'; g.textAlign = 'center'; g.fillText('✚ FONTE DE CURA', cx, by - 132);
+    } else if (z.kind === 'lowg') {
+      g.save();
+      const gr = g.createLinearGradient(0, z.y, 0, z.y + z.h); gr.addColorStop(0, 'rgba(120,170,255,.0)'); gr.addColorStop(0.5, 'rgba(120,170,255,.10)'); gr.addColorStop(1, 'rgba(120,170,255,.16)');
+      g.fillStyle = gr; g.fillRect(z.x, z.y, z.w, z.h);
+      g.strokeStyle = 'rgba(160,200,255,.35)'; g.setLineDash([6, 10]); g.lineDashOffset = -t * 20; g.strokeRect(z.x, z.y, z.w, z.h); g.setLineDash([]);
+      for (let i = 0; i < 16; i++) { const k = (t * 0.12 + i / 16) % 1; g.fillStyle = `rgba(200,225,255,${0.5 * Math.sin(k * 3.14)})`; g.beginPath(); g.arc(z.x + ((i * 97) % z.w), z.y + z.h - k * z.h, 2.2, 0, 6.3); g.fill(); }
+      g.fillStyle = 'rgba(200,225,255,.7)'; g.font = '900 11px Trebuchet MS, Arial'; g.textAlign = 'center'; g.fillText('🌙 GRAVIDADE BAIXA', z.x + z.w / 2, z.y + z.h - 8);
+      g.restore();
+    }
+  }
+  // perigos
+  for (const h of F.hazards) {
+    if (h.type === 'geyser') {
+      g.fillStyle = '#5a2c1c'; g.beginPath(); g.ellipse(h.x, h.y + 2, 34, 9, 0, 0, 6.3); g.fill(); g.fillStyle = '#1b0d08'; g.beginPath(); g.ellipse(h.x, h.y, 24, 5, 0, 0, 6.3); g.fill();
+      if (h.state === 'warn') { nmGlow(g, h.x, h.y - 6, 50, '255,190,90', 0.35 + 0.3 * Math.sin(h.k * 30)); for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,220,150,.7)'; g.beginPath(); g.arc(h.x + Math.sin(t * 20 + i * 2) * 14, h.y - 4 - ((t * 60 + i * 9) % 26), 2.6, 0, 6.3); g.fill(); } }
+      else if (h.state === 'on') {
+        const hh = h.hgt * Math.min(1, h.k * 5), gr = g.createLinearGradient(0, h.y - hh, 0, h.y); gr.addColorStop(0, 'rgba(255,226,150,.15)'); gr.addColorStop(1, 'rgba(255,190,90,.85)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(h.x - h.w / 2, h.y);
+        for (let y = 0; y <= hh; y += 10) g.lineTo(h.x - h.w / 2 * (1 - y / h.hgt * 0.4) + Math.sin(t * 22 + y * 0.1) * 4, h.y - y);
+        for (let y = hh; y >= 0; y -= 10) g.lineTo(h.x + h.w / 2 * (1 - y / h.hgt * 0.4) + Math.sin(t * 22 + y * 0.1 + 2) * 4, h.y - y);
+        g.closePath(); g.fill(); nmGlow(g, h.x, h.y - hh, 60, '255,210,120', 0.6);
+        for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(255,240,200,.8)'; g.beginPath(); g.arc(h.x + Math.sin(t * 14 + i * 3) * h.w * 0.6, h.y - hh + Math.sin(t * 9 + i) * 10, 4, 0, 6.3); g.fill(); }
+      }
+    } else if (h.type === 'laser') {
+      for (const [ey, dir] of [[h.y1, 1], [h.y2, -1]]) { g.fillStyle = '#2b2150'; g.beginPath(); g.roundRect(h.x - 13, ey - (dir > 0 ? 14 : 0), 26, 14, 4); g.fill(); nmGlow(g, h.x, ey + (dir > 0 ? 0 : -2), 22, '255,60,120', h.state === 'off' ? 0.35 : 0.9); }
+      if (h.state === 'warn') { g.strokeStyle = `rgba(255,80,140,${0.25 + 0.35 * Math.abs(Math.sin(h.k * 22))})`; g.lineWidth = 2; g.beginPath(); g.moveTo(h.x, h.y1); g.lineTo(h.x, h.y2); g.stroke(); }
+      else if (h.state === 'on') {
+        nmGlow(g, h.x, (h.y1 + h.y2) / 2, 140, '255,50,120', 0.35);
+        const old = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = 'rgba(255,40,120,.7)'; g.lineWidth = 16; g.beginPath(); g.moveTo(h.x, h.y1); g.lineTo(h.x, h.y2); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 5; g.stroke(); g.globalCompositeOperation = old;
+      }
+    }
+  }
+  // portais
+  for (const p of F.portals) {
+    for (const e of [p.a, p.b]) {
+      nmGlow(g, e.x, e.y, 90, p.rgb, 0.5 + Math.sin(t * 3) * 0.12);
+      g.save(); g.translate(e.x, e.y);
+      for (let i = 0; i < 3; i++) {
+        g.rotate(t * (1.6 - i * 0.5)); g.strokeStyle = `rgba(${p.rgb},${0.9 - i * 0.22})`; g.lineWidth = 5 - i; g.setLineDash([18 - i * 4, 9]);
+        g.beginPath(); g.ellipse(0, 0, 30 - i * 7, 42 - i * 9, 0, 0, 6.3); g.stroke();
+      }
+      g.setLineDash([]); g.restore();
+      const ig = g.createRadialGradient(e.x, e.y, 2, e.x, e.y, 30); ig.addColorStop(0, `rgba(${p.rgb},.8)`); ig.addColorStop(1, `rgba(${p.rgb},0)`);
+      g.fillStyle = ig; g.beginPath(); g.ellipse(e.x, e.y, 24, 36, 0, 0, 6.3); g.fill();
+    }
+  }
+  // plataformas móveis
+  for (const m of F.movers) {
+    g.save();
+    if (m.skin === 'wood') {
+      if (m.kind === 'v') { g.strokeStyle = 'rgba(80,140,90,.7)'; g.lineWidth = 3; for (const dx of [14, m.w - 14]) { g.beginPath(); g.moveTo(m.x + dx, m.y); g.lineTo(m.x + dx, m.y - 700); g.stroke(); } }
+      nmSlab(m, '#8a5a34', '#4a2e1a', '#2a190e');
+      g.fillStyle = '#4fd068'; g.beginPath(); g.roundRect(m.x - 2, m.y - 4, m.w + 4, 8, 4); g.fill();
+      g.strokeStyle = 'rgba(30,15,6,.4)'; g.lineWidth = 1.5; for (let x = m.x + 26; x < m.x + m.w - 10; x += 34) { g.beginPath(); g.moveTo(x, m.y + 6); g.lineTo(x, m.y + m.h); g.stroke(); }
+      nmGlow(g, m.x + 14, m.y + m.h + 8, 22, '255,230,130', 0.8); nmGlow(g, m.x + m.w - 14, m.y + m.h + 8, 22, '130,255,220', 0.8);
+    } else if (m.skin === 'sand') {
+      if (m.kind === 'v') { g.strokeStyle = 'rgba(120,70,30,.8)'; g.lineWidth = 3; for (const dx of [20, m.w - 20]) { g.beginPath(); g.moveTo(m.x + dx, m.y); g.lineTo(m.x + dx, m.y - 700); g.stroke(); } }
+      nmSlab(m, '#f0c27a', '#a8683a', '#5a2f18');
+      g.fillStyle = '#ffe9a8'; g.fillRect(m.x + 6, m.y + 3, m.w - 12, 3);
+      g.fillStyle = 'rgba(90,40,20,.55)'; for (let x = m.x + 18; x < m.x + m.w - 18; x += 20) { g.fillRect(x, m.y + 9, 8, 3); g.fillRect(x + 4, m.y + 13, 3, 3); }
+      nmGlow(g, m.x + m.w / 2, m.y + m.h + 6, 50, '255,190,90', 0.4);
+    } else if (m.skin === 'hover') {
+      nmGlow(g, m.x + m.w / 2, m.y + m.h + 14, m.w * 0.6, '0,240,255', 0.45 + Math.sin(t * 6) * 0.1);
+      for (const dx of [0.22, 0.78]) { const fh = 14 + Math.sin(t * 25 + dx * 9) * 4; const gr = g.createLinearGradient(0, m.y + m.h, 0, m.y + m.h + fh); gr.addColorStop(0, 'rgba(120,255,255,.9)'); gr.addColorStop(1, 'rgba(0,200,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(m.x + m.w * dx - 9, m.y + m.h); g.lineTo(m.x + m.w * dx + 9, m.y + m.h); g.lineTo(m.x + m.w * dx, m.y + m.h + fh); g.fill(); }
+      nmSlab(m, '#3a2a78', '#150d36', '#00f0ff');
+      const old = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(0,240,255,.9)'; g.fillRect(m.x + 8, m.y + 2, m.w - 16, 2.5);
+      g.fillStyle = 'rgba(255,60,200,.8)'; g.fillRect(m.x + 8, m.y + m.h - 4, m.w - 16, 2); g.globalCompositeOperation = old;
+    } else if (m.skin === 'tech') {
+      nmGlow(g, m.x + m.w / 2, m.y + m.h + 12, m.w * 0.55, '110,190,255', 0.4);
+      g.strokeStyle = 'rgba(150,210,255,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(m.x + m.w / 2, m.y + m.h + 12, m.w * 0.36, 6, 0, 0, 6.3); g.stroke();
+      nmSlab(m, '#e1e8ff', '#7b86b8', '#3c4678');
+      g.fillStyle = '#3c4678'; g.fillRect(m.x + 8, m.y + 6, m.w - 16, 4);
+      for (let i = 0; i < 5; i++) { const on = Math.floor(t * 2 + i) % 3 === 0; nmGlow(g, m.x + 16 + i * ((m.w - 32) / 4), m.y + 8, 7, on ? '255,90,90' : '120,255,180', 0.9); }
+    } else if (m.skin === 'stone') {
+      g.strokeStyle = 'rgba(120,110,140,.85)'; g.lineWidth = 3; g.setLineDash([6, 4]);
+      for (const dx of [14, m.w - 14]) { g.beginPath(); g.moveTo(m.x + dx, m.y); g.lineTo(m.x + dx, m.y - 700); g.stroke(); } g.setLineDash([]);
+      nmSlab(m, '#6e6685', '#322c47', '#171224');
+      g.fillStyle = '#4a4262'; for (let x = m.x + 4; x < m.x + m.w - 12; x += 22) g.fillRect(x, m.y - 5, 12, 6);
+      for (let i = 0; i < 3; i++) nmGlow(g, m.x + m.w * (0.25 + i * 0.25), m.y + m.h / 2, 11, '190,120,255', 0.55 + Math.sin(t * 3 + i) * 0.3);
+    }
+    g.restore();
+  }
+  // relâmpagos / meteoros
+  for (const b of F.bolts) {
+    if (b.kind === 'castle') {
+      if (b.state === 'warn') {
+        const a = 0.35 + 0.35 * Math.abs(Math.sin(b.t * 14));
+        g.strokeStyle = `rgba(190,140,255,${a})`; g.lineWidth = 3; g.beginPath(); g.ellipse(b.x, b.y, 62, 14, 0, 0, 6.3); g.stroke();
+        g.setLineDash([4, 8]); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x, b.y - 700); g.stroke(); g.setLineDash([]);
+      } else {
+        const old = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = 'rgba(200,170,255,.9)'; g.lineWidth = 9; g.beginPath(); g.moveTo(b.x + 40, b.y - 800);
+        let bx = b.x + 40, by = b.y - 800; const seg = 11; const rr = mkRng(Math.floor(b.x));
+        for (let i = 1; i <= seg; i++) { bx += (b.x - bx) / (seg - i + 1) + (rr() - 0.5) * 50 * (i < seg ? 1 : 0); by += (b.y - by) / (seg - i + 1); g.lineTo(bx, by); }
+        g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.globalCompositeOperation = old;
+        nmGlow(g, b.x, b.y, 130, '190,140,255', Math.max(0, 1 - b.t * 2.4));
+      }
+    } else {
+      if (b.state === 'warn') {
+        const a = 0.35 + 0.4 * Math.abs(Math.sin(b.t * 12));
+        g.strokeStyle = `rgba(255,170,80,${a})`; g.lineWidth = 3; g.beginPath(); g.ellipse(b.x, b.y, 60, 13, 0, 0, 6.3); g.stroke();
+        g.beginPath(); g.moveTo(b.x - 14, b.y - 4); g.lineTo(b.x + 14, b.y - 4); g.moveTo(b.x, b.y - 17); g.lineTo(b.x, b.y + 9); g.stroke();
+        const k = b.t / b.warn, mx = b.x - 520 * (1 - k), my = b.y - 900 * (1 - k);
+        const tg = g.createLinearGradient(mx - 220 * (1 - k) - 60, my - 330 * (1 - k) - 60, mx, my); tg.addColorStop(0, 'rgba(255,160,60,0)'); tg.addColorStop(1, 'rgba(255,200,120,.9)');
+        g.strokeStyle = tg; g.lineWidth = 14; g.beginPath(); g.moveTo(mx - 160, my - 280); g.lineTo(mx, my); g.stroke();
+        nmGlow(g, mx, my, 50, '255,170,70', 0.9); g.fillStyle = '#ffe2a0'; g.beginPath(); g.arc(mx, my, 11, 0, 6.3); g.fill();
+      } else nmGlow(g, b.x, b.y, 170 * (0.6 + b.t), '255,170,70', Math.max(0, 1 - b.t * 2.2));
+    }
+  }
+}
+
+// ---------------- AMBIENTE (tela) ----------------
+let nmAmb = null;
+function drawMapOverlay(viewW, viewH) {
+  const F = mapFeatures; if (!F.active) return;
+  const t = F.t, g = ctx, key = F.key;
+  if (!nmAmb || nmAmb.key !== key) {
+    const R = mkRng(key.length * 31 + 7), items = [];
+    const n = { forest: 60, pyramid: 70, neon: 150, lunar: 36, castle: 8 }[key] || 40;
+    for (let i = 0; i < n; i++) items.push({ x: R() * viewW, y: R() * viewH, a: R() * 6.3, s: 0.5 + R(), v: 0.4 + R() });
+    nmAmb = { key, items, nextFlash: 4 + R() * 5, bg: 0, shoot: 0 };
+  }
+  const A = nmAmb;
+  const wrap = (v, m) => ((v % m) + m) % m;
+  g.save();
+  if (key === 'forest') {
+    const old = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 4; k++) { const x = 200 + k * 420 - camX * 0.18, a = 0.05 + 0.04 * Math.sin(t * 0.7 + k); const gr = g.createLinearGradient(x, 0, x + 200, viewH); gr.addColorStop(0, `rgba(190,255,220,${a * 2})`); gr.addColorStop(1, 'rgba(190,255,220,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 90, 0); g.lineTo(x + 330, viewH); g.lineTo(x + 120, viewH); g.closePath(); g.fill(); }
+    g.globalCompositeOperation = old;
+    A.items.forEach((o, i) => {
+      const x = wrap(o.x - camX * (0.5 + o.s * 0.2) + Math.sin(t * 0.6 * o.v + o.a) * 40, viewW), y = wrap(o.y + Math.sin(t * 0.8 + o.a) * 30 - (i % 3 === 0 ? t * 12 * o.v : 0), viewH);
+      const bl = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.4 * o.v + o.a));
+      nmGlow(g, x, y, i % 3 === 0 ? 7 : 12, i % 3 === 0 ? '120,230,255' : '220,255,120', bl);
+    });
+  } else if (key === 'pyramid') {
+    const hz = g.createLinearGradient(0, viewH * 0.55, 0, viewH); hz.addColorStop(0, 'rgba(255,190,110,0)'); hz.addColorStop(1, 'rgba(255,170,90,.20)'); g.fillStyle = hz; g.fillRect(0, viewH * 0.55, viewW, viewH * 0.45);
+    const old = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) { const a = 0.04 + 0.025 * Math.sin(t * 0.5 + k * 2), ang = -0.5 + k * 0.45 + Math.sin(t * 0.2) * 0.05, sx = viewW * 0.78 - camX * 0.04; g.fillStyle = `rgba(255,200,120,${a})`; g.beginPath(); g.moveTo(sx, viewH * 0.52); g.lineTo(sx + Math.cos(ang + 2.6) * 1700 - 90, viewH * 0.52 + Math.sin(ang + 2.6) * 1700); g.lineTo(sx + Math.cos(ang + 2.6) * 1700 + 90, viewH * 0.52 + Math.sin(ang + 2.6) * 1700); g.closePath(); g.fill(); }
+    g.globalCompositeOperation = old;
+    A.items.forEach((o, i) => {
+      const x = wrap(o.x + t * (110 + o.v * 150) - camX * 0.9, viewW), y = wrap(o.y + Math.sin(t * 1.3 + o.a) * 14 + t * 8, viewH);
+      g.fillStyle = `rgba(255,226,170,${0.25 + 0.3 * o.s / 1.5})`; g.fillRect(x, y, 2.4 * o.s, 1.4);
+    });
+    const hg = g.createLinearGradient(0, 0, viewW, 0), sh = (t * 0.03) % 1; hg.addColorStop(0, 'rgba(255,200,130,0)'); hg.addColorStop(sh, 'rgba(255,200,130,.10)'); hg.addColorStop(1, 'rgba(255,200,130,0)');
+    g.fillStyle = hg; g.fillRect(0, viewH * 0.42, viewW, viewH * 0.34);
+  } else if (key === 'neon') {
+    const old = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+    for (const [bx, col, sp] of [[0.22, '0,240,255', 0.5], [0.74, '255,60,200', -0.42]]) {
+      const ang = -Math.PI / 2 + Math.sin(t * sp + bx * 9) * 0.55, x0 = viewW * bx - camX * 0.1, y0 = viewH * 0.74;
+      const gr = g.createLinearGradient(x0, y0, x0 + Math.cos(ang) * 900, y0 + Math.sin(ang) * 900); gr.addColorStop(0, `rgba(${col},.22)`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x0 - 10, y0); g.lineTo(x0 + 10, y0); g.lineTo(x0 + Math.cos(ang + 0.1) * 900, y0 + Math.sin(ang + 0.1) * 900); g.lineTo(x0 + Math.cos(ang - 0.1) * 900, y0 + Math.sin(ang - 0.1) * 900); g.closePath(); g.fill();
+    }
+    g.globalCompositeOperation = old;
+    for (let d = 0; d < 3; d++) { const x = wrap(t * (60 + d * 25) + d * 500 - camX * 0.3, viewW + 100) - 50, y = 120 + d * 55 + Math.sin(t + d) * 8; nmGlow(g, x, y, 12, d % 2 ? '255,70,70' : '80,160,255', Math.sin(t * 7 + d) > 0 ? 0.95 : 0.25); g.fillStyle = '#d6d6ff'; g.fillRect(x - 5, y - 1.5, 10, 3); }
+    g.strokeStyle = 'rgba(170,225,255,.38)'; g.lineWidth = 1.3; g.beginPath();
+    A.items.forEach((o, i) => { const x = wrap(o.x - t * 70 - camX * 0.15, viewW), y = wrap(o.y + t * (780 + o.v * 300), viewH); g.moveTo(x, y); g.lineTo(x - 4, y - 16 * o.s); });
+    g.stroke();
+    const pg = g.createLinearGradient(0, viewH * 0.6, 0, viewH); pg.addColorStop(0, 'rgba(255,60,200,0)'); pg.addColorStop(1, `rgba(255,60,200,${0.10 + 0.04 * Math.sin(t * 2)})`); g.fillStyle = pg; g.fillRect(0, viewH * 0.6, viewW, viewH * 0.4);
+  } else if (key === 'lunar') {
+    A.items.forEach((o, i) => { const x = wrap(o.x - camX * 0.6 + Math.sin(t * 0.2 + o.a) * 20, viewW), y = wrap(o.y - t * 5 * o.v, viewH); g.fillStyle = `rgba(190,215,255,${0.12 + 0.1 * Math.sin(t + o.a)})`; g.beginPath(); g.arc(x, y, 1.6 * o.s, 0, 6.3); g.fill(); });
+    A.shoot -= 1 / 60; if (A.shoot <= 0 && Math.random() < 0.004) A.shoot = 0.8;
+    if (A.shoot > 0) { const k = 1 - A.shoot / 0.8, sx = viewW * 0.2 + k * viewW * 0.5, sy = 40 + k * 170; const gr = g.createLinearGradient(sx - 140, sy - 60, sx, sy); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.9)'); g.strokeStyle = gr; g.lineWidth = 2.4; g.beginPath(); g.moveTo(sx - 140, sy - 60); g.lineTo(sx, sy); g.stroke(); }
+    for (const [bx, by] of [[0.18, 0.48], [0.52, 0.42], [0.83, 0.5]]) nmGlow(g, bx * viewW - camX * 0.12, by * viewH, 10, '255,70,70', Math.sin(t * 3 + bx * 20) > 0.3 ? 0.9 : 0.1);
+  } else if (key === 'castle') {
+    for (let k = 0; k < 3; k++) { const x = wrap(t * (10 + k * 6) + k * 700 - camX * (0.3 + k * 0.1), viewW + 900) - 450, y = viewH * (0.58 + k * 0.09); const gr = g.createLinearGradient(0, y - 60, 0, y + 60); gr.addColorStop(0, 'rgba(190,150,255,0)'); gr.addColorStop(0.5, 'rgba(190,150,255,.13)'); gr.addColorStop(1, 'rgba(190,150,255,0)'); g.fillStyle = gr; g.fillRect(x, y - 60, 900, 120); }
+    A.items.forEach((o, i) => {
+      if (i >= 8) return;
+      const x = wrap(o.x + t * (70 + o.v * 60) * (i % 2 ? 1 : -1) - camX * 0.5, viewW + 120) - 60, y = 80 + (i * 61) % 240 + Math.sin(t * 2 + o.a) * 22, fl = Math.sin(t * 14 + o.a) * 0.6;
+      g.fillStyle = '#0a0612'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - 12, y - 10 - fl * 10, x - 22, y - 2 - fl * 6); g.quadraticCurveTo(x - 12, y + 2, x, y + 5); g.quadraticCurveTo(x + 12, y + 2, x + 22, y - 2 - fl * 6); g.quadraticCurveTo(x + 12, y - 10 - fl * 10, x, y); g.fill();
+    });
+    A.nextFlash -= 1 / 60;
+    if (A.nextFlash <= 0) { A.nextFlash = 8 + Math.random() * 9; A.bg = 1; }
+    if (A.bg > 0) { g.fillStyle = `rgba(200,190,255,${A.bg * 0.22 * (Math.sin(A.bg * 28) > 0 ? 1 : 0.4)})`; g.fillRect(0, 0, viewW, viewH);
+      const old = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(230,220,255,${A.bg})`; g.lineWidth = 3; g.beginPath(); let bx = viewW * 0.3 + (A.nextFlash * 77 % 600), by = 0; g.moveTo(bx, by); for (let i = 0; i < 9; i++) { bx += (Math.sin(i * 12.9 + A.nextFlash) * 40); by += 55; g.lineTo(bx, by); } g.stroke(); g.globalCompositeOperation = old;
+      A.bg = Math.max(0, A.bg - 1 / 60 * 2.4); }
+  }
+  if (F.flash > 0.01) { g.fillStyle = key === 'lunar' ? `rgba(255,200,130,${F.flash * 0.35})` : `rgba(215,200,255,${F.flash * 0.42})`; g.fillRect(0, 0, viewW, viewH); }
+  // vinheta suave
+  const vg = g.createRadialGradient(viewW / 2, viewH / 2, viewH * 0.45, viewW / 2, viewH / 2, viewH * 0.98); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, key === 'pyramid' ? 'rgba(60,20,0,.28)' : 'rgba(0,0,10,.34)');
+  g.fillStyle = vg; g.fillRect(0, 0, viewW, viewH);
+  g.restore();
+}
+
+// ---------------- armadilhas com visual temático ----------------
+function drawTrapSkin(tr) {
+  const g = ctx, t = mapFeatures.t, cx = tr.x + tr.w / 2;
+  g.save();
+  if (tr.type === 'spring') {
+    const bob = Math.sin(t * 4 + tr.x) * 2;
+    if (tr.skin === 'mushroom') {
+      nmGlow(g, cx, tr.y, 56, '255,110,170', 0.5); g.fillStyle = '#efe6d6'; g.fillRect(cx - 7, tr.y + 2, 14, 18);
+      g.fillStyle = '#ff5fa2'; g.beginPath(); g.ellipse(cx, tr.y + 4 + bob, 32, 18, 0, Math.PI, 0); g.fill(); g.fillRect(cx - 32, tr.y + 3 + bob, 64, 3);
+      g.fillStyle = '#fff'; for (const dx of [-16, 2, 18]) { g.beginPath(); g.arc(cx + dx, tr.y - 4 + bob, 4, 0, 6.3); g.fill(); }
+    } else if (tr.skin === 'scarab') {
+      nmGlow(g, cx, tr.y, 54, '255,200,90', 0.5); g.fillStyle = '#e8b04a'; g.beginPath(); g.roundRect(cx - 30, tr.y + 2, 60, 14, 5); g.fill();
+      g.fillStyle = '#2aa6b4'; g.beginPath(); g.ellipse(cx, tr.y - 2 + bob, 18, 11, 0, 0, 6.3); g.fill(); g.strokeStyle = '#8a5a14'; g.lineWidth = 2; g.stroke();
+      g.beginPath(); g.moveTo(cx, tr.y - 13 + bob); g.lineTo(cx, tr.y + 7 + bob); g.stroke();
+    } else if (tr.skin === 'jumppad') {
+      nmGlow(g, cx, tr.y + 6, 64, '0,240,255', 0.55 + Math.sin(t * 5) * 0.15); g.fillStyle = '#1e1450'; g.beginPath(); g.roundRect(cx - 30, tr.y + 2, 60, 14, 4); g.fill();
+      g.strokeStyle = '#00f0ff'; g.lineWidth = 2.5; g.stroke();
+      for (let i = 0; i < 3; i++) { const o = (t * 40 + i * 10) % 30; g.strokeStyle = `rgba(0,240,255,${1 - o / 30})`; g.beginPath(); g.moveTo(cx - 14, tr.y - o + 2); g.lineTo(cx, tr.y - o - 8); g.lineTo(cx + 14, tr.y - o + 2); g.stroke(); }
+    } else if (tr.skin === 'spacepad') {
+      nmGlow(g, cx, tr.y + 6, 62, '120,200',  0.0); nmGlow(g, cx, tr.y + 6, 62, '110,190,255', 0.5);
+      g.fillStyle = '#d7e0ff'; g.beginPath(); g.ellipse(cx, tr.y + 10, 32, 9, 0, 0, 6.3); g.fill(); g.strokeStyle = '#3c4678'; g.lineWidth = 2; g.stroke();
+      g.strokeStyle = `rgba(150,210,255,${0.5 + Math.sin(t * 5) * 0.3})`; g.beginPath(); g.ellipse(cx, tr.y + 2 - Math.abs(Math.sin(t * 3)) * 6, 24, 6, 0, 0, 6.3); g.stroke();
+    } else if (tr.skin === 'orb') {
+      nmGlow(g, cx, tr.y + 2, 60, '190,120,255', 0.55); g.fillStyle = '#2a2140'; g.beginPath(); g.roundRect(cx - 26, tr.y + 6, 52, 12, 4); g.fill();
+      g.fillStyle = '#c79bff'; g.beginPath(); g.arc(cx, tr.y - 2 + bob, 12, 0, 6.3); g.fill(); nmGlow(g, cx, tr.y - 2 + bob, 22, '230,200,255', 0.9);
+    }
+  } else {
+    const n = Math.floor(tr.w / 15);
+    for (let i = 0; i < n; i++) {
+      const sx = tr.x + i * 15;
+      if (tr.skin === 'thorns') { g.fillStyle = '#2f9a4a'; g.strokeStyle = '#0e3a1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx, tr.y + tr.h); g.quadraticCurveTo(sx + 3, tr.y + 4, sx + 9, tr.y - 10 - (i % 2) * 5); g.quadraticCurveTo(sx + 12, tr.y + 5, sx + 15, tr.y + tr.h); g.closePath(); g.fill(); g.stroke(); nmGlow(g, sx + 9, tr.y - 8, 10, '255,80,160', 0.6); }
+      else { g.fillStyle = '#4b4f6a'; g.strokeStyle = '#0d1020'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx, tr.y + tr.h); g.lineTo(sx + 7.5, tr.y - 8); g.lineTo(sx + 15, tr.y + tr.h); g.closePath(); g.fill(); g.stroke(); g.fillStyle = 'rgba(220,230,255,.6)'; g.fillRect(sx + 6.5, tr.y - 4, 2, 6); }
+    }
+  }
+  g.restore();
+  return true;
+}
+
 function makeTerrain(mapType = 'classic') {
   terrain = new Uint8Array(WORLD_W * WORLD_H);
   initialTerrainPixels = 0;
   mapTraps = [];
+  resetMapFeatures();
 
   // Cada mapa tem perfil de terreno, plataformas, obstáculos indestrutíveis e armadilhas únicos
   for (let x = 0; x < WORLD_W; x++) {
@@ -3759,9 +4569,8 @@ function makeTerrain(mapType = 'classic') {
       } else {
         top = GROUND + 18;
       }
-    } else if (mapType === 'arcane_citadel') {
-      // Neste mapa, todo o relevo vem da máscara alinhada à imagem; não há chão genérico.
-      top = WORLD_H + 1;
+    } else if (isNewMap(mapType)) {
+      top = newMapGroundTop(mapType, x);
     } else if (mapType === 'ruins') {
       // Terraços escalonados de templo antigo
       const terrace = Math.floor(x / 287);
@@ -3840,24 +4649,22 @@ function makeTerrain(mapType = 'classic') {
       { type: 'spikes', x: 1120, y: GROUND - 20, w: 85, h: 16, dmg: 25, label: '⚠️ ESPINHOS' },
       { type: 'spring', x: 1340, y: GROUND - 35, w: 54, h: 16, bounceVy: -730, label: '🔼 MOLA' }
     ];
+  } else if (isNewMap(mapType)) {
+    buildNewMap(mapType);
   } else if (mapType === 'citadel') {
-    // Plataformas mais separadas na horizontal e na vertical para abrir rotas de salto.
+    // Passarelas e plataformas metálicas destrutíveis alinhadas ao cenário da Cidadela Industrial.
     [
-      [110, 410, 300, 22],
-      [1890, 2190, 300, 22],
-      [760, 1540, 410, 24],
-      [90, 300, 500, 20],
-      [2000, 2210, 500, 20],
-      [430, 850, 570, 22],
-      [1450, 1870, 570, 22]
+      [110, 565, 335, 22],
+      [1735, 2190, 335, 22],
+      [545, 1755, 415, 24],
+      [90, 355, 480, 20],
+      [1945, 2210, 480, 20],
+      [355, 960, 550, 22],
+      [1340, 1945, 550, 22]
     ].forEach(([x1, x2, y, h]) => {
       fillRectTerrain(x1, y, x2, y + 6, 1);
       fillRectTerrain(x1, y + 6, x2, y + h, 2);
     });
-  } else if (mapType === 'arcane_citadel') {
-    // Plataformas, degraus e piso inferior são carregados da máscara da própria arte.
-    loadArcaneCollisionMask();
-    mapTraps = [];
   } else {
     // ruins: Arcos e colunas de templo
     [[420, 700, 420, 24], [950, 1350, 360, 26], [1600, 1880, 420, 24]]
@@ -3903,19 +4710,33 @@ function renderTerrainBuffer() {
   const [r1, g1, b1] = activeMapTheme.top;
   const [r2, g2, b2] = activeMapTheme.mid;
   const [r3, g3, b3] = activeMapTheme.deep;
+  const fancy = !!activeMapTheme.custom;
+  const edgeC = activeMapTheme.edge || [18, 28, 36];
 
   for (let y = 0; y < WORLD_H; y++) {
     for (let x = 0; x < WORLD_W; x++) {
       const idx = y * WORLD_W + x;
       const mat = terrain[idx];
-      if (mat === 0) continue;
+      if (mat === 0 || mat === 10) continue;
       if (mat !== 9) count++;
 
       const p = idx * 4;
       const exposedTop = y === 0 || terrain[(y - 1) * WORLD_W + x] === 0;
       const grain = ((x * 29 + y * 13) & 7) - 4;
 
-      if (mat === 9) {
+      if (fancy && mat === 9) {
+        const [sr, sg, sb] = activeMapTheme.solid || [90, 100, 120];
+        const brick = (x % 40 < 2) || (y % 20 < 2) || (((x + (Math.floor(y / 20) % 2) * 20) % 40) < 2 && y % 20 >= 2);
+        const k = brick ? 0.62 : 1 + ((x * 7 + y * 3) & 7) * 0.012;
+        d[p] = sr * k; d[p + 1] = sg * k; d[p + 2] = sb * k;
+      } else if (fancy && exposedTop) {
+        d[p] = edgeC[0]; d[p + 1] = edgeC[1]; d[p + 2] = edgeC[2];
+      } else if (fancy && mat === 1 && (y < 3 || terrain[(y - 3) * WORLD_W + x] === 0)) {
+        d[p] = (r1 + edgeC[0]) / 2 + grain; d[p + 1] = (g1 + edgeC[1]) / 2 + grain; d[p + 2] = (b1 + edgeC[2]) / 2 + grain;
+      } else if (fancy && mat >= 2) {
+        const dep = Math.max(0, Math.min(1, (y - 300) / 520)), base = mat === 2 ? [r2, g2, b2] : [r3, g3, b3], sh = 1 - dep * 0.35 + grain * 0.012;
+        d[p] = base[0] * sh; d[p + 1] = base[1] * sh; d[p + 2] = base[2] * sh;
+      } else if (mat === 9) {
         // Material INDESTRUTÍVEL (Aço rúnico metálico com listras)
         const stripe = ((x + y) % 16 < 4) ? 28 : 0;
         d[p] = 75 + stripe;
@@ -3953,7 +4774,7 @@ function carveCrater(x, y, radius) {
       if (dx * dx + dy * dy <= 1.0) {
         const idx = yy * WORLD_W + xx;
         const mat = terrain[idx];
-        if (mat === 9) {
+        if (mat === 9 || mat === 10) {
           // Objetos indestrutíveis NÃO são destruídos!
           hitIndestructible = true;
           continue;
@@ -4028,10 +4849,12 @@ function resolveCombatantPhysics(p, dt) {
   }
 
   const footY = p.y + halfH;
+  // Em FPS baixo a queda rápida pode atravessar o chão num único frame: a janela de busca cresce com a distância percorrida.
+  const upReach = 12 + Math.ceil(Math.max(0, p.vy) * dt);
   const validGrounds = [
-    findSurfaceY(p.x - halfW + 2, footY, 12, 16),
-    findSurfaceY(p.x, footY, 12, 16),
-    findSurfaceY(p.x + halfW - 2, footY, 12, 16)
+    findSurfaceY(p.x - halfW + 2, footY, upReach, 16),
+    findSurfaceY(p.x, footY, upReach, 16),
+    findSurfaceY(p.x + halfW - 2, footY, upReach, 16)
   ].filter(v => v !== null);
 
   if (p.vy >= 0 && validGrounds.length > 0) {
@@ -4126,15 +4949,14 @@ function updateCombatant(p, dt) {
       if (Math.random() < 0.75) afterimages.push({ x: p.x, y: p.y, facing: p.facing, color: p.color, alpha: 0.45, squashX: 1.25, squashY: 0.8 });
     } else if (dir !== 0) {
       p.vx += (dir * p.stats.actualPxSpeed - p.vx) * Math.min(1, dt * 15);
-      if (!isLocal) p.facing = dir;
+      if (isLocal ? !dragging : true) p.facing = dir;
       p.walkAnim += dt * 12;
     } else {
       p.vx *= Math.pow(0.001, dt);
     }
     if (isLocal) {
       p.aimAngle = dragAim.angle;
-      // A orientação do personagem acompanha a mira mesmo com o analógico solto.
-      p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
+      if (dragging) p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
     } else if (remote) {
       p.aimAngle = Number.isFinite(remote.aimAngle) ? remote.aimAngle : p.aimAngle;
       p.aimPower = Number.isFinite(remote.power) ? remote.power : 72;
@@ -4529,18 +5351,12 @@ function updateProjectiles(dt) {
 function drawBackground() {
   const viewW = W / viewZoom;
   const viewH = H / viewZoom;
+  if (activeMapTheme.custom) { drawCustomBackground(viewW, viewH); return; }
   const g = ctx.createLinearGradient(0, 0, 0, viewH);
   g.addColorStop(0, activeMapTheme.sky1);
   g.addColorStop(1, activeMapTheme.sky2);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, viewW, viewH);
-
-  // A Cidadela do Núcleo usa a arte em escala de mundo, sincronizada com a câmera.
-  if (activeMapTheme.bgStyle === 'arcane_citadel') {
-    const mapImage = getMapBgImage(activeMapTheme.bgImage);
-    if (mapImage) ctx.drawImage(mapImage, -camX, -camY, WORLD_W, WORLD_W * 842 / 2048);
-    return;
-  }
 
   // Imagem de fundo exclusiva da Cidadela Industrial.
   if (activeMapTheme.bgImage) {
@@ -4603,37 +5419,6 @@ function drawBackground() {
       ctx.fillRect(sx - 18, 230, 36, viewH - 230);
       ctx.fillRect(sx - 28, 220, 56, 14);
     }
-  } else if (activeMapTheme.bgStyle === 'arcane_citadel') {
-    // Reator arcano pulsante no centro da Cidadela
-    const rx = 1150 - camX * 0.35;
-    const ry = 290;
-    const pulse = 1 + Math.sin(performance.now() * 0.004) * 0.08;
-    const coreGrad = ctx.createRadialGradient(rx, ry, 10, rx, ry, 190 * pulse);
-    coreGrad.addColorStop(0, 'rgba(255, 169, 77, 0.85)');
-    coreGrad.addColorStop(0.35, 'rgba(0, 242, 255, 0.45)');
-    coreGrad.addColorStop(1, 'rgba(29, 20, 56, 0)');
-    ctx.fillStyle = coreGrad;
-    ctx.beginPath();
-    ctx.arc(rx, ry, 190 * pulse, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(0, 242, 255, 0.65)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(rx, ry, 110 * pulse, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 123, 0, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(rx, ry, 145, 0, Math.PI * 2);
-    ctx.stroke();
-    // Pilares tecnológicos flutuantes ao fundo
-    for (const px of [260, 640, 1660, 2040]) {
-      const sx = px - camX * 0.25;
-      ctx.fillStyle = 'rgba(35, 32, 61, 0.72)';
-      ctx.fillRect(sx - 28, 170, 56, 260);
-      ctx.fillStyle = 'rgba(0, 242, 255, 0.38)';
-      ctx.fillRect(sx - 4, 190, 8, 220);
-    }
   } else if (activeMapTheme.bgStyle === 'peaks') {
     // Montanhas nevadas ao fundo
     for (const pk of [300, 950, 1600, 2150]) {
@@ -4663,6 +5448,7 @@ function drawBackground() {
 
 function drawTraps() {
   for (const tr of mapTraps) {
+    if (tr.skin && drawTrapSkin(tr)) continue;
     ctx.save();
     if (tr.type === 'spring') {
       ctx.fillStyle = '#339af0';
@@ -4704,8 +5490,6 @@ function drawTraps() {
 }
 
 function drawTerrain() {
-  // A geometria do Núcleo Arcano é invisível: a arte já mostra as superfícies sólidas.
-  if (activeMapTheme.bgStyle === 'arcane_citadel') return;
   if (terrainDirty) renderTerrainBuffer();
   ctx.drawImage(terrainCanvas, 0, 0);
 }
@@ -4717,6 +5501,48 @@ const WEAPON_PATH_BY_CLASS = {
   mage: 'armas/mago.png'
 };
 const WEAPON_OPAQUE_BOUNDS = new WeakMap();
+const WEAPON_AXIS_CACHE = new Map();
+// Eixo principal da arma (ângulo natural da imagem, comprimento e ponto médio), em pixels da imagem.
+// Corrige armas desenhadas na diagonal (ex.: cajados) para que a empunhadura funcione igual em todas.
+function getWeaponAxis(img, crop) {
+  if (WEAPON_AXIS_CACHE.has(img)) return WEAPON_AXIS_CACHE.get(img);
+  let axis = { angle: 0, len: crop.sw, mx: crop.sx + crop.sw / 2, my: crop.sy + crop.sh / 2 };
+  try {
+    const size = 160;
+    const scan = document.createElement('canvas'); scan.width = size; scan.height = size;
+    const sc = scan.getContext('2d', { willReadFrequently: true });
+    sc.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, size, size);
+    const px = sc.getImageData(0, 0, size, size).data;
+    let n = 0, sx = 0, sy = 0;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (px[(y * size + x) * 4 + 3] > 40) { n++; sx += x; sy += y; }
+    if (n > 30) {
+      const mx = sx / n, my = sy / n;
+      let cxx = 0, cyy = 0, cxy = 0;
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (px[(y * size + x) * 4 + 3] > 40) {
+        const dx = x - mx, dy = y - my; cxx += dx * dx; cyy += dy * dy; cxy += dx * dy;
+      }
+      // Os pixels foram esticados para um quadrado: desfaz a escala para medir o ângulo real.
+      const kx = crop.sw / size, ky = crop.sh / size;
+      const Cxx = cxx * kx * kx, Cyy = cyy * ky * ky, Cxy = cxy * kx * ky;
+      let angle = 0.5 * Math.atan2(2 * Cxy, Cxx - Cyy);
+      if (Math.abs(angle) < 0.2) angle = 0; // armas já horizontais não precisam de correção
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      let pMin = Infinity, pMax = -Infinity;
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (px[(y * size + x) * 4 + 3] > 40) {
+        const proj = (x * kx - mx * kx) * ca + (y * ky - my * ky) * sa;
+        if (proj < pMin) pMin = proj; if (proj > pMax) pMax = proj;
+      }
+      const mid = (pMin + pMax) / 2;
+      axis = {
+        angle, len: Math.max(8, pMax - pMin),
+        mx: crop.sx + mx * kx + mid * ca,
+        my: crop.sy + my * ky + mid * sa
+      };
+    }
+  } catch (_) {}
+  WEAPON_AXIS_CACHE.set(img, axis);
+  return axis;
+}
 function getWeaponOpaqueBounds(img) {
   if (WEAPON_OPAQUE_BOUNDS.has(img)) return WEAPON_OPAQUE_BOUNDS.get(img);
   let bounds = {sx:0,sy:0,sw:img.naturalWidth,sh:img.naturalHeight};
@@ -4747,6 +5573,17 @@ function getWeaponOpaqueBounds(img) {
   WEAPON_OPAQUE_BOUNDS.set(img,bounds);
   return bounds;
 }
+// Empunhadura por classe, em frações do corpo do personagem (largura/altura do sprite):
+//  handX/handY = posição da mão (handX é contado a partir do centro, para a frente)
+//  grip   = ponto da arma (0 = traseira, 1 = ponta) que fica na mão
+//  len    = comprimento da arma em relação à altura do corpo
+//  rest   = ângulo de repouso (rad, para cima) e follow = quanto a arma acompanha a mira
+const WEAPON_GRIP = {
+  assassin: { handX: 0.50, handY: 0.64, grip: 0.12, len: 0.78, rest: 0.80, follow: 0.55 },
+  fighter:  { handX: 0.22, handY: 0.58, grip: 0.40, len: 0.98, rest: 0.00, follow: 1.00 },
+  tank:     { handX: 0.22, handY: 0.68, grip: 0.37, len: 1.02, rest: 0.00, follow: 1.00 },
+  mage:     { handX: 0.44, handY: 0.60, grip: 0.34, len: 1.05, rest: 1.25, follow: 0.35 }
+};
 function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   const classId = p.classId || (p.id === localCombatantId ? playerState.selectedClass : 'fighter');
   const equippedWeapon = ITEMS.find(item => item.id === p.equipped?.weapon);
@@ -4768,31 +5605,34 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
     : 50;
   const feetY = p.y + (p.h || 50) / 2;
   // Âncora ajustada para a mão do personagem, em vez do centro do corpo.
-  // Mão real do personagem (calculada pelo sprite); se não houver, usa a âncora aproximada.
-  const realHand = customCharacterDrawn && p._hand && Number.isFinite(p._hand.x) && Number.isFinite(p._hand.y) ? p._hand : null;
-  const handX = realHand ? realHand.x : p.x + facing * (customCharacterDrawn ? displayHeight * 0.17 : 14);
-  const handY = realHand ? realHand.y : (customCharacterDrawn ? feetY - displayHeight * 0.52 : p.y + 1);
+  // Mão e pegada: calculadas a partir do corpo real do sprite (se disponível).
+  const fit = WEAPON_GRIP[classId] || WEAPON_GRIP.fighter;
+  const body = customCharacterDrawn && p._body && Number.isFinite(p._body.cx) && p._body.h > 8 ? p._body : null;
+  const handX = body ? body.cx + facing * body.w * fit.handX : p.x + facing * (customCharacterDrawn ? displayHeight * 0.17 : 14);
+  const handY = body ? body.top + body.h * fit.handY : (customCharacterDrawn ? feetY - displayHeight * 0.52 : p.y + 1);
+  const weaponAngle = fit.rest + aim * fit.follow;
 
   ctx.save();
   ctx.translate(handX, handY);
   if (facing < 0) ctx.scale(-1,1);
-  ctx.rotate(-aim);
+  ctx.rotate(-weaponAngle);
   ctx.translate(-(p.recoil || 0) * 0.45, 0);
 
   // Não desenha armas geométricas genéricas: mostra exclusivamente o PNG real.
   if (image) {
     const crop = getWeaponOpaqueBounds(image);
     const ratio = crop.sw / Math.max(1,crop.sh);
-    const maxLong = classId === 'tank' ? 112 : (classId === 'fighter' ? 104 : 92);
-    const maxShort = classId === 'tank' ? 56 : 48;
-    let width = maxLong, height = width / Math.max(.35,ratio);
-    if(height>maxShort){height=maxShort;width=height*ratio;}
+    const axis = getWeaponAxis(image, crop);
+    // Comprimento da arma proporcional ao corpo (como na arte de referência).
+    const targetLen = body ? body.h * fit.len : (classId === 'tank' ? 112 : (classId === 'fighter' ? 104 : 92));
+    const scale = targetLen / axis.len;
     ctx.shadowColor = classId === 'mage' ? '#b197fc' : (classId === 'tank' ? '#3bc9db' : '#ffffff');
     ctx.shadowBlur = 4;
-    // A mão segura a arma pelo cabo: o ponto de empunhadura fica sobre a mão,
-    // e não a ponta traseira da imagem (isso fazia a arma "flutuar" à frente do corpo).
-    const gripFrac = classId === 'mage' ? 0.30 : (classId === 'tank' ? 0.30 : (classId === 'fighter' ? 0.12 : 0.14));
-    ctx.drawImage(image,crop.sx,crop.sy,crop.sw,crop.sh, -width * gripFrac,-height/2,width,height);
+    // 1) endireita a imagem pelo eixo da arma; 2) a mão fica no ponto de empunhadura (fit.grip)
+    ctx.rotate(-axis.angle);
+    ctx.translate((0.5 - fit.grip) * targetLen, 0);
+    ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight,
+      -axis.mx * scale, -axis.my * scale, image.naturalWidth * scale, image.naturalHeight * scale);
     ctx.shadowBlur = 0;
   }
 
@@ -5401,13 +6241,16 @@ function drawArena() {
   // Renderiza o mundo com deslocamento da câmera
   ctx.save();
   ctx.translate(-camX, -camY);
+  drawMapProps();
   drawTerrain();
+  drawMapFeatures();
   drawTraps();
   drawAim();
   drawEffects();
   combatants.forEach(drawArenaCombatant);
   drawProjectiles();
   ctx.restore();
+  drawMapOverlay(W / viewZoom, H / viewZoom);
   ctx.restore();
 
   drawMiniMap();
@@ -5515,6 +6358,7 @@ function loop(now) {
           }
         }
         if (awVirtualFire && (!onlineMatch || (onlineMatch.isHost && !onlineMatch.authoritative))) fire(getLocalCombatant());
+        updateMapFeatures(dt);
         combatants.forEach(c => updateCombatant(c, dt));
         updateProjectiles(dt);
         updateEffects(dt);
@@ -5632,18 +6476,16 @@ if ($('btn-touch-dash')) {
 }
 
 function performJump(p) {
-  if (!p || p.hp <= 0 || p.jumpsLeft <= 0) return;
-
-  // A saída da plataforma não consome pulo: cada acionamento usa exatamente
-  // uma das duas cargas, inclusive quando o jogador já está caindo.
-  const isGroundJump = p.onGround || p.coyoteTime > 0;
-  p.vy = isGroundJump ? -515 : -460;
-  p.onGround = false;
-  p.coyoteTime = 0;
-  p.jumpsLeft = Math.max(0, p.jumpsLeft - 1);
-  p.squashX = isGroundJump ? 0.78 : 0.8;
-  p.squashY = isGroundJump ? 1.28 : 1.24;
-  sfx.play('jump');
+  if (!p || p.hp <= 0) return;
+  if (p.onGround || p.coyoteTime > 0) {
+    p.vy = -515; p.onGround = false; p.coyoteTime = 0; p.jumpsLeft = 1;
+    p.squashX = 0.78; p.squashY = 1.28;
+    sfx.play('jump');
+  } else if (p.jumpsLeft > 0) {
+    p.vy = -460; p.jumpsLeft = 0;
+    p.squashX = 0.8; p.squashY = 1.24;
+    sfx.play('jump');
+  }
 }
 function performDash(p, direction = 0) {
   if (!p || p.hp <= 0 || p.dashCooldown > 0) return;
@@ -6287,38 +7129,54 @@ window.arenaGame = {
   applyAuthoritativeResult,
   receiveOnlineInput,
   receiveOnlineAction,
-  isOnline: () => !!onlineMatch,
-  // API pública para o módulo de controle: mantém o estado interno do jogo encapsulado.
-  gamepad: {
-    isArenaActive: () => inArena && !gameOver,
-    setMove: value => { awVirtualMoveX = Math.max(-1, Math.min(1, Number(value) || 0)); },
-    // Mantém a trajetória da mira visível enquanto o controle está na partida.
-    showAim: () => { awVirtualAimActive = true; },
-    // A direção fica travada quando o analógico retorna ao centro; só muda ao mover novamente.
-    setAim: (x, y) => {
-      const ax = Number(x) || 0, ay = Number(y) || 0;
-      if (Math.hypot(ax, ay) > 0.18) {
-        dragAim.angle = Math.atan2(-ay, ax);
-        dragAim.power = 72;
-        awVirtualAimActive = true;
-      }
-    },
-    jump: () => jump(),
-    dash: () => dash(),
-    shoot: () => {
-      if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.shootOnce = true;
-      else fire(getLocalCombatant());
-    },
-    skill: slot => {
-      if (!Number.isInteger(slot) || slot < 0 || slot > 4) return;
-      if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.skillSlot = slot;
-      else castSkillSlot(getLocalCombatant(), slot);
-    },
-    potion: slot => usePotionSlot(Number.isInteger(slot) ? slot : 0),
-    release: () => { awVirtualMoveX = 0; }
-  }
+  isOnline: () => !!onlineMatch
 };
 
 refreshLobbyUI();
 requestAnimationFrame(loop);
+
+// ===================== SUPORTE A CONTROLE (GAMEPAD) =====================
+// gamepad.js lê o controle e chama estas ações; aqui só reaproveitamos a mesma lógica do teclado/toque.
+let gpAimWasActive = false;
+let gpMoveActive = false;
+function gpCastSkill(i) {
+  if (!inArena || gameOver) return;
+  if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.skillSlot = i;
+  else castSkillSlot(getLocalCombatant(), i);
+}
+function gpFireOnce() {
+  if (!inArena || gameOver) return;
+  if (onlineMatch && (!onlineMatch.isHost || onlineMatch.authoritative)) onlinePendingActions.shootOnce = true;
+  else fire(getLocalCombatant());
+}
+window.ArenaGamepadBridge = {
+  inMatch() { return !!inArena && !gameOver && !awEditorActive; },
+  menuOpen() { const m = $('arena-settings-menu'); return !!(m && !m.classList.contains('hidden')); },
+  move(x) {
+    if (Math.abs(x) > 0.15) { awVirtualMoveX = Math.max(-1, Math.min(1, x)); gpMoveActive = true; }
+    else if (gpMoveActive) { awVirtualMoveX = 0; gpMoveActive = false; }
+  },
+  // Stick direito: mira enquanto inclinado; ao soltar, atira uma vez (igual ao joystick de tiro do celular).
+  aim(x, y) {
+    const mag = Math.hypot(x, y);
+    if (mag > 0.35) {
+      dragAim.angle = Math.atan2(-y, x);
+      dragAim.power = Math.max(22, Math.min(100, 22 + Math.min(1, mag) * 78));
+      awVirtualAimActive = true; gpAimWasActive = true;
+    } else if (gpAimWasActive) {
+      gpAimWasActive = false; awVirtualAimActive = false;
+      gpFireOnce();
+    }
+  },
+  jump() { if (inArena && !gameOver) jump(); },
+  dash() { if (inArena && !gameOver) dash(); },
+  skill: gpCastSkill,
+  potion(i) { if (inArena && !gameOver) usePotionSlot(i); },
+  fire: gpFireOnce,
+  toggleMenu() { const b = $('btn-arena-settings'); if (b) b.click(); },
+  reset() {
+    if (gpMoveActive) { awVirtualMoveX = 0; gpMoveActive = false; }
+    if (gpAimWasActive) { gpAimWasActive = false; awVirtualAimActive = false; }
+  }
+};
 })();
