@@ -1,7 +1,5 @@
 "use strict";
 
-require("dotenv").config();
-
 const http = require("node:http");
 const { URL } = require("node:url");
 const { createClient } = require("@supabase/supabase-js");
@@ -32,14 +30,8 @@ function send(socket, type, payload = {}) {
 }
 
 function broadcast(room, type, payload = {}, except = null) {
-  // Serializa uma única vez por quadro e reutiliza o pacote para os dois clientes.
-  const packet = JSON.stringify({ type, payload, serverTime: Date.now() });
   for (const peer of room.peers.values()) {
-    if (peer === except || peer.readyState !== WebSocket.OPEN) continue;
-    // Estados antigos não devem formar uma fila atrás de uma conexão lenta.
-    // O próximo snapshot contém a posição mais recente e substitui o que foi descartado.
-    if (type === "authoritative_state" && peer.bufferedAmount > 48 * 1024) continue;
-    peer.send(packet);
+    if (peer !== except) send(peer, type, payload);
   }
 }
 

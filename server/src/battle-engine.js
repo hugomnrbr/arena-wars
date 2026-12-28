@@ -5,7 +5,7 @@
 const WORLD_W = 2300;
 const WORLD_H = 820;
 const GROUND = 655;
-const DASH_COOLDOWN = 1500;
+const DASH_COOLDOWN = 3000;
 const DASH_DURATION = 165;
 
 function fillRect(terrain, x1, y1, x2, y2, mat) {
@@ -33,8 +33,7 @@ function createTerrain(mapType = "classic") {
     islands: [[330,560,420,24],[760,970,350,24],[1330,1540,350,24],[1740,1970,420,24],[1030,1270,265,22]],
     volcano: [[440,720,440,24],[980,1320,380,26],[1580,1860,440,24]],
     glacier: [[380,650,410,22],[790,1060,320,22],[1240,1510,320,22],[1650,1920,410,22]],
-    ruins: [[420,700,420,24],[950,1350,360,26],[1600,1880,420,24]],
-    citadel: [[160,500,285,22],[1800,2140,285,22],[560,950,415,24],[1350,1740,415,24],[180,650,545,22],[930,1370,545,22],[1650,2120,545,22]]
+    ruins: [[420,700,420,24],[950,1350,360,26],[1600,1880,420,24]]
   };
   for (const [x1,x2,y,h] of platformSets[mapType] || platformSets.ruins) {
     fillRect(terrain,x1,y,x2,y+6,1); fillRect(terrain,x1,y+6,x2,y+h,2);
@@ -45,8 +44,7 @@ function createTerrain(mapType = "classic") {
     islands:[[845,265,880,350],[1420,265,1455,350]],
     volcano:[[760,530,798,680],[1502,530,1540,680],[1132,290,1168,380]],
     glacier:[[1125,360,1175,460],[510,320,540,410],[1760,320,1790,410]],
-    ruins:[[640,290,676,420],[1624,290,1660,420],[1020,240,1054,360],[1246,240,1280,360]],
-    citadel:[]
+    ruins:[[640,290,676,420],[1624,290,1660,420],[1020,240,1054,360],[1246,240,1280,360]]
   };
   for (const r of solids[mapType] || solids.ruins) fillRect(terrain,...r,9);
   const trapSets = {
@@ -55,8 +53,7 @@ function createTerrain(mapType = "classic") {
     islands:[{type:"spring",x:410,y:GROUND-26,w:54,bounceVy:-760},{type:"spring",x:1835,y:GROUND-26,w:54,bounceVy:-760}],
     volcano:[{type:"lava",x:860,y:GROUND+12,w:110,dmg:34},{type:"lava",x:1095,y:GROUND+18,w:110,dmg:36},{type:"lava",x:1330,y:GROUND+12,w:110,dmg:34},{type:"spring",x:640,y:GROUND-55,w:54,bounceVy:-750}],
     glacier:[{type:"spring",x:910,y:GROUND-35,w:54,bounceVy:-730},{type:"spikes",x:1120,y:GROUND-20,w:85,dmg:25},{type:"spring",x:1340,y:GROUND-35,w:54,bounceVy:-730}],
-    ruins:[{type:"spikes",x:780,y:GROUND-15,w:100,dmg:28},{type:"spring",x:1122,y:GROUND-36,w:56,bounceVy:-750},{type:"spikes",x:1420,y:GROUND-15,w:100,dmg:28}],
-    citadel:[{type:"spring",x:910,y:GROUND-35,w:54,bounceVy:-730},{type:"spikes",x:1120,y:GROUND-20,w:85,dmg:25},{type:"spring",x:1340,y:GROUND-35,w:54,bounceVy:-730}]
+    ruins:[{type:"spikes",x:780,y:GROUND-15,w:100,dmg:28},{type:"spring",x:1122,y:GROUND-36,w:56,bounceVy:-750},{type:"spikes",x:1420,y:GROUND-15,w:100,dmg:28}]
   };
   traps.push(...(trapSets[mapType]||trapSets.ruins));
   return { terrain, traps };
@@ -90,16 +87,13 @@ function makeBattle({roomId,mapType="classic",players,wind=0}) {
     stats:{atk:Number(p.stats?.atk)||25,def:Number(p.stats?.def)||0,actualPxSpeed:clamp(Number(p.stats?.actualPxSpeed)||220,80,500),actualShotCdMs:clamp(Number(p.stats?.actualShotCdMs)||1000,320,5000),blastRadius:clamp(Number(p.stats?.blastRadius)||48,20,120),critChancePct:clamp(Number(p.stats?.critChancePct)||0,0,75),critDmgMult:clamp(Number(p.stats?.critDmgMult)||1.5,1,3),windResistMult:clamp(Number(p.stats?.windResistMult)||1,0,2)},
     facing:i===0?1:-1,aimAngle:i===0?.55:Math.PI-.55,aimPower:72,onGround:false,coyoteTime:0,jumpsLeft:2,
     dashTime:0,dashCooldown:0,invuln:0,shieldTimer:0,damageMult:1,bonusRadius:0,guaranteedCrit:false,
-    lastShotAt:0,lastMeleeAt:0,meleeTimer:0,
-    // Classes comuns respeitam o intervalo mínimo dos atributos; mago conjura a cada 1,5s.
-    shotCdMs:(p.classId==="mage"?1500:clamp(Number(p.stats?.actualShotCdMs)||1000,320,5000)),
-    fireQueued:false,ammo:5,reloadTimer:0,magicCastUntil:0,activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
+    lastShotAt:0,lastMeleeAt:0,meleeTimer:0,shotCdMs:p.classId==='mage'?1500:Math.max(320,Number(p.stats?.actualShotCdMs)||1000),magicCastUntil:0,activeBar:Array.isArray(p.activeBar)?p.activeBar.map(s=>({...s,cdRemaining:0})):[],
     recoil:0,hurtFlash:0,idleAnim:Math.random()*6,walkAnim:0,
     alive:true,
     lastHitBy:null,
     matchStats:{kills:0,deaths:0,assists:0,damageDealt:0,damageReceived:0,damageContributors:{}}
   }));
-  return {roomId,mapType,terrain:map.terrain,traps:map.traps,combatants,projectiles:[],wind:Number(wind)||0,windTimer:8,startedAt:Date.now(),tick:0,revision:0,terrainEventId:0,terrainEvents:[],visualEventId:0,visualEvents:[],gameOver:false,winner:null,inputs:new Map()};
+  return {roomId,mapType,terrain:map.terrain,traps:map.traps,combatants,projectiles:[],wind:Number(wind)||0,windTimer:8,startedAt:Date.now(),tick:0,revision:0,terrainEventId:0,terrainEvents:[],gameOver:false,winner:null,inputs:new Map()};
 }
 function applyInput(battle,userId,input,now=Date.now()) {
   const p=battle.combatants.find(c=>c.userId===userId);
@@ -107,16 +101,12 @@ function applyInput(battle,userId,input,now=Date.now()) {
   const d=input&&typeof input==="object"?input:{};
   const prev=battle.inputs.get(userId)||{};
   const skillSlot = Number.isInteger(d.skillSlot)&&d.skillSlot>=0&&d.skillSlot<5?d.skillSlot:null;
-  const fireNow=!!d.fire;
-  // Disparos de toque/clique podem durar menos que um tick do servidor.
-  // Guarda a borda de disparo até o motor conseguir consumir o comando.
-  if(fireNow&&!prev.fire)p.fireQueued=true;
   battle.inputs.set(userId,{
     move:clamp(Number(d.move)||0,-1,1),
     aimAngle:Number.isFinite(d.aimAngle)?clamp(d.aimAngle,-Math.PI,Math.PI):prev.aimAngle??p.aimAngle,
     power:clamp(Number(d.power)||72,20,100),
     jump:!!d.jump,jumpPressed:!!d.jump&&!prev.jump,
-    dash:!!d.dash,dashPressed:!!d.dash&&!prev.dash,fire:fireNow,
+    dash:!!d.dash,dashPressed:!!d.dash&&!prev.dash,fire:!!d.fire,
     skillSlot,skillPressed:skillSlot!==null&&skillSlot!==prev.skillSlot,
     receivedAt:now
   });
@@ -139,10 +129,7 @@ function configurePlayer(battle,userId,setup={}) {
     critDmgMult:clamp(Number(rawStats.critDmgMult)||p.stats.critDmgMult,1,3),
     windResistMult:clamp(Number(rawStats.windResistMult)||p.stats.windResistMult,0,2)
   };
-  p.maxHp=hp;p.hp=hp;
-  // Mago: 1,5s por conjuração. Demais classes: intervalo validado (mín. 320ms).
-  p.shotCdMs=p.classId==="mage"?1500:p.stats.actualShotCdMs;
-  p.fireQueued=false;p.ammo=5;p.reloadTimer=0;
+  p.maxHp=hp;p.hp=hp;p.shotCdMs=p.classId==='mage'?1500:p.stats.actualShotCdMs;
   const allowed=new Set(["blink_crit","instant_shot","buff_shot","shield","stealth_speed","high_jump","heal","double_shot","fan_3","fan_5","cdr_burst"]);
   p.activeBar=(Array.isArray(setup.activeBar)?setup.activeBar:[]).slice(0,5).filter(sk=>sk&&allowed.has(sk.kind)).map((sk,i)=>({
     id:String(sk.id||("skill_"+i)).slice(0,48),kind:sk.kind,
@@ -159,15 +146,13 @@ function movePlayer(b,p,input,dt,now) {
   if(p.hp<=0)return;
   p.invuln=Math.max(0,p.invuln-dt*1000);p.dashCooldown=Math.max(0,p.dashCooldown-dt*1000);
   p.shieldTimer=Math.max(0,p.shieldTimer-dt);
-  if(p.reloadTimer>0){p.reloadTimer=Math.max(0,p.reloadTimer-dt*1000);if(p.reloadTimer===0)p.ammo=5;}
   for(const sk of p.activeBar)sk.cdRemaining=Math.max(0,(sk.cdRemaining||0)-dt*1000);
   if(input){p.aimAngle=input.aimAngle;p.aimPower=input.power;if(input.jumpPressed)jump(p);if(input.dashPressed)dash(p,input.move);if(input.skillPressed&&input.skillSlot!==null)useSkill(p,input.skillSlot,b,now);}
   if(p.dashTime>0)p.dashTime=Math.max(0,p.dashTime-dt*1000);
   else if(input?.move){p.vx+=(input.move*p.stats.actualPxSpeed-p.vx)*Math.min(1,dt*15);p.facing=Math.sign(input.move);p.walkAnim+=dt*12;}
   else p.vx*=Math.pow(.001,dt);
   p.idleAnim+=dt*3.8;
-  // A direção do deslocamento tem prioridade sobre a mira: evita correr de costas.
-  if(!input?.move && input?.aimAngle!==undefined)p.facing=Math.cos(p.aimAngle)>=0?1:-1;
+  if(input?.aimAngle!==undefined)p.facing=Math.cos(p.aimAngle)>=0?1:-1;
   resolvePhysics(b,p,dt);
 }
 function resolvePhysics(b,p,dt) {
@@ -179,24 +164,10 @@ function resolvePhysics(b,p,dt) {
       if(!climbed){p.vx=0;break;}
     }else p.x=nx;
   }
-  const was=p.onGround;
-  // Guarda os pés antes da gravidade para varrer a distância percorrida neste tick.
-  const previousFeet=p.y+halfH;
-  p.vy=Math.min(820,p.vy+(p.dashTime>0?240:1080)*dt);
-  p.y+=p.vy*dt;
+  const was=p.onGround;p.vy=Math.min(820,p.vy+(p.dashTime>0?240:1080)*dt);p.y+=p.vy*dt;
   if(p.vy<0){const top=p.y-halfH;if(isSolid(t,p.x-halfW+2,top)||isSolid(t,p.x,top)||isSolid(t,p.x+halfW-2,top)){p.vy=40;p.y+=3;}}
-  const feet=p.y+halfH;
-  const fallDistance=Math.max(0,feet-previousFeet);
-  const searchDown=Math.max(48,Math.ceil(fallDistance)+4);
-  // Considera somente superfícies realmente atravessadas pelos pés neste tick.
-  // Uma borda mais alta sob apenas um lado do personagem não pode bloquear
-  // a detecção de uma plataforma mais baixa sob o centro/outro lado.
-  const grounds=[findSurfaceY(t,p.x-halfW+2,previousFeet,2,searchDown),findSurfaceY(t,p.x,previousFeet,2,searchDown),findSurfaceY(t,p.x+halfW-2,previousFeet,2,searchDown)]
-    .filter(y=>y!==null&&previousFeet<=y+2&&feet>=y-2);
-  if(p.vy>=0&&grounds.length){
-    const y=Math.min(...grounds);
-    p.y=y-halfH;p.vy=0;p.onGround=true;p.coyoteTime=.11;p.jumpsLeft=2;
-  }else p.onGround=false;
+  const feet=p.y+halfH,grounds=[findSurfaceY(t,p.x-halfW+2,feet,12,16),findSurfaceY(t,p.x,feet,12,16),findSurfaceY(t,p.x+halfW-2,feet,12,16)].filter(v=>v!==null);
+  if(p.vy>=0&&grounds.length){const y=Math.min(...grounds);if(feet>=y-2){p.y=y-halfH;p.vy=0;p.onGround=true;p.coyoteTime=.11;p.jumpsLeft=2;}else p.onGround=false;}else p.onGround=false;
   if(!p.onGround)p.coyoteTime=Math.max(0,p.coyoteTime-dt);
   for(const tr of b.traps){if(Math.abs(p.x-(tr.x+tr.w/2))<tr.w*.5+12&&Math.abs(p.y+halfH-tr.y)<22){if(tr.type==="spring"){p.vy=tr.bounceVy;p.onGround=false;}else if(p.invuln<=0){p.hp=Math.max(0,p.hp-(tr.dmg||25));p.invuln=1100;}}}
   if(p.y>WORLD_H+60)p.hp=0;
@@ -226,14 +197,11 @@ function spawnProjectile(b,p,angleOffset=0,dmgScale=1,now=Date.now()) {
   const speed=p.aimPower*6.8*(isMage?.92:1);
   b.projectiles.push({x:p.x+Math.cos(a)*(isMage?34:26),y:p.y-4-Math.sin(a)*(isMage?34:26),vx:Math.cos(a)*speed,vy:-Math.sin(a)*speed,ownerId:p.id,ownerTeam:p.team,life:5.2,damage,radius:isMage?Math.max(58,p.stats.blastRadius+(p.bonusRadius||0)):p.stats.blastRadius+(p.bonusRadius||0),isCrit:crit,kind:isMage?'fireball':(p.classId==='tank'?'heavy_shell':(p.classId==='fighter'?'blade_wave':'bullet')),windResist:p.stats.windResistMult});
   p.recoil=9;p.lastShotAt=now;if(isMage)p.magicCastUntil=now+460;
-  b.visualEvents.push({id:++b.visualEventId,type:"shot",x:p.x+Math.cos(a)*(isMage?34:26),y:p.y-4-Math.sin(a)*(isMage?34:26),color:isMage?"#ff922b":(p.classId==="tank"?"#3bc9db":(p.classId==="fighter"?"#ff9f43":"#ffe066")),kind:isMage?"fireball":(p.classId==="tank"?"heavy_shell":(p.classId==="fighter"?"blade_wave":"bullet")),critical:crit});
-  if(b.visualEvents.length>64)b.visualEvents.shift();
 }
 function fire(b,p,input,now) {
-  if((!input?.fire&&!p.fireQueued)||p.hp<=0)return;
+  if(!input?.fire||p.hp<=0)return;
   if(p.classId==="assassin"){
     if(now-(p.lastMeleeAt||0)<620)return;
-    p.fireQueued=false;
     p.lastMeleeAt=now;p.meleeTimer=260;p.recoil=7;
     const dir=Math.cos(p.aimAngle)>=0?1:-1;
     p.facing=dir;
@@ -254,18 +222,11 @@ function fire(b,p,input,now) {
     p.damageMult=1;p.bonusRadius=0;p.guaranteedCrit=false;
     return;
   }
-  if(p.reloadTimer>0){p.fireQueued=false;return;}
-  if(p.ammo<=0){p.reloadTimer=1500;p.fireQueued=false;return;}
   if(now-p.lastShotAt<p.shotCdMs)return;
   spawnProjectile(b,p,0,1,now);
-  p.fireQueued=false;
-  p.ammo=Math.max(0,p.ammo-1);
-  if(p.ammo===0){p.reloadTimer=1500;p.fireQueued=false;}
   p.damageMult=1;p.bonusRadius=0;p.guaranteedCrit=false;
 }
 function explode(b,shot,directId) {
-  b.visualEvents.push({id:++b.visualEventId,type:"explosion",x:shot.x,y:shot.y,radius:shot.radius,color:shot.isCrit?"#ff6b6b":(shot.kind==="fireball"?"#ff922b":(shot.kind==="heavy_shell"?"#3bc9db":(shot.kind==="blade_wave"?"#ff9f43":"#ffe066"))),critical:!!shot.isCrit});
-  if(b.visualEvents.length>64)b.visualEvents.shift();
   carveCrater(b.terrain,shot.x,shot.y,shot.radius);
   b.terrainEvents.push({id:++b.terrainEventId,x:shot.x,y:shot.y,radius:shot.radius});
   if(b.terrainEvents.length>256)b.terrainEvents.shift();
@@ -292,27 +253,12 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
     p.recoil=Math.max(0,(p.recoil||0)-dt*38);p.meleeTimer=Math.max(0,(p.meleeTimer||0)-dt*1000);
     p.hurtFlash=Math.max(0,(p.hurtFlash||0)-dt*4);
     const latest=b.inputs.get(p.userId);
-    const inputIsStale=!!latest&&now-latest.receivedAt>500;
-    const input=inputIsStale?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:latest;
-    // Um toque de disparo não pode sobreviver ao prazo de validade do input.
-    if(inputIsStale)p.fireQueued=false;
+    const input=latest&&now-latest.receivedAt<=500?latest:(latest?{...latest,move:0,jump:false,dash:false,fire:false,jumpPressed:false,dashPressed:false,skillPressed:false,skillSlot:null}:null);
     movePlayer(b,p,input,dt,now);fire(b,p,input,now);
   }
-  for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i],previousX=s.x,previousY=s.y;s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
+  for(let i=b.projectiles.length-1;i>=0;i--){const s=b.projectiles[i];s.vx+=b.wind*s.windResist*dt;s.vy+=450*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
     let hit=isSolid(b.terrain,s.x,s.y)||s.x<0||s.x>=WORLD_W||s.y>=WORLD_H,direct=null;
-    // Varre todo o trajeto entre ticks e usa uma hitbox que cobre cabeça, tronco e pernas.
-    for(const p of b.combatants){
-      if(p.hp<=0||p.team===s.ownerTeam)continue;
-      const left=p.x-(p.w*.5+10),right=p.x+(p.w*.5+10);
-      const top=p.y-8-(p.h*.5+14),bottom=p.y-8+(p.h*.5+14);
-      const dx=s.x-previousX,dy=s.y-previousY;let tMin=0,tMax=1,intersects=true;
-      for(const [origin,delta,min,max] of [[previousX,dx,left,right],[previousY,dy,top,bottom]]){
-        if(Math.abs(delta)<1e-9){if(origin<min||origin>max){intersects=false;break;}continue;}
-        let a=(min-origin)/delta,c=(max-origin)/delta;if(a>c)[a,c]=[c,a];
-        tMin=Math.max(tMin,a);tMax=Math.min(tMax,c);if(tMin>tMax){intersects=false;break;}
-      }
-      if(intersects){hit=true;direct=p.id;break;}
-    }
+    for(const p of b.combatants)if(p.hp>0&&p.team!==s.ownerTeam&&Math.abs(s.x-p.x)<p.w*.5+8&&Math.abs(s.y-p.y)<p.h*.5+8){hit=true;direct=p.id;}
     if(hit||s.life<=0){explode(b,s,direct);b.projectiles.splice(i,1);}
   }
   for(const p of b.combatants){
@@ -331,6 +277,6 @@ function stepBattle(b,dt=1/30,now=Date.now()) {
 function snapshot(b){
   const ranked=b.combatants.map(p=>({p,score:p.matchStats.kills*100+p.matchStats.assists*35+p.matchStats.damageDealt*.1})).sort((a,c)=>c.score-a.score);
   const best=ranked[0];
-  return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,mvp:b.gameOver&&best?{id:best.p.id,userId:best.p.userId,name:best.p.name,score:Math.round(best.score)}:null,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(-8),visualEvents:b.visualEvents.slice(-16),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,ammo:p.ammo,reloadTimer:p.reloadTimer,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,recoil:p.recoil,hurtFlash:p.hurtFlash,idleAnim:p.idleAnim,walkAnim:p.walkAnim,matchStats:{kills:p.matchStats.kills,deaths:p.matchStats.deaths,assists:p.matchStats.assists,damageDealt:p.matchStats.damageDealt,damageReceived:p.matchStats.damageReceived},magicCastUntil:p.magicCastUntil||0,meleeTimer:p.meleeTimer||0,activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};
+  return {roomId:b.roomId,tick:b.tick,revision:b.revision,gameOver:b.gameOver,winner:b.winner,mvp:b.gameOver&&best?{id:best.p.id,userId:best.p.userId,name:best.p.name,score:Math.round(best.score)}:null,wind:b.wind,windTimer:b.windTimer,terrainEvents:b.terrainEvents.slice(),combatants:b.combatants.map(p=>({id:p.id,userId:p.userId,team:p.team,x:p.x,y:p.y,vx:p.vx,vy:p.vy,hp:p.hp,maxHp:p.maxHp,facing:p.facing,aimAngle:p.aimAngle,aimPower:p.aimPower,onGround:p.onGround,dashTime:p.dashTime,dashCooldown:p.dashCooldown,invuln:p.invuln,shieldTimer:p.shieldTimer,recoil:p.recoil,hurtFlash:p.hurtFlash,idleAnim:p.idleAnim,walkAnim:p.walkAnim,matchStats:{kills:p.matchStats.kills,deaths:p.matchStats.deaths,assists:p.matchStats.assists,damageDealt:p.matchStats.damageDealt,damageReceived:p.matchStats.damageReceived},magicCastUntil:p.magicCastUntil||0,meleeTimer:p.meleeTimer||0,activeBar:p.activeBar.map(s=>({id:s.id,cdRemaining:s.cdRemaining}))})),projectiles:b.projectiles.map(s=>({...s}))};
 }
 module.exports={WORLD_W,WORLD_H,createTerrain,makeBattle,configurePlayer,applyInput,stepBattle,snapshot,carveCrater};
