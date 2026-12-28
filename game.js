@@ -3237,6 +3237,7 @@ let viewZoom = 0.76;
 
 const keys = {};
 let mouse = { x: 700, y: 300 }; // Em coordenadas do mundo!
+let desktopMouseAimActive = false;
 let dragging = false;
 let dragAim = { angle: 0.6, power: 58 };
 
@@ -4955,8 +4956,15 @@ function updateCombatant(p, dt) {
       p.vx *= Math.pow(0.001, dt);
     }
     if (isLocal) {
-      p.aimAngle = dragAim.angle;
-      if (dragging) p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
+      // Mira contínua pelo mouse no computador; joystick virtual permanece responsável pelo celular.
+      if (desktopMouseAimActive && !awVirtualAimActive) {
+        p.aimAngle = getAim();
+        dragAim.angle = p.aimAngle;
+        dragAim.power = getDragPower();
+      } else {
+        p.aimAngle = dragAim.angle;
+      }
+      p.facing = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
     } else if (remote) {
       p.aimAngle = Number.isFinite(remote.aimAngle) ? remote.aimAngle : p.aimAngle;
       p.aimPower = Number.isFinite(remote.power) ? remote.power : 72;
@@ -5169,8 +5177,8 @@ function fire(shooter, opts = {}) {
   }
 
   const isLocalShooter = shooter.id === localCombatantId;
-  const a = (isLocalShooter ? dragAim.angle : shooter.aimAngle) + (opts.angleOffset || 0);
-  const pow = isLocalShooter ? dragAim.power : (shooter.aimPower || 72);
+  const a = (isLocalShooter ? (desktopMouseAimActive && !awVirtualAimActive ? getAim() : dragAim.angle) : shooter.aimAngle) + (opts.angleOffset || 0);
+  const pow = isLocalShooter ? (desktopMouseAimActive && !awVirtualAimActive ? getDragPower() : dragAim.power) : (shooter.aimPower || 72);
 
   const atkPotionMult = shooter.atkPotionTimer > 0 ? 1.35 : 1.0;
   let baseDamage = shooter.stats.atk * atkPotionMult * shooter.damageMult * (opts.dmgScale || 1.0) * (isMage ? 1.55 : 1.0);
@@ -5755,10 +5763,26 @@ function getDragPower() {
 function drawAim() {
   const p = getLocalCombatant();
   if (!p || p.hp <= 0) return;
-  const a = dragging ? getAim() : dragAim.angle;
-  const pow = dragging ? getDragPower() : dragAim.power;
+  const mouseAim = desktopMouseAimActive && !awVirtualAimActive;
+  const a = (dragging || mouseAim) ? getAim() : dragAim.angle;
+  const pow = (dragging || mouseAim) ? getDragPower() : dragAim.power;
   dragAim.angle = a;
   dragAim.power = pow;
+
+  if (desktopMouseAimActive && !awVirtualAimActive) {
+    // Retículo segue o cursor na posição exata, em coordenadas do mundo.
+    ctx.save();
+    ctx.translate(mouse.x, mouse.y);
+    ctx.strokeStyle = '#0d1526'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-15, 0); ctx.lineTo(-5, 0); ctx.moveTo(5, 0); ctx.lineTo(15, 0);
+    ctx.moveTo(0, -15); ctx.lineTo(0, -5); ctx.moveTo(0, 5); ctx.lineTo(0, 15);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   if (dragging || awVirtualAimActive) {
     let sx = p.x + Math.cos(a) * 24;
@@ -6405,6 +6429,14 @@ function screenPos(e) {
 canvas.addEventListener('pointermove', e => {
   if (activeAimPointerId !== null && e.pointerId !== activeAimPointerId) return;
   mouse = screenPos(e);
+  if (e.pointerType === 'mouse' && inArena && !awEditorActive) {
+    desktopMouseAimActive = true;
+    const local = getLocalCombatant();
+    if (local && local.hp > 0) {
+      dragAim.angle = getAim();
+      dragAim.power = getDragPower();
+    }
+  }
 });
 canvas.addEventListener('pointerdown', e => {
   // No celular, mirar e disparar exclusivamente pelo joystick direito.
