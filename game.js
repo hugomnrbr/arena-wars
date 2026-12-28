@@ -5643,6 +5643,41 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
     ctx.translate((0.5 - fit.grip) * targetLen, 0);
     ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight,
       -axis.mx * scale, -axis.my * scale, image.naturalWidth * scale, image.naturalHeight * scale);
+
+    // Luvas/antebraços de empunhadura: ficam por cima da arma para as mãos
+    // parecerem realmente fechadas nos cabos. A oscilação acompanha o movimento.
+    const motion = Math.sin((performance.now ? performance.now() : Date.now()) / 115) *
+      (Math.min(1, Math.abs(p.vx || 0) / 2.5) * 1.8 + (p.grounded === false ? 1.2 : 0.35));
+    const glove = (x, y, size, phase) => {
+      ctx.save();
+      ctx.translate(x, y + motion * phase);
+      ctx.rotate(phase * 0.035);
+      // punho/antebraço blindado
+      const g = ctx.createLinearGradient(-size * 0.7, -size * 0.5, size * 0.7, size * 0.6);
+      g.addColorStop(0, '#87909e'); g.addColorStop(0.45, '#414b5c'); g.addColorStop(1, '#202938');
+      ctx.fillStyle = g; ctx.strokeStyle = '#111a27'; ctx.lineWidth = Math.max(1, size * 0.11);
+      ctx.beginPath();
+      ctx.roundRect(-size * 0.62, -size * 0.48, size * 1.24, size * 0.96, size * 0.28);
+      ctx.fill(); ctx.stroke();
+      // placas dos dedos envolvendo o cabo
+      ctx.fillStyle = '#596577';
+      ctx.beginPath();
+      ctx.roundRect(-size * 0.42, -size * 0.34, size * 0.84, size * 0.68, size * 0.22);
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#aeb8c7'; ctx.lineWidth = Math.max(0.8, size * 0.055);
+      ctx.beginPath(); ctx.moveTo(-size * 0.22, -size * 0.25); ctx.lineTo(-size * 0.22, size * 0.25);
+      ctx.moveTo(size * 0.02, -size * 0.25); ctx.lineTo(size * 0.02, size * 0.25);
+      ctx.stroke();
+      ctx.restore();
+    };
+    const gripSize = Math.max(5, Math.min(11, targetLen * 0.105));
+    // Mão principal no cabo; rifle e metralhadora recebem também a mão de apoio.
+    glove(0, 0, gripSize, 1);
+    if (classId === 'fighter' || classId === 'tank') {
+      // Apoio dianteiro, na região do guarda-mão/corpo da arma.
+      glove(targetLen * (classId === 'tank' ? 0.29 : 0.31), targetLen * 0.035,
+        gripSize * (classId === 'tank' ? 1.12 : 0.94), -0.7);
+    }
   }
 
   if(classId==='assassin' && p.meleeTimer>0){
