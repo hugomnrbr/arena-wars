@@ -5587,10 +5587,12 @@ function getWeaponOpaqueBounds(img) {
 //  len    = comprimento da arma em relação à altura do corpo
 //  rest   = ângulo de repouso (rad, para cima) e follow = quanto a arma acompanha a mira
 const WEAPON_GRIP = {
-  assassin: { handX: 0.50, handY: 0.64, grip: 0.12, len: 0.78, rest: 0.80, follow: 0.55 },
-  fighter:  { handX: 0.22, handY: 0.58, grip: 0.40, len: 0.98, rest: 0.00, follow: 1.00 },
-  tank:     { handX: 0.22, handY: 0.68, grip: 0.37, len: 1.02, rest: 0.00, follow: 1.00 },
-  mage:     { handX: 0.44, handY: 0.60, grip: 0.34, len: 1.05, rest: 1.25, follow: 0.35 }
+  // Pontos de empunhadura alinhados às mãos/pegada da arte de referência.
+  // handX/handY posicionam a mão; grip posiciona a empunhadura da imagem nesse ponto.
+  assassin: { handX: 0.43, handY: 0.61, grip: 0.10, len: 0.78, rest: 0.80, follow: 0.55 },
+  fighter:  { handX: 0.24, handY: 0.54, grip: 0.40, len: 0.98, rest: 0.00, follow: 1.00 },
+  tank:     { handX: 0.24, handY: 0.57, grip: 0.37, len: 1.02, rest: 0.00, follow: 1.00 },
+  mage:     { handX: 0.43, handY: 0.57, grip: 0.34, len: 1.05, rest: 1.25, follow: 0.35 }
 };
 function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
   const classId = p.classId || (p.id === localCombatantId ? playerState.selectedClass : 'fighter');
@@ -5634,14 +5636,13 @@ function drawCustomWeaponOverlay(p, customCharacterDrawn = false) {
     // Comprimento da arma proporcional ao corpo (como na arte de referência).
     const targetLen = body ? body.h * fit.len : (classId === 'tank' ? 112 : (classId === 'fighter' ? 104 : 92));
     const scale = targetLen / axis.len;
-    ctx.shadowColor = classId === 'mage' ? '#b197fc' : (classId === 'tank' ? '#3bc9db' : '#ffffff');
-    ctx.shadowBlur = 4;
-    // 1) endireita a imagem pelo eixo da arma; 2) a mão fica no ponto de empunhadura (fit.grip)
+    // Sem aura/brilho azul: mantém apenas o sprite limpo da arma.
+    // Corrige o eixo do PNG e posiciona a empunhadura exatamente na mão da classe.
+    ctx.shadowBlur = 0;
     ctx.rotate(-axis.angle);
     ctx.translate((0.5 - fit.grip) * targetLen, 0);
     ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight,
       -axis.mx * scale, -axis.my * scale, image.naturalWidth * scale, image.naturalHeight * scale);
-    ctx.shadowBlur = 0;
   }
 
   if(classId==='assassin' && p.meleeTimer>0){
